@@ -6,6 +6,7 @@ import type { Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
 import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
+import { play, setMuted, useMuted } from './sound.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
@@ -50,6 +51,28 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
   }, [session])
   const next = done ? actions() : null
 
+  // The sounds follow what the session reports, so they cannot disagree with
+  // it: a key that changed the line, a key that was blocked, a card done, a miss.
+  const muted = useMuted()
+  const heard = useRef({ length: 0, rejections: 0, cards: 0, misses: 0, fixing: false })
+  useEffect(() => {
+    const before = heard.current
+    const playing = snapshot.status === 'playing'
+    const now = {
+      length: playing ? snapshot.buffer.length : 0,
+      rejections: playing ? snapshot.rejections : before.rejections,
+      cards: snapshot.stats.cards,
+      misses: snapshot.stats.misses,
+      fixing: playing && snapshot.mode === 'fix',
+    }
+    heard.current = now
+    if (now.misses > before.misses) play('miss')
+    // A card that leaves after its answer was retyped has had its sound already.
+    else if (now.cards > before.cards) play(before.fixing ? 'key' : 'hit')
+    else if (now.rejections > before.rejections) play('blocked')
+    else if (now.length !== before.length) play('key')
+  }, [snapshot])
+
   // An answer that also begins a longer answer counts after a short pause.
   const pendingUntil = snapshot.status === 'playing' ? snapshot.pendingUntil : null
   useEffect(() => {
@@ -70,6 +93,12 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
       event.preventDefault()
       event.stopPropagation()
       onExit()
+      return
+    }
+    // Letters are for answers, so the mute is on a key that types nothing.
+    if (event.key === 'F2') {
+      event.preventDefault()
+      setMuted(!muted)
       return
     }
     if (!next) {
@@ -109,6 +138,9 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
           <kbd>Esc</kbd> Home
         </button>
         <h1 className="play-title">{heading}</h1>
+        <button type="button" className="btn btn-quiet" tabIndex={-1} aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+          Sound {muted ? 'off' : 'on'} <kbd>F2</kbd>
+        </button>
         <dl className="stats">
           {plan.kind === 'speedrun' ? (
             <div>

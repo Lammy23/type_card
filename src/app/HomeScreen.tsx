@@ -1,4 +1,5 @@
 import { formatClock } from './format.ts'
+import { setMuted, useMuted } from './sound.ts'
 import { useEffect } from 'react'
 import type { Memory } from '../core/memory.ts'
 import { NEW_PER_DAY, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
@@ -33,6 +34,7 @@ interface Props {
 export function HomeScreen(props: Props) {
   const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, bests } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
+  const muted = useMuted()
   const statuses = vault.decks.map((deck) => statusOf(deck, memory, today))
   const due = statuses.reduce((sum, status) => sum + status.due.length, 0)
   const dueSets = statuses.filter((status) => status.due.length > 0).length
@@ -46,7 +48,8 @@ export function HomeScreen(props: Props) {
       if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 
-      if (key === 'ArrowDown') onSelect(Math.min(selected + 1, statuses.length - 1))
+      if (key === 'F2') setMuted(!muted)
+      else if (key === 'ArrowDown') onSelect(Math.min(selected + 1, statuses.length - 1))
       else if (key === 'ArrowUp') onSelect(Math.max(selected - 1, 0))
       else if (key === 'r' && due > 0) onReview()
       else if (key === 'l' && current) onLearn(current.deck)
@@ -79,6 +82,9 @@ export function HomeScreen(props: Props) {
               Switch
             </button>
           )}
+          <button type="button" className="btn btn-quiet" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+            Sound {muted ? 'off' : 'on'} <kbd>F2</kbd>
+          </button>
         </p>
       </header>
 
