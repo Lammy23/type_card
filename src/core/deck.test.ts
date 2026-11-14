@@ -134,6 +134,12 @@ describe('3D prompts', () => {
     expect(() => parseDeck(skull([bone('vomer', ['vomer'])], { src: '../scene.glb' }))).toThrow(/"scene" must be a path inside the set/)
   })
 
+  it('takes a scene whose parts are shown on their own', () => {
+    expect(parseDeck(skull([bone('vomer', ['vomer'])], { src: 'scene.glb', alone: true })).scene).toEqual({ src: 'scene.glb', alone: true })
+    expect(parseDeck(skull([bone('vomer', ['vomer'])], { src: 'scene.glb', alone: false })).scene).toEqual({ src: 'scene.glb' })
+    expect(() => parseDeck(skull([bone('vomer', ['vomer'])], { src: 'scene.glb', alone: 'yes' }))).toThrow(/"scene.alone" must be true or false/)
+  })
+
   it('leaves the scene off a set that has none', () => {
     expect('scene' in parseDeck({ id: 'x', name: 'X', items: [{ id: 'a', answers: ['a'], prompt: { type: 'text', src: 'A' } }] })).toBe(false)
   })

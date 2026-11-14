@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { getSettings, onSettingsChange, updateSettings } from '../settings.ts'
+import { STREAK_CLIMB, getSettings, onSettingsChange, updateSettings } from '../settings.ts'
 
 /**
  * The sounds of typing: a soft click for each key, a duller one for a key
@@ -19,13 +19,6 @@ export function setMuted(next: boolean): void {
 export function useMuted(): boolean {
   return useSyncExternalStore(onSettingsChange, () => !getSettings().sound)
 }
-
-/**
- * How many semitones the note for a clean answer is raised at each length of
- * streak. It climbs a five-note scale, which sounds like a tune going up
- * rather than a siren, and stops a little over an octave up, before it gets shrill.
- */
-const CLIMB = [0, 2, 4, 7, 9, 12, 14]
 
 let context: AudioContext | null = null
 let noise: AudioBuffer | null = null
@@ -79,8 +72,8 @@ function note(ctx: AudioContext, from: number, to: number, level: number, length
 
 /**
  * `streak` is how many clean answers in a row this one makes, for a hit. The
- * first sounds as it always did, and each one after it a step higher. Every
- * fifth in a row gets a second, brighter note on top.
+ * first sounds as it always did, and each one after it a step higher, up to
+ * the height chosen in the settings. Every fifth in a row gets a second note.
  */
 export function play(sound: Sound, streak = 0): void {
   if (!getSettings().sound) return
@@ -95,10 +88,12 @@ export function play(sound: Sound, streak = 0): void {
       click(ctx, 420, 0.22, 0.06)
       break
     case 'hit': {
-      const steps = getSettings().streakSound ? CLIMB[Math.min(Math.max(streak, 1), CLIMB.length) - 1] : 0
+      const { streakSound, streakTop } = getSettings()
+      const steps = streakSound ? STREAK_CLIMB[Math.min(Math.max(streak, 1), streakTop) - 1] : 0
       const lift = 2 ** (steps / 12)
       note(ctx, 660 * lift, 990 * lift, 0.07, 0.14)
-      if (getSettings().streakSound && streak > 0 && streak % 5 === 0) note(ctx, 1320 * lift, 1980 * lift, 0.035, 0.3)
+      // The fifth in a row is marked by a second note a little above, not by going higher still.
+      if (streakSound && streak > 0 && streak % 5 === 0) note(ctx, 990 * lift, 1320 * lift, 0.04, 0.3)
       break
     }
     case 'miss':

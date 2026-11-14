@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BusyButton } from './BusyButton.tsx'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
 
 interface Props {
@@ -50,7 +51,7 @@ export function VaultScreen({ error, onOpen }: Props) {
     })
 
   return (
-    <main className="screen vault">
+    <main className="screen vault" data-arrow-nav>
       <header className="masthead">
         <p className="eyebrow">Spaced repetition, typed</p>
         <h1>Type Card</h1>
@@ -84,22 +85,22 @@ export function VaultScreen({ error, onOpen }: Props) {
             <span>Location</span>
             <div className="field-row">
               <code className="path">{parent ?? '…'}</code>
-              <button type="button" className="btn" onClick={() => void chooseParent()} disabled={busy}>
+              <BusyButton onClick={chooseParent} disabled={busy}>
                 Change
-              </button>
+              </BusyButton>
             </div>
           </div>
-          <button type="submit" className="btn btn-primary" disabled={busy || !parent || name.trim() === ''}>
-            {busy ? 'Working…' : 'Create vault'}
-          </button>
+          <BusyButton type="submit" className="btn btn-primary" busy={busy} busyLabel="Creating…" disabled={!parent || name.trim() === ''} onClick={() => {}}>
+            Create vault
+          </BusyButton>
         </form>
 
         <div className="panel">
           <h2>Open a vault</h2>
           <p className="note">Choose a folder you already use as a vault, or any folder that holds sets.</p>
-          <button type="button" className="btn" onClick={() => void openExisting()} disabled={busy}>
+          <BusyButton onClick={openExisting} busyLabel="Opening…" disabled={busy}>
             Open folder
-          </button>
+          </BusyButton>
         </div>
       </div>
     </main>

@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import { STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
 import type { Deck } from '../core/types.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { PromptView } from './PromptView.tsx'
+import { play } from './sound.ts'
 
 /** The settings, kept up to date wherever they are shown. */
 export function useSettings(): Settings {
@@ -22,6 +23,11 @@ export function SettingsScreen({ decks, onExit }: Props) {
   const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
   const sampleItem = sample?.items.find((item) => item.prompt.type === 'model3d')
 
+  // Start on the first setting, so the arrows work at once.
+  useEffect(() => {
+    document.getElementById('setting-sound')?.focus()
+  }, [])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -33,7 +39,7 @@ export function SettingsScreen({ decks, onExit }: Props) {
   }, [onExit])
 
   return (
-    <main className="screen settings">
+    <main className="screen settings" data-arrow-nav>
       <header className="play-head">
         <button type="button" className="btn" onClick={onExit}>
           <kbd>Esc</kbd> Home
@@ -58,6 +64,30 @@ export function SettingsScreen({ decks, onExit }: Props) {
           disabled={!settings.sound}
           onChange={(streakSound) => updateSettings({ streakSound })}
         />
+        <div className="setting" data-disabled={!settings.sound || !settings.streakSound || undefined}>
+          <div className="setting-text">
+            <label htmlFor="setting-streak-top">Streak height</label>
+            <p>How far the note climbs before it stays where it is. Moving the slider plays the top note.</p>
+          </div>
+          <div className="setting-control setting-range">
+            <input
+              id="setting-streak-top"
+              type="range"
+              min={2}
+              max={STREAK_CLIMB.length}
+              step={1}
+              value={settings.streakTop}
+              disabled={!settings.sound || !settings.streakSound}
+              aria-valuetext={`${STREAK_CLIMB[settings.streakTop - 1]} semitones`}
+              onChange={(event) => {
+                const streakTop = Number(event.target.value)
+                updateSettings({ streakTop })
+                play('hit', streakTop)
+              }}
+            />
+            <span className="setting-value">+{STREAK_CLIMB[settings.streakTop - 1]} semitones</span>
+          </div>
+        </div>
       </section>
 
       <section className="setting-group" aria-labelledby="settings-models">

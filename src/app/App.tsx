@@ -9,6 +9,7 @@ import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
 import { addExamples, declineExamples, openVault } from '../vault/tauri.ts'
 import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
+import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
@@ -35,6 +36,7 @@ export function App() {
   const [selected, setSelected] = useState(0)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
+  useArrowNav()
 
   const open = async (load: () => Promise<Study>, describe: string) => {
     setBoot({ status: 'loading' })
@@ -149,10 +151,10 @@ export function App() {
       selected={Math.min(selected, Math.max(0, vault.decks.length - 1))}
       saveError={saveError}
       newExamples={offered.map((example) => example.name)}
-      onAddExamples={() => {
+      onAddExamples={async () => {
         const path = vault.path
         if (path === null) return
-        void addExamples(path, offered).then(
+        await addExamples(path, offered).then(
           async () => {
             await vault.store.close().catch(() => {})
             await openPath(path)

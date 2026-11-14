@@ -25,6 +25,8 @@
   /* 3D prompts: the lit part and the ghost of everything around it. */
   --bone: #cdb98f;
   --ghost: #5c6b80;
+  /* The edges of a model shown on its own. Dark in both themes, as an ink line. */
+  --model-edge: #17202b;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
@@ -55,6 +57,7 @@
     --recall-5: #b7d3f6;
     --bone: #efe2c4;
     --ghost: #aab8cc;
+    --model-edge: #0b0e13;
     color-scheme: dark;
   }
 }
@@ -144,6 +147,36 @@ p {
 .btn:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* Working on it: plainly not clickable, and plainly not idle. */
+.btn[data-busy] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.5em;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.btn:focus-visible,
+.setting input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {

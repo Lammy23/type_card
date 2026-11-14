@@ -221,6 +221,8 @@ function paint(canvas: HTMLCanvasElement, again = false, now = performance.now()
     views: picture.item.prompt.views,
     which: picture.which,
     closest: picture.deck.scene?.closest,
+    alone: picture.deck.scene?.alone,
+    edge: style.getPropertyValue('--model-edge').trim() || undefined,
     turn: moving.has(canvas) ? add(picture.turn, swayOf(picture, now)) : picture.turn,
     solid: style.getPropertyValue('--bone').trim() || '#e9dcc3',
     ghost: style.getPropertyValue('--ghost').trim() || '#8a97aa',

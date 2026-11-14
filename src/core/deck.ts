@@ -100,6 +100,10 @@ function readScene(raw: unknown, items: Item[], where: string, options: ParseOpt
     }
     scene.closest = raw.closest
   }
+  if (isObject(raw) && raw.alone !== undefined) {
+    if (typeof raw.alone !== 'boolean') throw new DeckError(`${where}: "scene.alone" must be true or false`)
+    if (raw.alone) scene.alone = true
+  }
   return scene
 }
 

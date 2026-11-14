@@ -48,7 +48,7 @@ export function Summary({ snapshot, title, today, run, actions, onExit }: Props)
   const headline = !run ? HEADLINE[kind] : !finished ? 'Speedrun stopped early' : isBest ? 'New personal best' : HEADLINE[kind]
 
   return (
-    <section className="summary" aria-labelledby="summary-title">
+    <section className="summary" aria-labelledby="summary-title" data-arrow-nav>
       <header className="summary-head">
         <p className="eyebrow">{title}</p>
         <h2 id="summary-title">{headline}</h2>

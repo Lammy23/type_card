@@ -90,6 +90,9 @@ export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
       if (event.key === 'Escape') {
         event.preventDefault()
         onExit()
+      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && ['1', '2', '3'].includes(event.key)) {
+        event.preventDefault()
+        setView((['grid', 'list', 'mixups'] as const)[Number(event.key) - 1])
       }
     }
     window.addEventListener('keydown', onKey)
@@ -136,13 +139,13 @@ export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
         <h1 className="play-title">{deck.name} · Mastery</h1>
         <div className="toggle" role="group" aria-label="View">
           <button type="button" className="btn" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
-            Grid
+            Grid <kbd>1</kbd>
           </button>
           <button type="button" className="btn" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-            List
+            List <kbd>2</kbd>
           </button>
           <button type="button" className="btn" aria-pressed={view === 'mixups'} onClick={() => setView('mixups')}>
-            Mix-ups{mixups.length > 0 && ` ${mixups.length}`}
+            Mix-ups{mixups.length > 0 && ` ${mixups.length}`} <kbd>3</kbd>
           </button>
         </div>
       </header>

@@ -3,6 +3,7 @@ import {
   Color,
   DirectionalLight,
   DoubleSide,
+  EdgesGeometry,
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
@@ -13,6 +14,9 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { ModelView } from '../core/types.ts'
 
@@ -36,6 +40,13 @@ export interface Shot {
   closest?: number
   /** How far the viewer has turned the model away from the view, in radians. */
   turn?: { yaw: number; pitch: number }
+  /**
+   * Show the targets by themselves: nothing else of the scene, the view
+   * filled by them, and their edges drawn so each face reads.
+   */
+  alone?: boolean
+  /** CSS colour of those edges. */
+  edge?: string
   /** CSS colours for the lit parts and for the ghost. */
   solid: string
   ghost: string
@@ -125,7 +136,11 @@ export async function loadStage(url: string): Promise<Stage3D> {
   const outline = [...pointsOf.values()].flat()
   const centreOf = (mesh: Mesh) => new Box3().setFromObject(mesh).getCenter(new Vector3())
 
-  const solid = new MeshStandardMaterial({ roughness: 0.6, metalness: 0 })
+  // Set a hair back from where it is, so edge lines drawn on it are not buried in it.
+  const solid = new MeshStandardMaterial({ roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
+  const edge = new LineMaterial({ linewidth: 2 })
+  /** The edge lines of each mesh shown alone, made the first time they are wanted. */
+  const outlines = new Map<string, LineSegments2>()
   const ghost = ghostMaterial()
 
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, whole.radius / 20, whole.radius * 20)
@@ -174,10 +189,25 @@ export async function loadStage(url: string): Promise<Stage3D> {
 
       const targets = new Set(shot.targets)
       for (const [name, mesh] of meshes) {
-        mesh.material = targets.has(name) ? solid : ghost
+        const lit = targets.has(name)
+        mesh.visible = !shot.alone || lit
+        mesh.material = lit ? solid : ghost
         // The ghost goes on after the lit parts, so they show through it.
-        mesh.renderOrder = targets.has(name) ? 0 : 1
+        mesh.renderOrder = lit ? 0 : 1
+
+        let lines = outlines.get(name)
+        if (shot.alone && lit && !lines) {
+          // Only where two faces meet at a real angle: a cube gets its twelve
+          // edges, a sphere gets none, a cylinder gets its two rims.
+          lines = new LineSegments2(new LineSegmentsGeometry().fromEdgesGeometry(new EdgesGeometry(mesh.geometry, 28)), edge)
+          mesh.add(lines)
+          outlines.set(name, lines)
+        }
+        if (lines) lines.visible = Boolean(shot.alone) && lit
       }
+      edge.color.set(shot.edge ?? '#10141a')
+      edge.resolution.set(width, height)
+      edge.linewidth = Math.max(1.5, height / 170)
       solid.color.set(shot.solid)
       ghost.uniforms.tint.value.set(shot.ghost)
 
@@ -221,8 +251,12 @@ export async function loadStage(url: string): Promise<Stage3D> {
       const aim = whole.center.clone()
       if (lit.length > 0) {
         const middle = new Box3().setFromPoints(lit).getCenter(new Vector3())
-        distance = Math.min(far, Math.max(far * (shot.closest ?? 0.5), reach(lit, middle) * 2.4))
-        aim.lerp(middle, Math.min(1, (1 - distance / far) * 2))
+        if (shot.alone) {
+          // Nothing else is in the picture, so the parts have it to themselves.
+          distance = reach(lit, middle) * 1.3
+          aim.copy(middle)
+        } else distance = Math.min(far, Math.max(far * (shot.closest ?? 0.5), reach(lit, middle) * 2.4))
+        if (!shot.alone) aim.lerp(middle, Math.min(1, (1 - distance / far) * 2))
       }
       camera.position.copy(aim).addScaledVector(eye, distance)
       camera.lookAt(aim)

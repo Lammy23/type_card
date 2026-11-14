@@ -1,7 +1,8 @@
+import { BusyButton } from './BusyButton.tsx'
 import { formatClock } from './format.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { setMuted, useMuted } from './sound.ts'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Memory } from '../core/memory.ts'
 import { NEW_PER_DAY, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
@@ -17,7 +18,7 @@ interface Props {
   saveError: string | null
   /** Names of example sets the app has and this vault does not. */
   newExamples: string[]
-  onAddExamples: () => void
+  onAddExamples: () => Promise<void>
   onDeclineExamples: () => void
   onSelect: (index: number) => void
   onReview: () => void
@@ -47,15 +48,17 @@ export function HomeScreen(props: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
-      // A focused button or field handles its own keys.
-      if (event.target instanceof HTMLButtonElement || event.target instanceof HTMLInputElement) return
+      if (event.target instanceof HTMLInputElement) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+      // A focused button answers Enter and Space itself. Every other key still
+      // works, so clicking a button does not switch the keyboard off.
+      if (event.target instanceof HTMLButtonElement && (key === 'Enter' || key === ' ')) return
 
       if (key === 'F2') setMuted(!muted)
       else if (key === ',') onSettings()
       else if (key === 'F3' && canCompact) void setCompact(!compact)
-      else if (key === 'ArrowDown') onSelect(Math.min(selected + 1, statuses.length - 1))
-      else if (key === 'ArrowUp') onSelect(Math.max(selected - 1, 0))
+      else if (key === 'ArrowDown' || key === 'j') onSelect(Math.min(selected + 1, statuses.length - 1))
+      else if (key === 'ArrowUp' || key === 'k') onSelect(Math.max(selected - 1, 0))
       else if (key === 'r' && due > 0) onReview()
       else if (key === 'l' && current) onLearn(current.deck)
       else if (key === 'p' && current) onPretest(current.deck)
@@ -71,6 +74,17 @@ export function HomeScreen(props: Props) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+
+  // Keep the chosen set in view. In a small window the list is longer than the screen.
+  const listRef = useRef<HTMLUListElement>(null)
+  const chosen = useRef(selected)
+  useEffect(() => {
+    if (chosen.current === selected) return
+    chosen.current = selected
+    // Back at the first set, show the top of the page with it.
+    if (selected === 0) document.querySelector('.home')?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    else listRef.current?.querySelector('.deck[data-selected="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [selected])
 
   return (
     <main className="screen home">
@@ -119,9 +133,9 @@ export function HomeScreen(props: Props) {
             <b>{newExamples.join(', ')}</b>.
           </p>
           <span className="offer-actions">
-            <button type="button" className="btn btn-primary" onClick={onAddExamples}>
+            <BusyButton className="btn btn-primary" busyLabel="Adding…" onClick={onAddExamples}>
               Add to this vault
-            </button>
+            </BusyButton>
             <button type="button" className="btn" onClick={onDeclineExamples}>
               Not now
             </button>
@@ -165,7 +179,7 @@ export function HomeScreen(props: Props) {
       {statuses.length === 0 ? (
         <p className="note">This vault has no sets yet. A set is a folder with a deck.json file in it.</p>
       ) : (
-        <ul className="deck-list" aria-label="Sets">
+        <ul className="deck-list" aria-label="Sets" ref={listRef}>
           {statuses.map((status, index) => {
             const { deck } = status
             const total = deck.items.length
@@ -226,7 +240,7 @@ export function HomeScreen(props: Props) {
       )}
 
       <p className="keys">
-        <kbd>↑</kbd> <kbd>↓</kbd> choose a set
+        <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>J</kbd> <kbd>K</kbd> choose a set
         <span className="keys-gap" />
         Pre-test asks new items cold. What you already know skips its lesson. Speedrun is the whole set against the clock.
       </p>

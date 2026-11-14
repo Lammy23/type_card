@@ -91,6 +91,12 @@ export interface SceneFile {
    * skeleton has to come in a long way to show a kneecap. Half when left out.
    */
   closest?: number
+  /**
+   * Show each prompt's parts by themselves, with their edges drawn in, and
+   * nothing else of the scene. For a set of separate objects, such as solid
+   * shapes, where the other objects are not context but clutter.
+   */
+  alone?: boolean
 }
 
 /** The four FSRS grades. The app picks one from what was typed. */

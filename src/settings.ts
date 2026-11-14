@@ -8,6 +8,8 @@ export interface Settings {
   sound: boolean
   /** Whether the note for a clean answer climbs while a streak holds. */
   streakSound: boolean
+  /** How many notes of `STREAK_CLIMB` a streak climbs through before it stays put. */
+  streakTop: number
   /** How fast 3D models sway: an index into `SWAY_SPEEDS`. */
   sway: number
 }
@@ -24,8 +26,15 @@ export const SWAY_SPEEDS = [
   { label: 'Fast', seconds: 9 },
 ] as const
 
+/**
+ * How many semitones the note for a clean answer is raised at each length of
+ * streak. It climbs a five-note scale, which sounds like a tune going up
+ * rather than a siren. The `streakTop` setting says how far up it goes.
+ */
+export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
+
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, sway: 2 }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2 }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -38,6 +47,9 @@ function load(): Settings {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>
     if (typeof saved.sound === 'boolean') settings.sound = saved.sound
     if (typeof saved.streakSound === 'boolean') settings.streakSound = saved.streakSound
+    if (typeof saved.streakTop === 'number' && Number.isInteger(saved.streakTop) && saved.streakTop >= 2 && saved.streakTop <= STREAK_CLIMB.length) {
+      settings.streakTop = saved.streakTop
+    }
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway
     }
