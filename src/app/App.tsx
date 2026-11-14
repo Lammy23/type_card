@@ -14,7 +14,7 @@ import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { changeOptions, defaultLessonSize, keepPaused, openStudy, type Study } from './study.ts'
+import { changeOptions, defaultLessonSize, itemState, keepPaused, openStudy, saveItem, type ItemEditor, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -137,6 +137,13 @@ export function App() {
     setSelected((index) => Math.max(0, Math.min(index, vault.decks.length - 2)))
     await reread()
   }
+  const editor: ItemEditor = {
+    state: (deck, item) => itemState(study, deck, item),
+    save: (deck, item, edit, turnedOff) => {
+      saveItem(study, deck, item, edit, turnedOff, setSaveError)
+      setBoot({ status: 'ready', study: { ...study } })
+    },
+  }
   const bestOf = (deck: Deck) => bestRun(runsOf(study.log, deck))?.timeMs ?? null
   const play = (plan: SessionPlan, title: string, deck: Deck | null, restore: SavedSession | null = null) => {
     if (plan.segments.every((segment) => segment.cards.length === 0)) return
@@ -195,6 +202,7 @@ export function App() {
         today={today}
         bestMs={route.bestMs}
         restore={route.restore}
+        editor={editor}
         onPause={
           route.plan.kind === 'lesson' && route.deckId !== null
             ? (saved) => keepPaused(study, route.deckId ?? '', saved, setSaveError)
@@ -227,6 +235,7 @@ export function App() {
             setBoot({ status: 'ready', study: { ...study } })
           }}
           turnedOff={study.options[deck.id]?.turnedOff ?? {}}
+          editor={editor}
           onTurnedOff={(turnedOff) => {
             changeOptions(study, deck, { turnedOff }, setSaveError)
             setBoot({ status: 'ready', study: { ...study } })

@@ -111,7 +111,7 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.item.id}>
+              <tr key={row.item.id} data-item-id={row.item.id}>
                 <th scope="row">
                   <PromptView deck={deck} item={row.item} slot="inline" />
                 </th>

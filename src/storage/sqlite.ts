@@ -1,4 +1,5 @@
 import type { Attempt } from '../core/types.ts'
+import type { ItemEdit } from '../core/edit.ts'
 import type { DeckOptions, Store } from './store.ts'
 
 /**
@@ -76,6 +77,31 @@ function parseTurnedOff(text: string | null): Record<string, string[]> | null {
   }
 }
 
+/** Question edits as stored: a JSON object of item id to the fields changed. Anything unreadable is left out. */
+function parseEdits(text: string | null): Record<string, ItemEdit> | null {
+  if (!text) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const out: Record<string, ItemEdit> = {}
+    for (const [itemId, raw] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!raw || typeof raw !== 'object') continue
+      const fields = raw as Record<string, unknown>
+      const edit: ItemEdit = {}
+      if (Array.isArray(fields.answers) && fields.answers.every((answer) => typeof answer === 'string') && fields.answers.length > 0) {
+        edit.answers = fields.answers as string[]
+      }
+      if (typeof fields.clue === 'string' || fields.clue === null) edit.clue = fields.clue
+      if (typeof fields.explain === 'string' || fields.explain === null) edit.explain = fields.explain
+      if (typeof fields.src === 'string') edit.src = fields.src
+      if (Object.keys(edit).length > 0) out[itemId] = edit
+    }
+    return Object.keys(out).length > 0 ? out : null
+  } catch {
+    return null
+  }
+}
+
 /** The attempt log in a SQLite file. */
 export class SqliteStore implements Store {
   private readonly db: SqlDriver
@@ -95,6 +121,7 @@ export class SqliteStore implements Store {
     // Nor do options saved before other answers could be turned off.
     const optionColumns = await db.select<{ name: string }>('PRAGMA table_info(deck_options)')
     if (!optionColumns.some((column) => column.name === 'turned_off')) await db.execute('ALTER TABLE deck_options ADD COLUMN turned_off TEXT')
+    if (!optionColumns.some((column) => column.name === 'edits')) await db.execute('ALTER TABLE deck_options ADD COLUMN edits TEXT')
     return new SqliteStore(db)
   }
 
@@ -163,8 +190,8 @@ export class SqliteStore implements Store {
 
   async loadOptions(): Promise<Record<string, DeckOptions>> {
     await this.last.catch(() => {})
-    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null; turned_off: string | null }>(
-      'SELECT deck_id, lesson_size, turned_off FROM deck_options',
+    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null; turned_off: string | null; edits: string | null }>(
+      'SELECT deck_id, lesson_size, turned_off, edits FROM deck_options',
     )
     const options: Record<string, DeckOptions> = {}
     for (const row of rows) {
@@ -172,6 +199,8 @@ export class SqliteStore implements Store {
       if (row.lesson_size !== null) chosen.lessonSize = row.lesson_size
       const turnedOff = parseTurnedOff(row.turned_off)
       if (turnedOff) chosen.turnedOff = turnedOff
+      const edits = parseEdits(row.edits)
+      if (edits) chosen.edits = edits
       if (Object.keys(chosen).length > 0) options[row.deck_id] = chosen
     }
     return options
@@ -181,12 +210,18 @@ export class SqliteStore implements Store {
     const write = this.last
       .catch(() => {})
       .then(() =>
-        options.lessonSize === undefined && !options.turnedOff
+        options.lessonSize === undefined && !options.turnedOff && !options.edits
           ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
           : this.db.execute(
-              `INSERT INTO deck_options (deck_id, lesson_size, turned_off) VALUES (?, ?, ?)
-               ON CONFLICT(deck_id) DO UPDATE SET lesson_size = excluded.lesson_size, turned_off = excluded.turned_off`,
-              [deckId, options.lessonSize ?? null, options.turnedOff ? JSON.stringify(options.turnedOff) : null],
+              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits) VALUES (?, ?, ?, ?)
+               ON CONFLICT(deck_id) DO UPDATE SET
+                 lesson_size = excluded.lesson_size, turned_off = excluded.turned_off, edits = excluded.edits`,
+              [
+                deckId,
+                options.lessonSize ?? null,
+                options.turnedOff ? JSON.stringify(options.turnedOff) : null,
+                options.edits ? JSON.stringify(options.edits) : null,
+              ],
             ),
       )
     this.last = write

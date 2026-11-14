@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lessonPlan } from '../core/today.ts'
 import { deck, freshProgress, item } from '../core/testing.ts'
-import { allAnswers, applyOptions, defaultLessonSize } from './study.ts'
+import { allAnswers, applyOptions, defaultLessonSize, originalOf } from './study.ts'
 
 describe('a set\'s lesson size', () => {
   const set = () => deck(Array.from({ length: 20 }, (_, i) => item(`i${i}`, `word${String.fromCharCode(97 + i)}`)))
@@ -17,6 +17,35 @@ describe('a set\'s lesson size', () => {
     applyOptions(flags, {})
     expect(flags.lessonSize).toBe(8)
     expect(lessonPlan(flags, progress.memory, 0).segments[0].cards).toHaveLength(8)
+  })
+})
+
+describe('a question edited in the app', () => {
+  it('is laid over the files, then the turned-off answers over that, and can be taken away', () => {
+    const set = deck([{ ...item('ba', 'Bosnia and Herzegovina', 'Bosnia'), explain: 'Two regions.' }])
+    const [ba] = set.items
+    applyOptions(set, {
+      edits: { ba: { answers: ['Bosnia and Herzegovina', 'Bosnia', 'BiH'], explain: null, clue: 'Balkans' } },
+      turnedOff: { ba: ['Bosnia'] },
+    })
+    expect(ba.answers).toEqual(['Bosnia and Herzegovina', 'BiH'])
+    expect(allAnswers(ba)).toEqual(['Bosnia and Herzegovina', 'Bosnia', 'BiH'])
+    expect(ba.clue).toBe('Balkans')
+    expect(ba.explain).toBeUndefined()
+    expect(originalOf(ba)).toMatchObject({ answers: ['Bosnia and Herzegovina', 'Bosnia'], explain: 'Two regions.' })
+
+    applyOptions(set, {})
+    expect(ba.answers).toEqual(['Bosnia and Herzegovina', 'Bosnia'])
+    expect(ba.clue).toBeUndefined()
+    expect(ba.explain).toBe('Two regions.')
+  })
+
+  it('changes the prompt of a text question', () => {
+    const set = deck([item('au', 'gold')])
+    applyOptions(set, { edits: { au: { src: 'Au (79)' } } })
+    expect(set.items[0].prompt).toEqual({ type: 'text', src: 'Au (79)' })
+    applyOptions(set, {})
+    expect(set.items[0].prompt).toEqual({ type: 'text', src: 'au' })
   })
 })
 

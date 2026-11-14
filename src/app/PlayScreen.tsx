@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import type { Recorder } from '../core/progress.ts'
 import { runTime } from '../core/runs.ts'
-import { Session, type PlayingSnapshot, type SavedSession, type SessionPlan, type Snapshot } from '../core/session.ts'
-import type { Stage, StudyMode } from '../core/types.ts'
+import { Session, type PastCard, type PlayingSnapshot, type SavedSession, type SessionPlan, type Snapshot } from '../core/session.ts'
+import type { Deck, Item, Outcome, Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
 import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
@@ -11,7 +11,10 @@ import { play, setMuted, useMuted } from './sound.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
-import { getSettings, spellingRules } from '../settings.ts'
+import { getSettings, shortcuts, spellingRules } from '../settings.ts'
+import { describe, pressed } from '../shortcuts.ts'
+import { EditScreen } from './EditScreen.tsx'
+import type { ItemEditor } from './study.ts'
 
 interface Props {
   plan: SessionPlan
@@ -29,6 +32,8 @@ interface Props {
    * null once it is over, so an unfinished lesson can be taken up later.
    */
   onPause?: (saved: SavedSession | null) => void
+  /** Opens questions for editing. Without it the edit shortcut does nothing. */
+  editor?: ItemEditor
   /** What the summary offers next. Called once the session is over. */
   actions: () => SummaryActions
   onExit: () => void
@@ -38,7 +43,8 @@ const STAGE_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'R
 const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review: 'Review', pretest: 'Pre-test', speedrun: 'Speedrun' }
 
 /** One sitting, played on the keyboard alone. */
-export function PlayScreen({ plan, title, recorder, today, bestMs = null, restore = null, onPause, actions, onExit }: Props) {
+export function PlayScreen(props: Props) {
+  const { plan, title, recorder, today, bestMs = null, restore = null, onPause, editor, actions, onExit } = props
   const [session] = useState(
     () =>
       new Session(plan, {
@@ -52,6 +58,12 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
   const inputRef = useRef<HTMLInputElement>(null)
   const padRef = useRef<HTMLFormElement>(null)
   const done = snapshot.status === 'done'
+  // Looking back at a card already done: its key, or null while on the card being asked.
+  const [viewKey, setViewKey] = useState<number | null>(null)
+  const [editing, setEditing] = useState<{ deck: Deck; item: Item } | null>(null)
+  const history = snapshot.status === 'playing' ? session.history() : []
+  const viewIndex = viewKey === null ? -1 : history.findIndex((past) => past.key === viewKey)
+  const viewed: PastCard | null = viewIndex >= 0 ? history[viewIndex] : null
   const [pictures] = useState(() =>
     plan.segments.some((segment) => segment.cards.some((card) => isPicture(card.item.prompt))),
   )
@@ -137,6 +149,38 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
   }, [pendingUntil, session])
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    // The edit page has the keyboard while it is open.
+    if (editing) return
+    const keys = shortcuts()
+    if (editor && pressed(event, keys.edit)) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (viewed) setEditing({ deck: viewed.deck, item: viewed.item })
+      else if (snapshot.status === 'playing') setEditing({ deck: snapshot.deck, item: snapshot.item })
+      return
+    }
+    if (snapshot.status === 'playing') {
+      // Looking back is read-only, and never goes past the card being asked.
+      const step = (key: number | null) => {
+        event.preventDefault()
+        event.stopPropagation()
+        setViewKey(key)
+      }
+      if (pressed(event, keys.back)) {
+        if (history.length === 0) return step(null)
+        return step(viewIndex < 0 ? history[history.length - 1].key : history[Math.max(0, viewIndex - 1)].key)
+      }
+      if (pressed(event, keys.forward)) {
+        return step(viewIndex < 0 || viewIndex >= history.length - 1 ? null : history[viewIndex + 1].key)
+      }
+      if (pressed(event, keys.current)) return step(null)
+      if (viewed) {
+        // Enter on a card looked back at returns to the question. It never answers it.
+        if (event.key === 'Enter') return step(null)
+        // Typing returns too, and the key goes on to the answer line.
+        if (event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) setViewKey(null)
+      }
+    }
     if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
@@ -179,7 +223,27 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
     return () => window.removeEventListener('keydown', listener, true)
   }, [])
 
-  const canTurn = snapshot.status === 'playing' && rendererFor(snapshot.item.prompt.type).turn !== undefined
+  const canTurn = snapshot.status === 'playing' && !viewed && rendererFor(snapshot.item.prompt.type).turn !== undefined
+
+  if (editing && editor) {
+    const state = editor.state(editing.deck, editing.item)
+    return (
+      <EditScreen
+        deck={editing.deck}
+        item={editing.item}
+        original={state.original}
+        edit={state.edit}
+        turnedOff={state.turnedOff}
+        onSave={(edit, turnedOff) => {
+          editor.save(editing.deck, editing.item, edit, turnedOff)
+          // The card being asked takes up the new answers at once.
+          session.refresh()
+        }}
+        onClose={() => setEditing(null)}
+      />
+    )
+  }
+  const keys = shortcuts()
 
   // A review mixes sets, so say which one the current card is from.
   const heading = snapshot.status === 'playing' && plan.kind === 'review' ? `${title} · ${snapshot.deck.name}` : title
@@ -251,14 +315,22 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
             const prompt = padRef.current?.querySelector<HTMLElement>(".slide[data-slot='current'] .prompt")
             if (prompt) rendererFor(snapshot.item.prompt.type).turn?.(prompt, event.movementX, event.movementY)
           }}
+          data-looking-back={viewed ? true : undefined}
           onSubmit={(event) => {
             event.preventDefault()
-            session.enter()
+            if (viewed) setViewKey(null)
+            else session.enter()
           }}
         >
-          <Carousel cards={snapshot.cards} pictures={pictures} />
-          <AnswerLine snapshot={snapshot} />
-          <Message snapshot={snapshot} />
+          <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} />
+          {viewed ? (
+            <PastLine past={viewed} />
+          ) : (
+            <>
+              <AnswerLine snapshot={snapshot} />
+              <Message snapshot={snapshot} />
+            </>
+          )}
           <input
             ref={inputRef}
             className="pad-input"
@@ -271,7 +343,10 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
             spellCheck={false}
             aria-label="Type the answer. Press Enter to check, or when you do not know."
             value={snapshot.buffer}
-            onChange={(event) => session.setText(event.target.value)}
+            onChange={(event) => {
+              setViewKey(null)
+              session.setText(event.target.value)
+            }}
             onKeyDown={(event) => {
               // The caret always sits at the end of the line.
               if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
@@ -280,8 +355,30 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, restor
             }}
           />
           <p className="pad-hint">
-            {hintFor(snapshot)}
-            {canTurn && ' · drag to turn'}
+            {viewed ? (
+              <>
+                Looking back, {history.length - viewIndex} {history.length - viewIndex === 1 ? 'card' : 'cards'} before the
+                question · <kbd>{describe(keys.back)}</kbd> <kbd>{describe(keys.forward)}</kbd> to move ·{' '}
+                <kbd>{describe(keys.current)}</kbd> or type to return
+                {editor && (
+                  <>
+                    {' '}
+                    · <kbd>{describe(keys.edit)}</kbd> to edit
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                {hintFor(snapshot)}
+                {canTurn && ' · drag to turn'}
+                {history.length > 0 && (
+                  <>
+                    {' '}
+                    · <kbd>{describe(keys.back)}</kbd> look back
+                  </>
+                )}
+              </>
+            )}
           </p>
         </form>
       ) : (
@@ -330,6 +427,41 @@ function hintFor(snapshot: PlayingSnapshot): string {
   if (snapshot.mode === 'fix') return 'Type the answer to carry on'
   if (snapshot.mode === 'copy') return 'Type the answer shown'
   return 'Enter to check, or when you do not know'
+}
+
+const OUTCOME_NAME: Record<Outcome, string> = {
+  clean: 'right',
+  near: 'a near miss',
+  wrong: 'wrong',
+  blank: 'not known',
+  confusion: 'mixed up',
+}
+
+/** A card looked back at: its answer, and how it went. Nothing here can be changed. */
+function PastLine({ past }: { past: PastCard }) {
+  const stage = STAGE_NAME[past.stage]
+  let how: string
+  if (past.outcome === null) how = `${stage}: done before the lesson was left.`
+  else if (past.stage === 'copy') how = `${stage}: copied.`
+  else if (past.outcome === 'clean') how = `${stage}: right first time.`
+  else how = `${stage}: ${OUTCOME_NAME[past.outcome]}${past.typed ? `, you typed "${past.typed}"` : ''}. Then retyped.`
+  return (
+    <>
+      <div className="answer" data-mode="past">
+        <span className="typed">{past.item.answers[0]}</span>
+      </div>
+      <p className="message" aria-live="polite">
+        {how}
+        {past.rating && ` Graded ${past.rating[0].toUpperCase()}${past.rating.slice(1)}.`}
+        {past.item.explain && (
+          <>
+            <br />
+            {past.item.explain}
+          </>
+        )}
+      </p>
+    </>
+  )
 }
 
 /** The line under the answer: a clue while studying, the explanation after a miss. */

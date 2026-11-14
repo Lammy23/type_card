@@ -4,6 +4,10 @@ import { MASTERED_INTERVAL } from '../core/today.ts'
 import { mixupsOf } from '../core/mixups.ts'
 import type { Attempt, Deck, Item } from '../core/types.ts'
 import { AnswersView } from './AnswersView.tsx'
+import { EditScreen } from './EditScreen.tsx'
+import type { ItemEditor } from './study.ts'
+import { shortcuts } from '../settings.ts'
+import { describe as describeKey, pressed } from '../shortcuts.ts'
 import { Confirm } from './Confirm.tsx'
 import { LESSON_SIZES } from './study.ts'
 import { PromptView } from './PromptView.tsx'
@@ -30,6 +34,8 @@ interface Props {
   /** Other answers this set no longer accepts, by item id. */
   turnedOff: Record<string, string[]>
   onTurnedOff: (turnedOff: Record<string, string[]>) => void
+  /** Opens questions for editing. */
+  editor?: ItemEditor
   onExit: () => void
 }
 
@@ -65,7 +71,10 @@ function stepOf(recall: number): number {
 /** Every item in a set, coloured by how likely it is to be recalled today. */
 export function GridScreen(props: Props) {
   const { deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit } = props
-  const { defaultLessonSize, onLessonSize, turnedOff, onTurnedOff } = props
+  const { defaultLessonSize, onLessonSize, turnedOff, onTurnedOff, editor } = props
+  const [editing, setEditing] = useState<Item | null>(null)
+  const editingRef = useRef(editing)
+  editingRef.current = editing
   const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
   const tried = attempts.some((attempt) => attempt.deckId === deck.id)
   const [view, setView] = useState<'grid' | 'list' | 'mixups' | 'answers'>('grid')
@@ -107,10 +116,25 @@ export function GridScreen(props: Props) {
   const mastered = cells.filter((cell) => cell.mastered).length
   const due = cells.filter((cell) => cell.due !== null && cell.due <= today).length
 
+  const tipRef = useRef(tip)
+  tipRef.current = tip
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // While a question is open it has the keyboard.
-      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      // While a question is open it has the keyboard, and so does the edit page.
+      if (event.defaultPrevented || document.querySelector('dialog[open]') || editingRef.current) return
+      if (editor && pressed(event, shortcuts().edit)) {
+        // The question is the one with the focus (a cell, a row, an answer), or the cell under the pointer.
+        const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-item-id]') : null
+        const id = focused?.dataset.itemId ?? tipRef.current?.cell.item.id
+        const item = deck.items.find((candidate) => candidate.id === id)
+        if (item) {
+          event.preventDefault()
+          setTip(null)
+          setEditing(item)
+        }
+        return
+      }
       if (event.key === 'Escape') {
         event.preventDefault()
         onExit()
@@ -121,7 +145,7 @@ export function GridScreen(props: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onExit])
+  }, [onExit, editor, deck])
 
   /** Arrow keys walk the grid, so 249 cells are one Tab stop and not 249. */
   const onGridKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -152,6 +176,21 @@ export function GridScreen(props: Props) {
       setActive(target)
       buttons[target].focus()
     }
+  }
+
+  if (editing && editor) {
+    const state = editor.state(deck, editing)
+    return (
+      <EditScreen
+        deck={deck}
+        item={editing}
+        original={state.original}
+        edit={state.edit}
+        turnedOff={state.turnedOff}
+        onSave={(edit, off) => editor.save(deck, editing, edit, off)}
+        onClose={() => setEditing(null)}
+      />
+    )
   }
 
   return (
@@ -282,6 +321,7 @@ export function GridScreen(props: Props) {
                   data-step={cell.step ?? 'new'}
                   data-mastered={cell.mastered}
                   tabIndex={index === active ? 0 : -1}
+                  data-item-id={cell.item.id}
                   aria-label={describe(cell, today)}
                   onFocus={(event) => {
                     setActive(index)
@@ -305,11 +345,16 @@ export function GridScreen(props: Props) {
                 <th scope="col">Recall today</th>
                 <th scope="col">Next review</th>
                 <th scope="col">Interval</th>
+                {editor && (
+                  <th scope="col">
+                    <span className="visually-hidden">Edit</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {cells.map((cell) => (
-                <tr key={cell.item.id}>
+                <tr key={cell.item.id} data-item-id={cell.item.id}>
                   <th scope="row">
                     <PromptView deck={deck} item={cell.item} slot="inline" />
                   </th>
@@ -320,6 +365,13 @@ export function GridScreen(props: Props) {
                     {cell.interval === null ? '–' : plural(cell.interval, 'day')}
                     {cell.mastered && ' · mastered'}
                   </td>
+                  {editor && (
+                    <td>
+                      <button type="button" className="btn btn-quiet" onClick={() => setEditing(cell.item)}>
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -329,6 +381,12 @@ export function GridScreen(props: Props) {
 
       <section className="set-manage" aria-labelledby="set-manage-title">
         <h2 id="set-manage-title">This set</h2>
+        {editor && (
+          <p className="note">
+            To change a question, give it the focus in the grid, the list or Answers, or point at its cell, and press{' '}
+            <kbd>{describeKey(shortcuts().edit)}</kbd>.
+          </p>
+        )}
         <div className="set-option">
           <div className="setting-text">
             <span id="lesson-size-label">New items per lesson</span>

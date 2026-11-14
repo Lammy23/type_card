@@ -256,3 +256,20 @@ describe('turned-off answers', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 })
+
+describe('question edits', () => {
+  it('are kept with the other options, and survive a reopen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-edits-'))
+    const file = join(dir, 'progress.db')
+    const store = await SqliteStore.open(nodeDriver(file))
+    const edits = { ba: { answers: ['Bosnia and Herzegovina', 'BiH'], clue: 'Balkans', explain: null }, jp: { src: 'JP' } }
+    await store.saveOptions('flags', { edits })
+    await store.close()
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.loadOptions()).toEqual({ flags: { edits } })
+    await again.saveOptions('flags', {})
+    expect(await again.loadOptions()).toEqual({})
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})

@@ -14,6 +14,18 @@ export interface SlotCard extends Card {
   slot: Slot
 }
 
+/** A card already done in this session, as it can be looked back at. */
+export interface PastCard extends Card {
+  key: number
+  stage: Stage
+  /** How the showing went: its first attempt. Null if it was done before the session was taken up again. */
+  outcome: Outcome | null
+  /** What was typed on that attempt. */
+  typed: string | null
+  /** The grade it gave, if it was graded. */
+  rating: Rating | null
+}
+
 /** What happened to one item in this session. */
 export interface CardResult extends Card {
   cueMisses: number
@@ -178,6 +190,8 @@ export class Session {
   private readonly results = new Map<string, CardResult>()
   private readonly listeners = new Set<() => void>()
 
+  /** How each showing went, by its key: its first attempt. */
+  private readonly outcomes = new Map<number, { outcome: Outcome; typed: string; rating: Rating | null }>()
   private input: CardInput | null = null
   private cardShownAt = 0
   /** When the session began. A speedrun's attempts carry it, which is how the log tells runs apart. */
@@ -293,11 +307,11 @@ export class Session {
         this.rejections++
         break
       case 'done':
-        this.record(entry.card, result.attempt)
+        this.note(entry, this.record(entry.card, result.attempt))
         this.leaveCard()
         break
       case 'missed':
-        this.record(entry.card, result.attempt)
+        this.note(entry, this.record(entry.card, result.attempt))
         break
       case 'fixed':
         if (this.plan.returnMisses) this.queue.returnCurrent()
@@ -309,18 +323,25 @@ export class Session {
     this.publish()
   }
 
-  private record(card: Card, core: AttemptCore): void {
+  /** Remember how a showing went, for looking back at it. A retyped answer after a miss does not change that. */
+  private note(entry: Entry, recorded: Recorded): void {
+    if (this.outcomes.has(entry.key)) return
+    const { outcome, typed } = recorded.attempt
+    this.outcomes.set(entry.key, { outcome, typed, rating: recorded.rating })
+  }
+
+  private record(card: Card, core: AttemptCore): Recorded {
     const run = this.plan.kind === 'speedrun' ? this.startedAt : null
     const recorded: Recorded = this.recorder.record(card, this.plan.kind, core, this.now(), run)
     this.attempts.push(recorded.attempt)
-    if (core.stage === 'copy') return
+    if (core.stage === 'copy') return recorded
 
     const clean = core.outcome === 'clean'
     if (clean) this.hits++
     else this.misses++
 
     const result = this.results.get(resultKey(card))
-    if (!result) return
+    if (!result) return recorded
     if (core.stage === 'cue') {
       if (!clean) result.cueMisses++
     } else {
@@ -329,6 +350,61 @@ export class Session {
       if (recorded.rating) result.rating = recorded.rating
     }
     result.due = recorded.state?.due ?? null
+    return recorded
+  }
+
+  /** The cards done so far in this session, oldest first. They can be looked at, not answered again. */
+  history(): PastCard[] {
+    return this.queue.done().map((entry) => {
+      const how = this.outcomes.get(entry.key)
+      return {
+        ...entry.card,
+        key: entry.key,
+        stage: entry.stage,
+        outcome: how?.outcome ?? null,
+        typed: how?.typed ?? null,
+        rating: how?.rating ?? null,
+      }
+    })
+  }
+
+  /**
+   * The carousel as it would stand with the showing `key` in the middle: for
+   * looking back at a card already done. Null if there is no such showing.
+   */
+  cardsAround(key: number): SlotCard[] | null {
+    const at = this.queue.indexOf(key)
+    if (at < 0) return null
+    const slots: [number, Slot][] = [
+      [-2, 'gone'],
+      [-1, 'prev'],
+      [0, 'current'],
+      [1, 'next'],
+    ]
+    const cards: SlotCard[] = []
+    for (const [offset, slot] of slots) {
+      const entry = this.queue.at(at + offset)
+      if (entry) cards.push({ ...entry.card, key: entry.key, stage: entry.stage, slot })
+    }
+    return cards
+  }
+
+  /**
+   * Take up changes made to the sets' items since the session began: a new
+   * answer, clue or prompt. The card on screen starts again with an empty
+   * answer line. A miss being retyped stays a miss, now with the new answer.
+   */
+  refresh(): void {
+    this.matchers.clear()
+    const entry = this.queue.current
+    if (entry && this.input) {
+      const miss = this.input.mode === 'fix' ? this.input.miss : null
+      this.input = new CardInput(this.matcherFor(entry.card.deck), entry.card.item, entry.stage, this.cardShownAt, {
+        autoCheck: this.autoCheck,
+      })
+      if (miss) this.input.resumeFix(miss)
+    }
+    this.publish()
   }
 
   private leaveCard(): void {

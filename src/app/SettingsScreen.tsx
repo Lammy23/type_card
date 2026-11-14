@@ -4,6 +4,7 @@ import { SPELLING_RULES } from '../core/spelling.ts'
 import type { Deck } from '../core/types.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { PromptView } from './PromptView.tsx'
+import { ShortcutsTable } from './ShortcutsTable.tsx'
 import { play } from './sound.ts'
 
 /** The settings, kept up to date wherever they are shown. */
@@ -31,7 +32,7 @@ export function SettingsScreen({ decks, onExit }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
       onExit()
     }
@@ -147,6 +148,15 @@ export function SettingsScreen({ decks, onExit }: Props) {
             <PromptView key={settings.sway === 0 ? 'still' : 'moving'} deck={sample} item={sampleItem} slot="current" stage="copy" />
           </div>
         )}
+      </section>
+
+      <section className="setting-group" aria-labelledby="settings-shortcuts">
+        <h2 id="settings-shortcuts">Shortcuts</h2>
+        <p className="setting-group-about">
+          Keys you can change. During play every letter is part of an answer, so a shortcut needs Ctrl or Alt with a
+          letter, or a key that types nothing, such as an arrow or End.
+        </p>
+        <ShortcutsTable />
       </section>
 
       {canCompact && (

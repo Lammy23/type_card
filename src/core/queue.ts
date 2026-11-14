@@ -141,6 +141,21 @@ export class SessionQueue {
     return this.current?.segment ?? Math.max(0, this.stages.length - 1)
   }
 
+  /** The showings already finished, oldest first. */
+  done(): Entry[] {
+    return this.entries.slice(0, this.pos)
+  }
+
+  /** Where the showing with this key sits in the queue, or -1. */
+  indexOf(key: number): number {
+    return this.entries.findIndex((entry) => entry.key === key)
+  }
+
+  /** The showing at a place in the queue. */
+  at(index: number): Entry | null {
+    return this.entries[index] ?? null
+  }
+
   /** The whole queue as plain data: every showing in order, and how far along it is. */
   save(): SavedQueue {
     return {

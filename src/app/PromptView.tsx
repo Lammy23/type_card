@@ -16,7 +16,8 @@ export function PromptView({ deck, item, slot, stage = 'recall', className }: Pr
 
   useLayoutEffect(() => {
     if (ref.current) rendererFor(item.prompt.type).show(ref.current, { deck, item }, slot, stage)
-  }, [deck, item, slot, stage])
+    // The prompt is replaced when the question is edited, so it is watched as well as the item.
+  }, [deck, item, item.prompt, slot, stage])
 
   return <span ref={ref} className={className ? `prompt ${className}` : 'prompt'} />
 }

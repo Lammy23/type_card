@@ -1772,3 +1772,162 @@ td[data-tone='again'] {
   border-style: dashed;
   text-decoration: line-through;
 }
+
+/* ---- shortcuts ----------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shortcuts th[scope='row'] {
+  display: grid;
+  gap: 2px;
+  font-weight: 400;
+  font-size: 0.94rem;
+}
+
+.shortcut-label {
+  font-weight: 600;
+}
+
+.shortcut-about,
+.shortcut-where {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.shortcut-problem {
+  color: var(--again);
+  font-size: 0.86rem;
+}
+
+.shortcuts td {
+  vertical-align: middle;
+}
+
+.shortcut-key {
+  white-space: nowrap;
+  font-size: 0.86rem;
+  padding: 2px 8px;
+}
+
+.shortcut-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* ---- editing a question -------------------------------------------------- */
+
+.edit {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  max-width: 760px;
+}
+
+.edit-prompt {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.edit-preview {
+  font-size: 2.2rem;
+}
+
+.edit-preview .prompt-image {
+  height: 96px;
+}
+
+.edit-form {
+  display: grid;
+  gap: 18px;
+}
+
+.edit-form .field small {
+  font: 400 0.84rem var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.edit-answers {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+.edit-answers legend {
+  padding: 0 0 6px;
+}
+
+.edit-answers > .btn {
+  justify-self: start;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.edit-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5em auto auto;
+  align-items: center;
+  gap: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.edit-answer input {
+  font: 400 1rem var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+
+.edit-answer[data-off] input {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.edit-kind {
+  font: 400 0.8rem var(--font-body);
+  color: var(--ink-soft);
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- looking back during play -------------------------------------------- */
+
+.pad[data-looking-back] .answer {
+  color: var(--ink-soft);
+}
+
+.pad[data-looking-back] .slide[data-slot='current'] {
+  border-style: dashed;
+}
+
+.pad-hint kbd {
+  font-size: 0.72rem;
+}
+
+.edit-answers .note {
+  font: 400 0.9rem var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}

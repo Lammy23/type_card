@@ -1,4 +1,5 @@
 import { SPELLING_RULES, type SpellingRule } from './core/spelling.ts'
+import { resolveShortcuts, SHORTCUTS, type ShortcutId } from './shortcuts.ts'
 
 /**
  * The choices a person makes about how the app behaves, kept on this
@@ -18,6 +19,8 @@ export interface Settings {
   autoCheck: boolean
   /** Which short spellings every set accepts, such as St for Saint. */
   spelling: Record<SpellingRule, boolean>
+  /** Shortcuts the person has reassigned. One left out keeps its fallback. */
+  shortcuts: Partial<Record<ShortcutId, string>>
 }
 
 /**
@@ -40,7 +43,7 @@ export const SWAY_SPEEDS = [
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true } }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -53,6 +56,14 @@ function load(): Settings {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>
     if (typeof saved.sound === 'boolean') settings.sound = saved.sound
     if (typeof saved.autoCheck === 'boolean') settings.autoCheck = saved.autoCheck
+    if (saved.shortcuts && typeof saved.shortcuts === 'object') {
+      const chosen = saved.shortcuts as Partial<Record<ShortcutId, unknown>>
+      settings.shortcuts = {}
+      for (const shortcut of SHORTCUTS) {
+        const chord = chosen[shortcut.id]
+        if (typeof chord === 'string' && chord) settings.shortcuts[shortcut.id] = chord
+      }
+    }
     if (saved.spelling && typeof saved.spelling === 'object') {
       const chosen = saved.spelling as Partial<Record<SpellingRule, unknown>>
       settings.spelling = { ...DEFAULTS.spelling }
@@ -92,6 +103,11 @@ export function updateSettings(change: Partial<Settings>): void {
 export function onSettingsChange(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** Every shortcut's chord as it stands now. */
+export function shortcuts(): Record<ShortcutId, string> {
+  return resolveShortcuts(current.shortcuts)
 }
 
 /** The short spellings that are switched on, for the matcher. */

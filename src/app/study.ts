@@ -2,6 +2,7 @@ import { Memory } from '../core/memory.ts'
 import { Progress } from '../core/progress.ts'
 import { createScheduler, type Scheduler } from '../core/scheduler.ts'
 import type { SavedSession } from '../core/session.ts'
+import { fieldsOf, withEdit, type ItemEdit, type ItemFields } from '../core/edit.ts'
 import type { Attempt, Deck, Item } from '../core/types.ts'
 import type { DeckOptions } from '../storage/store.ts'
 import type { Vault } from '../vault/index.ts'
@@ -58,6 +59,11 @@ export function changeOptions(study: Study, deck: Deck, change: Partial<DeckOpti
     if (kept.length > 0) next.turnedOff = Object.fromEntries(kept)
     else delete next.turnedOff
   } else delete next.turnedOff
+  if (next.edits) {
+    const kept = Object.entries(next.edits).filter(([, edit]) => Object.keys(edit).length > 0)
+    if (kept.length > 0) next.edits = Object.fromEntries(kept)
+    else delete next.edits
+  } else delete next.edits
   if (Object.keys(next).length > 0) study.options[deck.id] = next
   else delete study.options[deck.id]
   applyOptions(deck, next)
@@ -94,12 +100,19 @@ export function defaultLessonSize(deck: Deck): number {
   return fileLessonSize.get(deck) ?? deck.lessonSize
 }
 
-/** Each item's answers as the set's own files give them, before any are turned off. */
-const fileAnswers = new WeakMap<Item, string[]>()
+/** Each item as the set's own files give it, before any edit or turned-off answer. */
+const fileFields = new WeakMap<Item, ItemFields>()
+/** Each item's answers after edits, before any are turned off. */
+const editedAnswers = new WeakMap<Item, string[]>()
 
-/** Every answer an item's files list, turned off or not. */
+/** Every answer an item accepts once edits are laid over its files, turned off or not. */
 export function allAnswers(item: Item): string[] {
-  return fileAnswers.get(item) ?? item.answers
+  return editedAnswers.get(item) ?? item.answers
+}
+
+/** An item as its set's files give it, whatever has been changed in the app since. */
+export function originalOf(item: Item): ItemFields {
+  return fileFields.get(item) ?? fieldsOf(item)
 }
 
 /** Put a set's chosen options into effect. Options left out go back to the set's defaults. */
@@ -107,13 +120,59 @@ export function applyOptions(deck: Deck, options: DeckOptions): void {
   if (!fileLessonSize.has(deck)) fileLessonSize.set(deck, deck.lessonSize)
   deck.lessonSize = options.lessonSize ?? defaultLessonSize(deck)
   for (const item of deck.items) {
-    if (!fileAnswers.has(item)) fileAnswers.set(item, [...item.answers])
-    const all = allAnswers(item)
+    if (!fileFields.has(item)) fileFields.set(item, fieldsOf(item))
+    const fields = withEdit(originalOf(item), options.edits?.[item.id])
+    editedAnswers.set(item, fields.answers)
+    if (fields.clue === undefined) delete item.clue
+    else item.clue = fields.clue
+    if (fields.explain === undefined) delete item.explain
+    else item.explain = fields.explain
+    item.prompt = fields.prompt
     const off = new Set(options.turnedOff?.[item.id] ?? [])
     // The first answer is the one shown and taught. It cannot be turned off.
-    item.answers = all.filter((answer, index) => index === 0 || !off.has(answer))
+    item.answers = fields.answers.filter((answer, index) => index === 0 || !off.has(answer))
   }
 }
 
 /** The smallest and largest lesson a set can be given. */
 export const LESSON_SIZES = { min: 1, max: 50 } as const
+
+/** What the edit page needs about one question. */
+export interface ItemState {
+  /** As the set's files give it. */
+  original: ItemFields
+  /** The change kept for it, if any. */
+  edit: ItemEdit | undefined
+  /** Its other answers that are turned off. */
+  turnedOff: string[]
+}
+
+/** Opens and saves the edit page for a question. The screens get one from the app. */
+export interface ItemEditor {
+  state(deck: Deck, item: Item): ItemState
+  save(deck: Deck, item: Item, edit: ItemEdit, turnedOff: string[]): void
+}
+
+export function itemState(study: Study, deck: Deck, item: Item): ItemState {
+  const options = study.options[deck.id]
+  return { original: originalOf(item), edit: options?.edits?.[item.id], turnedOff: [...(options?.turnedOff?.[item.id] ?? [])] }
+}
+
+/** Keep a question's edit and its turned-off answers. An empty edit takes the change away. */
+export function saveItem(
+  study: Study,
+  deck: Deck,
+  item: Item,
+  edit: ItemEdit,
+  turnedOff: string[],
+  onSaveError: (message: string) => void,
+): void {
+  const options = study.options[deck.id] ?? {}
+  const edits = { ...options.edits }
+  if (Object.keys(edit).length > 0) edits[item.id] = edit
+  else delete edits[item.id]
+  const off = { ...options.turnedOff }
+  if (turnedOff.length > 0) off[item.id] = turnedOff
+  else delete off[item.id]
+  changeOptions(study, deck, { edits, turnedOff: off }, onSaveError)
+}
