@@ -1,0 +1,945 @@
+<title>Type Card Build Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column with a section rail on wide screens. Index-card ruled
+   lines are the only ornament; the typing pad is the single raised object. */
+:root {
+  --paper: #F5F7FA;
+  --card: #FFFFFF;
+  --ink: #17202B;
+  --ink-soft: #4C596B;
+  --rule: #D3DDEB;
+  --rule-strong: #AEBDD4;
+  --accent: #2353C4;
+  --margin: #C7403A;
+  --again: #BC3832;
+  --hard: #96590A;
+  --good: #1C7A4B;
+  --easy: #1B6AA8;
+  --key: #EDF1F6;
+  --code: #EBEFF5;
+  --shadow: rgba(23, 32, 43, 0.22);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+    --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+    --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+    --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+  --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+  --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+  --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--font-body); }
+.page {
+  max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 48px;
+}
+.main { display: grid; gap: 56px; min-width: 0; }
+.main > section, .masthead { display: grid; gap: 16px; min-width: 0; }
+.main > section > *, .masthead > * { min-width: 0; }
+
+/* rail */
+.rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.rail a { color: var(--ink-soft); text-decoration: none; font-size: 0.85rem; }
+.rail a:hover { color: var(--accent); }
+.rail-label { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 170px minmax(0, 1fr); }
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; }
+  .rail ul { flex-direction: column; gap: 7px; }
+}
+
+/* type */
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; border-top: 1px solid var(--rule); padding-top: 20px; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 8px; }
+h4 { font-size: 0.72rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+ul, ol { margin: 0; padding-left: 1.25em; max-width: 68ch; display: grid; gap: 8px; }
+code { font: 0.86em var(--font-mono); background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { margin: 0; background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 0.8rem/1.55 var(--font-mono); }
+pre code { background: none; padding: 0; font-size: 1em; }
+.eyebrow { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.note { color: var(--ink-soft); font-size: 0.9rem; }
+
+/* masthead: index-card margin line */
+.masthead { border-top: 3px solid var(--margin); padding-top: 22px; }
+.lede { font-size: 1.15rem; line-height: 1.55; max-width: 60ch; }
+.decisions { margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0 28px; }
+.decisions > div { border-top: 1px solid var(--rule); padding: 14px 0 6px; display: grid; gap: 4px; align-content: start; }
+.decisions dt { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.decisions dd { margin: 0; }
+.decisions .pick { font: 600 1.05rem/1.3 var(--font-display); }
+.decisions .why { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5; }
+
+/* tables */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+.scroll table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); }
+th:last-child, td:last-child { padding-right: 0; }
+thead th { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); border-bottom-color: var(--rule-strong); white-space: nowrap; }
+tbody th { font-weight: 600; }
+.num { font-family: var(--font-mono); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.chip { display: inline-block; font: 600 0.74rem var(--font-body); letter-spacing: 0.03em; padding: 1px 9px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+.chip-again { color: var(--again); } .chip-hard { color: var(--hard); }
+.chip-good { color: var(--good); } .chip-easy { color: var(--easy); }
+
+/* rule list */
+.rules { margin: 0; display: grid; gap: 0; }
+.rules > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.rules dt { font-weight: 600; }
+.rules dd { margin: 0; max-width: 62ch; }
+@media (min-width: 720px) { .rules > div { grid-template-columns: 190px minmax(0, 1fr); } }
+
+/* demo */
+.demo { background: var(--card); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: 0 14px 34px -22px var(--shadow); overflow: hidden; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
+.demo-round { font: 500 0.84rem var(--font-mono); }
+.demo-count { font: 400 0.84rem var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.demo-spacer { flex: 1 1 auto; }
+.btn { font: 500 0.84rem var(--font-body); color: var(--ink); background: var(--key); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.pad { position: relative; margin: 0; padding: 30px 16px 34px; min-height: 268px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; place-items: center; }
+.pad:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pad-card { display: grid; justify-items: center; gap: 16px; min-width: 0; max-width: 100%; }
+.tile { position: relative; width: 92px; height: 92px; border: 1.5px solid var(--ink); border-radius: 4px; display: grid; place-items: center; }
+.tile-num { position: absolute; top: 6px; left: 8px; font: 500 0.7rem var(--font-mono); color: var(--ink-soft); }
+.tile-sym { font: 700 2.5rem/1 var(--font-display); }
+.answer { font: 500 clamp(1.5rem, 6vw, 2.3rem)/1.25 var(--font-mono); letter-spacing: 0.02em; min-height: 1.25em; white-space: pre; max-width: 100%; overflow: hidden; }
+.answer .typed { font-weight: 700; }
+.answer .ghost { color: var(--ink-soft); font-weight: 400; }
+.answer .ghost.small { font-size: 0.5em; letter-spacing: 0; vertical-align: 0.25em; color: var(--ink-soft); }
+.answer.is-fix .ghost { color: var(--again); }
+.caret { display: inline-block; width: 2px; height: 1em; margin: 0 1px; background: var(--accent); vertical-align: -0.14em; visibility: hidden; }
+.pad:focus-within .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
+.clue { margin: 0; min-height: 1.6em; text-align: center; color: var(--ink-soft); font-size: 0.94rem; }
+.answer.is-fix + .clue { color: var(--ink); }
+.pad-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; cursor: text; }
+.pad-hint { position: absolute; left: 0; right: 0; bottom: 9px; margin: 0; text-align: center; max-width: none; font: 500 0.8rem var(--font-body); color: var(--accent); pointer-events: none; }
+.pad:focus-within .pad-hint { visibility: hidden; }
+.summary { padding: 18px 16px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; gap: 12px; }
+.demo-log { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.demo-log ol { list-style: none; padding: 0; max-width: none; gap: 5px; min-height: 9.4em; align-content: start; }
+.demo-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 0.8rem/1.5 var(--font-mono); }
+.demo-log .tag { color: var(--ink-soft); }
+.demo-log .empty { font-family: var(--font-body); color: var(--ink-soft); }
+.pad-card.is-new { animation: slide 0.2s ease-out; }
+.answer.is-wrong { animation: shake 0.16s linear; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes slide { from { transform: translateX(26px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .pad-card.is-new, .answer.is-wrong, .pad:focus-within .caret { animation: none; } }
+
+/* figures */
+.fig { margin: 0; display: grid; gap: 10px; }
+.fig > *, .summary > * { min-width: 0; }
+.fig figcaption { color: var(--ink-soft); font-size: 0.9rem; max-width: 68ch; }
+.dg { display: block; width: 100%; min-width: 660px; height: auto; color: var(--ink); }
+.dg text { font-family: var(--font-body); font-size: 12px; fill: currentColor; }
+.dg .t { font-weight: 600; font-size: 12.5px; }
+.dg .sub { fill: var(--ink-soft); font-size: 11px; }
+.dg .cap { fill: var(--ink-soft); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; }
+.dg .box { fill: var(--card); stroke: currentColor; stroke-width: 1.2; }
+.dg .box-hot { fill: var(--card); stroke: var(--accent); stroke-width: 2.2; }
+.dg .frame { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.dg .ln { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.dg .ln-soft { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; }
+.dg .ln-hot { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.dg .ah { fill: currentColor; }
+.dg .ah-hot { fill: var(--accent); }
+.dg .hot-text { fill: var(--accent); font-weight: 600; }
+
+/* milestones */
+.ms { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.ms-id { font: 700 1.15rem/1.3 var(--font-display); color: var(--accent); }
+.ms-size { display: block; font: 600 0.68rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.ms-body { display: grid; gap: 6px; min-width: 0; }
+.ms-body h3 { margin: 0; }
+.ms-body p { max-width: 66ch; }
+.done { font-size: 0.92rem; }
+.done b { font-weight: 600; }
+.sources { font-size: 0.86rem; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 18px; display: grid; gap: 8px; }
+.sources ul { gap: 4px; max-width: none; }
+</style>
+
+<div class="page">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail-label">On this page</p>
+    <ul>
+      <li><a href="#decisions">Decisions</a></li>
+      <li><a href="#loop">Try the loop</a></li>
+      <li><a href="#reference">Speed Anatomy notes</a></li>
+      <li><a href="#grading">Typing and grading</a></li>
+      <li><a href="#schedule">Scheduling</a></li>
+      <li><a href="#content">Sets and prompts</a></li>
+      <li><a href="#models">3D pipeline</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#milestones">Milestones</a></li>
+      <li><a href="#risks">Risks</a></li>
+      <li><a href="#defaults">Defaults to confirm</a></li>
+      <li><a href="#setup">Before starting</a></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+    <header class="masthead" id="decisions">
+      <p class="eyebrow">Build plan · 14 November 2026</p>
+      <h1>Type Card</h1>
+      <p class="lede">Spaced repetition where every answer is typed. A prompt appears, you type its name, and the next card slides in the moment your text matches. It is built for complete sets: every flag, the times tables, all the bones of the skull.</p>
+      <dl class="decisions">
+        <div>
+          <dt>Stack</dt>
+          <dd class="pick">TypeScript in a Tauri 2 window</dd>
+          <dd class="why">Web tech has the strongest libraries for 3D, LaTeX and animation, and Speed Anatomy is built the same way. Tauri wraps it in a small native window using the WebView2 already on this PC.</dd>
+        </div>
+        <div>
+          <dt>Audience</dt>
+          <dd class="pick">Just you</dd>
+          <dd class="why">One local database and plain deck folders. No accounts, sync or sharing anywhere in this plan.</dd>
+        </div>
+        <div>
+          <dt>First version</dt>
+          <dd class="pick">Text, image and LaTeX prompts, then 3D models</dd>
+          <dd class="why">Image occlusion and Anki import are parked under Later.</dd>
+        </div>
+        <div>
+          <dt>Typing</dt>
+          <dd class="pick">Free typing, auto-advance</dd>
+          <dd class="why">No per-letter feedback while recalling. The card advances the instant your text equals an accepted answer.</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section id="loop">
+      <h2>Try the loop</h2>
+      <p>This is the typing model in miniature, with five element symbols as the set. Round 1 shows the name and blocks wrong keys. Round 2 gives the first letter and a clue. Round 3 gives nothing. Press Enter when you are stuck: the answer appears, you retype it, and the card comes back two cards later. The panel underneath shows what would be recorded.</p>
+
+      <div class="demo" aria-label="Playable demo of the typing loop">
+        <div class="demo-bar">
+          <span class="demo-round" id="demo-round">Round 1 · copy</span>
+          <span class="demo-count" id="demo-count">1 / 5</span>
+          <span class="demo-spacer"></span>
+          <button type="button" class="btn" id="demo-cold">Start at round 3</button>
+          <button type="button" class="btn" id="demo-restart">Restart</button>
+        </div>
+        <form class="pad" id="demo-pad" autocomplete="off">
+          <div class="pad-card" id="demo-card">
+            <div class="tile" aria-hidden="true"><span class="tile-num" id="demo-num">79</span><span class="tile-sym" id="demo-sym">Au</span></div>
+            <div class="answer" id="demo-answer"><span class="caret"></span><span class="ghost">gold</span></div>
+            <p class="clue" id="demo-clue" aria-live="polite">Latin aurum</p>
+          </div>
+          <input class="pad-input" id="demo-input" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type the element name. Press Enter to check, or when you do not know.">
+          <p class="pad-hint">Click here, then type</p>
+        </form>
+        <div class="summary" id="demo-summary" hidden>
+          <h4>What this session sets for each item</h4>
+          <div class="scroll">
+            <table>
+              <thead><tr><th scope="col">Item</th><th scope="col">First Recall attempt</th><th scope="col">Rating</th><th scope="col">First review</th></tr></thead>
+              <tbody id="demo-rows"></tbody>
+            </table>
+          </div>
+          <p class="note">Rounds 1 and 2 never count on their own. Only the first Recall attempt of the day is graded; repeats after a miss are practice.</p>
+        </div>
+        <div class="demo-log">
+          <h4>What gets recorded</h4>
+          <ol id="demo-log"><li class="empty">Nothing yet. Round 1 is study and is not recorded as a memory test.</li></ol>
+        </div>
+      </div>
+      <p class="note">Start at round 3 skips the study rounds, which is how the pre-test works: a clean answer on an item you were never shown is rated Easy.</p>
+    </section>
+
+    <section id="reference">
+      <h2>What Speed Anatomy does</h2>
+      <p>I played the first skull level and looked at how the page is built. Most of the format you like carries over unchanged. Two things change.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Observed</th><th scope="col">In Type Card</th></tr></thead>
+          <tbody>
+            <tr><td>A level is a short lesson, then three rounds over 8 bones: copy the name, first letter plus a clue, from memory.</td><td>Same three stages for every new batch of 8 items.</td></tr>
+            <tr><td>Round 1 blocks wrong keys and does not count them. The card advances on the last letter.</td><td>Same for the Copy stage.</td></tr>
+            <tr><td>Rounds 2 and 3 accept any text and wait for Enter, even when the answer is right.</td><td><b>Changed.</b> The card advances on match with no Enter. Enter means check, or I do not know.</td></tr>
+            <tr><td>A wrong or blank Enter shows the answer in red with one line of explanation. The bone returns two cards later and the round grows from 8 to 9.</td><td>Same, and you retype the answer once before moving on.</td></tr>
+            <tr><td>A one-letter misspelling gets a "So close" message and still counts as a miss.</td><td><b>Changed.</b> A near miss is graded Hard instead of Again.</td></tr>
+            <tr><td>Each bone is shown from its own best view, with the previous and next bones left and right. Round 3 turns the skull to its other side.</td><td>Same carousel, and a second view in Recall, for 3D sets.</td></tr>
+            <tr><td>Scheduling is FSRS at 90% retention. A level is one review per bone: a miss in round 3 is Again, a slip in round 2 is Hard, clean is Good. A new bone always returns the next day.</td><td>Same mapping as the starting point.</td></tr>
+            <tr><td>The game is plain JavaScript on three.js (r128) with an FSRS library, inside a Next.js site. Models come from BodyParts3D and Z-Anatomy.</td><td>Confirms the stack. Same model sources.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">I did not open the Instagram reel. The app itself answered every question I had.</p>
+    </section>
+
+    <section id="grading">
+      <h2>Typing and grading</h2>
+      <p>Grading gets simple once the app asks one question: did you produce the answer without help? Typing is the proof. A typo you notice and fix costs nothing, because nothing is judged until your text either matches or you press Enter.</p>
+
+      <h3>Three stages</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Stage</th><th scope="col">You see</th><th scope="col">Typing</th><th scope="col">Graded</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Copy</th><td>Prompt and the full answer</td><td>Wrong keys are blocked. Advances on the last letter.</td><td>No</td></tr>
+            <tr><th scope="row">Cue</th><td>Prompt, first letter, length, a clue</td><td>Free typing. Advances on match.</td><td>No, but a miss here caps the day's grade at Hard</td></tr>
+            <tr><th scope="row">Recall</th><td>Prompt only. 3D sets use a different view.</td><td>Free typing. Advances on match.</td><td>Yes: the first Recall attempt of the day</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What counts as a match</h3>
+      <ul>
+        <li>Text is compared after folding: case, accents, punctuation and extra spaces are ignored, so <code>cote d ivoire</code> matches Côte d'Ivoire.</li>
+        <li>Each item lists its accepted answers and the first one is displayed. USA, United States and United States of America can all pass.</li>
+        <li>A set can switch folding off where it carries meaning, such as chemical symbols (Co and CO) or vocabulary with accents.</li>
+      </ul>
+
+      <h3>From what happened to a rating</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">In Recall</th><th scope="col">Outcome</th><th scope="col">Rating</th></tr></thead>
+          <tbody>
+            <tr><td>Text matched on an item you were never shown (pre-test)</td><td>clean, cold</td><td><span class="chip chip-easy">Easy</span></td></tr>
+            <tr><td>Text matched, with any number of typos you fixed yourself</td><td>clean</td><td><span class="chip chip-good">Good</span></td></tr>
+            <tr><td>Text matched, after a miss in the Cue round earlier today</td><td>clean after a slip</td><td><span class="chip chip-hard">Hard</span></td></tr>
+            <tr><td>Enter within one edit of the answer (two edits from 9 letters up)</td><td>near miss</td><td><span class="chip chip-hard">Hard</span></td></tr>
+            <tr><td>Enter on wrong text, another item's name typed in full, or Enter on nothing</td><td>wrong, mixed up, did not know</td><td><span class="chip chip-again">Again</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Rules for the awkward cases</h3>
+      <dl class="rules">
+        <div><dt>Names that start other names</dt><dd>If the flag is Niger and you meant Nigeria, instant advance would reward the wrong answer at <code>niger</code>. Items whose answer begins a sibling's answer wait for Enter, or a 600 ms pause, before accepting.</dd></div>
+        <div><dt>Mix-ups</dt><dd>Typing another item's full name ends the attempt at once and shows which one you typed. The pair is logged, so the app can later drill the two together.</dd></div>
+        <div><dt>One grade a day</dt><dd>The first Recall attempt of the day sets the rating. Later attempts that day are practice and leave the schedule alone. The day rolls over at 04:00.</dd></div>
+        <div><dt>After a miss</dt><dd>The answer and its explanation appear, you type the answer once, and the card returns after two others. It leaves the session only after a clean Recall.</dd></div>
+        <div><dt>Speed</dt><dd>Time to first key and total time are logged and never graded. Pausing to follow a podcast costs nothing.</dd></div>
+      </dl>
+
+      <h3>What gets logged</h3>
+      <p>Every attempt is stored: item, time, stage, outcome, rating if graded, final text, the item it was mixed up with, milliseconds to first key, total milliseconds, keystrokes, backspaces and the view shown. Card state is rebuilt from this log, so any rule on this page can be changed later and replayed over your history.</p>
+    </section>
+
+    <section id="schedule">
+      <h2>Scheduling</h2>
+      <figure class="fig">
+        <div class="scroll">
+          <svg class="dg" viewBox="0 0 860 266" role="img" aria-label="An item moves from new, through the Copy and Cue study rounds, to Recall. Recall sets the grade and hands the item to the scheduler. On its due day the item returns to Recall. A miss shows the answer and returns the card after two others. A pre-test lets a new item go straight to Recall.">
+            <defs>
+              <marker id="lc-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L8,4 L0,8 z"/></marker>
+              <marker id="lc-h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-hot" d="M0,0 L8,4 L0,8 z"/></marker>
+            </defs>
+            <path class="ln" d="M68,70 V34 H584 V68" marker-end="url(#lc-a)"/>
+            <text x="326" y="26" text-anchor="middle">pre-test: asked cold first</text>
+            <path class="ln" d="M790,70 V34 H632 V68" marker-end="url(#lc-a)"/>
+            <text x="711" y="26" text-anchor="middle">due day arrives</text>
+
+            <rect class="box" x="16" y="70" width="104" height="54" rx="5"/>
+            <text class="t" x="68" y="93" text-anchor="middle">New item</text>
+            <text class="sub" x="68" y="110" text-anchor="middle">never seen</text>
+
+            <rect class="box" x="176" y="70" width="128" height="54" rx="5"/>
+            <text class="t" x="240" y="93" text-anchor="middle">Copy</text>
+            <text class="sub" x="240" y="110" text-anchor="middle">name shown</text>
+
+            <rect class="box" x="360" y="70" width="128" height="54" rx="5"/>
+            <text class="t" x="424" y="93" text-anchor="middle">Cue</text>
+            <text class="sub" x="424" y="110" text-anchor="middle">first letter + clue</text>
+
+            <rect class="box-hot" x="544" y="70" width="128" height="54" rx="5"/>
+            <text class="t" x="608" y="93" text-anchor="middle">Recall</text>
+            <text class="sub" x="608" y="110" text-anchor="middle">nothing shown</text>
+
+            <rect class="box" x="736" y="70" width="108" height="54" rx="5"/>
+            <text class="t" x="790" y="93" text-anchor="middle">Scheduled</text>
+            <text class="sub" x="790" y="110" text-anchor="middle">waits for due day</text>
+
+            <line class="ln" x1="120" y1="97" x2="174" y2="97" marker-end="url(#lc-a)"/>
+            <text class="sub" x="148" y="89" text-anchor="middle">lesson</text>
+            <line class="ln" x1="304" y1="97" x2="358" y2="97" marker-end="url(#lc-a)"/>
+            <text class="sub" x="332" y="89" text-anchor="middle">typed</text>
+            <line class="ln" x1="488" y1="97" x2="542" y2="97" marker-end="url(#lc-a)"/>
+            <text class="sub" x="516" y="89" text-anchor="middle">typed</text>
+            <line class="ln-hot" x1="672" y1="97" x2="734" y2="97" marker-end="url(#lc-h)"/>
+            <text class="hot-text" x="704" y="89" text-anchor="middle">grade</text>
+
+            <path class="ln-soft" d="M176,134 V142 H488 V134"/>
+            <text class="sub" x="332" y="160" text-anchor="middle">study rounds, never graded</text>
+
+            <line class="ln" x1="588" y1="124" x2="588" y2="194" marker-end="url(#lc-a)"/>
+            <text class="sub" x="580" y="164" text-anchor="end">miss</text>
+            <line class="ln" x1="628" y1="196" x2="628" y2="126" marker-end="url(#lc-a)"/>
+            <text class="sub" x="636" y="164">after 2 other cards</text>
+            <rect class="box" x="528" y="196" width="160" height="54" rx="5"/>
+            <text class="t" x="608" y="219" text-anchor="middle">Answer shown</text>
+            <text class="sub" x="608" y="236" text-anchor="middle">retype it once</text>
+          </svg>
+        </div>
+        <figcaption>One item's path. Only the arrow out of Recall carries a grade. A miss in Cue takes the same detour and caps that day's grade at Hard.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>Scheduler.</b> ts-fsrs 6, the standard TypeScript FSRS library, which now defaults to FSRS-7. Target retention is 90%. The app handles same-day repetition itself, so the scheduler is only asked for day-level intervals.</li>
+        <li><b>New items</b> arrive in lessons of 8, up to 16 a day.</li>
+        <li><b>The first review is always the next day.</b> Recall on day one comes minutes after two study rounds, so it overstates what you will remember.</li>
+        <li><b>Today's queue</b> is every due item in Recall, shuffled across sets, followed by the new lessons.</li>
+        <li><b>Pre-test.</b> For a set you partly know, each new item is asked cold before its lesson. A clean answer is rated Easy and skips the lesson, so you never sit through three rounds of France.</li>
+        <li><b>Speedruns.</b> Recall over a whole set against the clock, with a personal best per set. The one-grade-a-day rule still applies, so a speedrun doubles as that day's review.</li>
+        <li><b>Completion.</b> Each set has a grid of every item, coloured by how likely you are to recall it today. A set counts as mastered when every item's interval has passed 21 days.</li>
+      </ul>
+    </section>
+
+    <section id="content">
+      <h2>Sets and prompts</h2>
+      <p>A set is a folder you can edit by hand. Each item has its accepted answers, one prompt, and an optional clue and explanation.</p>
+<pre><code>decks/
+  times-tables/   deck.json                          items generated from a rule
+  flags/          deck.json   items.csv   img/*.svg
+  skull/          deck.json   items.json  scene.glb</code></pre>
+<pre><code>{ "id": "7x8", "answers": ["56"],
+  "prompt": { "type": "latex", "src": "7 \\times 8" } }
+
+{ "id": "jp", "answers": ["Japan"],
+  "prompt": { "type": "image", "src": "img/jp.svg" } }
+
+{ "id": "occipital", "answers": ["occipital", "occipital bone"],
+  "prompt": { "type": "model3d", "targets": ["Occipital bone"],
+              "views": ["posterior", "lateral-left"] },
+  "clue": "the back and base of the braincase",
+  "explain": "Occipital: the back of the head.", "group": 1 }</code></pre>
+      <p>The first version has four prompt types: <code>text</code>, <code>image</code>, <code>latex</code> and <code>model3d</code>. Each is a renderer behind one small interface, which is also where image occlusion and audio plug in later.</p>
+<pre><code>interface PromptRenderer {
+  type: string;                                   // "model3d"
+  preload(deck: Deck): Promise&lt;void&gt;;             // load scene.glb once
+  show(slot: "prev" | "current" | "next", item: Item, stage: Stage): void;
+  dispose(): void;
+}</code></pre>
+      <p>3D models and image occlusion have the same shape: one scene, many targets inside it. The deck names the scene once and each item points at its target.</p>
+      <h3>Starter sets</h3>
+      <ul>
+        <li><b>Times tables</b>, 2 to 12: 121 generated prompts. Proves LaTeX and the loop.</li>
+        <li><b>Flags</b>: 195 countries from openly licensed SVGs. Proves images, aliases, the Niger rule and the pre-test.</li>
+        <li><b>Skull</b>: the 8 names from Speed Anatomy's first level, then all 14 (22 bones, with pairs counted once). Proves 3D.</li>
+      </ul>
+    </section>
+
+    <section id="models">
+      <h2>3D pipeline</h2>
+      <ol>
+        <li><b>Source.</b> Z-Anatomy's Blender atlas, built on BodyParts3D, already names every structure. Blender 4.5 is installed on this PC.</li>
+        <li><b>Export.</b> A Blender script exports the skull collection to one GLB with mesh names kept.</li>
+        <li><b>Slim.</b> gltf-transform welds, simplifies and compresses the meshes. Target: under 10 MB for the full skull.</li>
+        <li><b>Map.</b> A script lists mesh names into <code>items.json</code>. Answers, clues and paired bones (left and right parietal as one item) are edited by hand.</li>
+        <li><b>View.</b> The default camera looks at the target from outside, along the line from the model's centre through the target. Recall uses a second view. Both can be overridden per item.</li>
+        <li><b>Render.</b> three.js keeps one copy of the geometry and draws it for the previous, current and next card. The target gets a solid material and everything else a faint ghost material.</li>
+      </ol>
+      <p class="note">Licences: Z-Anatomy is CC BY-SA 4.0, a few of its components are marked non-commercial, and BodyParts3D's own terms have changed over time. For personal use this means keeping the attribution line in the deck. It needs a proper check before a deck is ever shared.</p>
+    </section>
+
+    <section id="architecture">
+      <h2>Architecture</h2>
+      <figure class="fig">
+        <div class="scroll">
+          <svg class="dg" viewBox="0 0 860 300" role="img" aria-label="Inside the WebView, keystrokes enter the input engine, which sends attempts to grading, then ratings to the scheduler, then card state to storage. The session queue feeds accepted answers to the input engine and three slots to the renderers. Only two things cross into the Tauri shell: SQL to the SQLite file, and deck files and assets from the deck folders.">
+            <defs>
+              <marker id="ar-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L8,4 L0,8 z"/></marker>
+              <marker id="ar-h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-hot" d="M0,0 L8,4 L0,8 z"/></marker>
+            </defs>
+            <rect class="frame" x="12" y="24" width="624" height="262" rx="8"/>
+            <text class="cap" x="24" y="42">WEBVIEW · TYPESCRIPT</text>
+            <rect class="frame" x="668" y="24" width="180" height="262" rx="8"/>
+            <text class="cap" x="680" y="42">TAURI SHELL · RUST</text>
+
+            <line class="ln" x1="94" y1="50" x2="94" y2="68" marker-end="url(#ar-a)"/>
+            <text class="sub" x="102" y="62">keystrokes</text>
+
+            <rect class="box" x="32" y="70" width="124" height="52" rx="5"/>
+            <text class="t" x="94" y="92" text-anchor="middle">Input engine</text>
+            <text class="sub" x="94" y="108" text-anchor="middle">buffer, match</text>
+
+            <rect class="box" x="204" y="70" width="104" height="52" rx="5"/>
+            <text class="t" x="256" y="92" text-anchor="middle">Grading</text>
+            <text class="sub" x="256" y="108" text-anchor="middle">outcome → rating</text>
+
+            <rect class="box" x="356" y="70" width="112" height="52" rx="5"/>
+            <text class="t" x="412" y="92" text-anchor="middle">Scheduler</text>
+            <text class="sub" x="412" y="108" text-anchor="middle">ts-fsrs</text>
+
+            <rect class="box" x="516" y="70" width="104" height="52" rx="5"/>
+            <text class="t" x="568" y="92" text-anchor="middle">Storage</text>
+            <text class="sub" x="568" y="108" text-anchor="middle">adapter</text>
+
+            <rect class="box" x="686" y="70" width="144" height="52" rx="5"/>
+            <text class="t" x="758" y="92" text-anchor="middle">SQLite file</text>
+            <text class="sub" x="758" y="108" text-anchor="middle">attempts, cards</text>
+
+            <line class="ln" x1="156" y1="96" x2="202" y2="96" marker-end="url(#ar-a)"/>
+            <text class="sub" x="180" y="88" text-anchor="middle">attempt</text>
+            <line class="ln" x1="308" y1="96" x2="354" y2="96" marker-end="url(#ar-a)"/>
+            <text class="sub" x="332" y="88" text-anchor="middle">rating</text>
+            <line class="ln" x1="468" y1="96" x2="514" y2="96" marker-end="url(#ar-a)"/>
+            <text class="sub" x="492" y="88" text-anchor="middle">state</text>
+            <line class="ln-hot" x1="620" y1="96" x2="684" y2="96" marker-end="url(#ar-h)"/>
+            <text class="hot-text" x="653" y="88" text-anchor="middle">SQL</text>
+
+            <path class="ln" d="M236,196 V158 H94 V124" marker-end="url(#ar-a)"/>
+            <text class="sub" x="165" y="152" text-anchor="middle">accepted answers</text>
+            <line class="ln" x1="280" y1="122" x2="280" y2="194" marker-end="url(#ar-a)"/>
+            <text class="sub" x="288" y="164">hit / miss</text>
+
+            <rect class="box" x="32" y="196" width="124" height="52" rx="5"/>
+            <text class="t" x="94" y="218" text-anchor="middle">Deck loader</text>
+            <text class="sub" x="94" y="234" text-anchor="middle">validate, index</text>
+
+            <rect class="box" x="204" y="196" width="116" height="52" rx="5"/>
+            <text class="t" x="262" y="218" text-anchor="middle">Session queue</text>
+            <text class="sub" x="262" y="234" text-anchor="middle">stages, returns</text>
+
+            <rect class="box" x="404" y="196" width="216" height="52" rx="5"/>
+            <text class="t" x="512" y="218" text-anchor="middle">Renderers</text>
+            <text class="sub" x="512" y="234" text-anchor="middle">text · image · LaTeX · 3D</text>
+
+            <rect class="box" x="686" y="196" width="144" height="52" rx="5"/>
+            <text class="t" x="758" y="218" text-anchor="middle">Deck folders</text>
+            <text class="sub" x="758" y="234" text-anchor="middle">JSON, images, GLB</text>
+
+            <line class="ln" x1="156" y1="222" x2="202" y2="222" marker-end="url(#ar-a)"/>
+            <text class="sub" x="180" y="214" text-anchor="middle">items</text>
+            <line class="ln" x1="320" y1="222" x2="402" y2="222" marker-end="url(#ar-a)"/>
+            <text class="sub" x="362" y="214" text-anchor="middle">3 slots</text>
+            <line class="ln-hot" x1="686" y1="222" x2="622" y2="222" marker-end="url(#ar-h)"/>
+            <text class="hot-text" x="653" y="214" text-anchor="middle">assets</text>
+            <path class="ln-hot" d="M758,248 V270 H94 V250" marker-end="url(#ar-h)"/>
+            <text class="hot-text" x="426" y="264" text-anchor="middle">deck.json, items</text>
+          </svg>
+        </div>
+        <figcaption>Everything that decides anything sits on the left in plain TypeScript. Only the three highlighted arrows cross into the shell, which keeps a move to Electron down to rewriting two adapters.</figcaption>
+      </figure>
+      <p>The core has no DOM and no Tauri calls, so it runs under unit tests and in an ordinary browser tab. That gives a fast edit loop and lets the play screen be tested automatically without launching the desktop app.</p>
+
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Piece</th><th scope="col">Choice</th><th scope="col">Version today</th><th scope="col">Job</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Shell</th><td>Tauri</td><td class="num">2.12</td><td>Native window, file access, SQLite</td></tr>
+            <tr><th scope="row">Language</th><td>TypeScript</td><td class="num">7.0</td><td>Everything outside the shell</td></tr>
+            <tr><th scope="row">UI</th><td>React with Vite</td><td class="num">19.3 / 8.3</td><td>Play, Sets and Stats screens</td></tr>
+            <tr><th scope="row">Scheduler</th><td>ts-fsrs</td><td class="num">6.0</td><td>FSRS intervals</td></tr>
+            <tr><th scope="row">3D</th><td>three.js</td><td class="num">0.187</td><td>Model prompts</td></tr>
+            <tr><th scope="row">Maths</th><td>KaTeX</td><td class="num">0.19</td><td>LaTeX prompts</td></tr>
+            <tr><th scope="row">Storage</th><td>SQLite through tauri-plugin-sql</td><td class="num">2.6</td><td>Attempt log and card state</td></tr>
+            <tr><th scope="row">Model tools</th><td>gltf-transform, Blender</td><td class="num">4.5 / 4.5</td><td>Export and slim the meshes</td></tr>
+            <tr><th scope="row">Tests</th><td>Vitest, Playwright</td><td class="num">5.1 / 1.65</td><td>Core rules, the play loop</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+<pre><code>src/core/        answer matching, input, session, grading, schedule, deck   (no DOM)
+src/renderers/   text, image, latex, model3d
+src/storage/     one interface: tauri-sqlite, in-memory
+src/app/         React screens: Play, Sets, Stats
+src-tauri/       Rust shell and permissions
+decks/           starter sets
+tools/           model pipeline scripts</code></pre>
+<pre><code>attempts(id, item_id, ts, day, mode, stage, outcome, rating, typed, confused_with,
+         first_key_ms, total_ms, keystrokes, backspaces, view)   -- source of truth
+cards(item_id, due, state_json, last_graded_day)                 -- rebuilt from attempts
+runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and speedruns</code></pre>
+    </section>
+
+    <section id="milestones">
+      <h2>Milestones</h2>
+      <p>Each one ends in something you can play. Sizes are relative to each other.</p>
+      <div>
+        <div class="ms">
+          <div><span class="ms-id">M0</span><span class="ms-size">Small</span></div>
+          <div class="ms-body">
+            <h3>Setup</h3>
+            <p>Install Rust and Node 24. Scaffold Tauri, React, Vite and Vitest. Start a git repository.</p>
+            <p class="done"><b>Done when</b> <code>npm run tauri dev</code> opens a window and <code>npm test</code> passes one test.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">M1</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>The loop</h3>
+            <p>Answer matching with folding, aliases, names that start other names, and near misses. The input engine for the three stages. The session queue with return-after-two. The Play screen with the carousel, speed, accuracy and progress. Text and LaTeX renderers and the times-tables set. Nothing is saved yet.</p>
+            <p class="done"><b>Done when</b> a lesson of 8 plays start to finish on the keyboard alone, and the matching and input rules are covered by unit tests.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">M2</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Memory</h3>
+            <p>The grading map. The ts-fsrs adapter with the one-grade-a-day rule. SQLite storage and replay. Today's queue. The image renderer and the flags set. Pre-test, a session summary and the mastery grid.</p>
+            <p class="done"><b>Done when</b> progress survives a restart, a fake-clock test shows items returning on their due day, and all 195 flags can be pre-tested in one sitting.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">M3</span><span class="ms-size">Large</span></div>
+          <div class="ms-body">
+            <h3>3D</h3>
+            <p>The model pipeline. The model3d renderer with target, ghost, per-item view and a Recall view. The first skull lesson, then the full skull.</p>
+            <p class="done"><b>Done when</b> the 8-name lesson plays at 60 frames per second with previous and next previews, and the skull assets are under 10 MB.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">M4</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Speed and completion</h3>
+            <p>Speedrun mode with personal bests. A report of the pairs you mix up. Key sounds with a mute. A compact always-on-top window for playing beside a video.</p>
+            <p class="done"><b>Done when</b> a full-set speedrun records a time and shows up as that day's reviews.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">Later</span></div>
+          <div class="ms-body">
+            <p>Image occlusion with a mask editor. Anki import for cards with short answers. Audio prompts. A hint key. Fitting the scheduler to your own log once it holds about a thousand graded reviews. Backup to a folder you choose.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="risks">
+      <h2>Risks</h2>
+      <dl class="rules">
+        <div><dt>The model pipeline</dt><dd>It is the least known part. Mesh names, file size and how cleanly the bones separate are unverified. M3 opens with a one-day trial on the 8-name lesson before anything is built on it. The fallback is BodyParts3D's per-part OBJ files.</dd></div>
+        <div><dt>Silent Recall</dt><dd>Recall gives no feedback until you match, which may feel dead when you are one letter off. The demo above is the test. If it grates, the first adjustment is a nudge to press Enter once your text is longer than any accepted answer.</dd></div>
+        <div><dt>Scheduler defaults</dt><dd>FSRS's default parameters come from Anki users grading themselves. Typed grades are stricter, so early intervals may run short or long. The log makes this measurable and the parameters can be refitted from it.</dd></div>
+        <div><dt>ts-fsrs 6</dt><dd>It changed its interface and needs Node 24. It sits behind one adapter, and ts-fsrs 5.4 on FSRS-6 is the fallback.</dd></div>
+        <div><dt>A new toolchain</dt><dd>Rust is not on this PC yet. If Tauri builds become a time sink, Electron is a contained swap.</dd></div>
+        <div><dt>Latin typing only</dt><dd>Scripts that need an input method, such as Japanese, Chinese or Korean, would change the input engine.</dd></div>
+      </dl>
+    </section>
+
+    <section id="defaults">
+      <h2>Defaults to confirm</h2>
+      <p>You did not choose these. I picked them so the plan is complete, and each is cheap to change before M1.</p>
+      <ul>
+        <li>React for the UI. Svelte would also work.</li>
+        <li>A near-miss spelling is Hard. A set can make it Again.</li>
+        <li>The first review is the next day, one grade per item per day, and the day rolls over at 04:00.</li>
+        <li>Lessons of 8, 16 new items a day, and a missed card returns after two others.</li>
+        <li>Speed never affects a grade.</li>
+        <li>Decks live in <code>Documents\TypeCard\decks</code> and the database in the app's data folder.</li>
+      </ul>
+    </section>
+
+    <section id="setup">
+      <h2>Before starting</h2>
+      <p>Already on this PC: Visual Studio 2026 with the C++ tools, WebView2 157, Blender 4.5 and git. Two things are missing. Rust is not installed, and Node is 22 where ts-fsrs 6 needs 24 or newer.</p>
+<pre><code>winget install Rustlang.Rustup
+winget install OpenJS.NodeJS.LTS</code></pre>
+      <p class="note">Use your own Node version manager instead of the second line if you have one.</p>
+    </section>
+
+    <footer class="sources">
+      <p>Versions were read from the npm registry on 13 November 2026. Other facts come from:</p>
+      <ul>
+        <li><a href="https://v2.tauri.app/blog/tauri-2.12">Tauri 2.12 announcement</a></li>
+        <li><a href="https://github.com/open-spaced-repetition/ts-fsrs">ts-fsrs on GitHub</a></li>
+        <li><a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy models</a> and <a href="https://github.com/Z-Anatomy/The-blend">its Blender file</a></li>
+        <li><a href="https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html">BodyParts3D readme</a></li>
+        <li><a href="https://speedanatomy.app/play">Speed Anatomy</a>, played on 13 November 2026</li>
+      </ul>
+    </footer>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const ITEMS = [
+    { sym: 'Au', num: 79, answers: ['gold'], clue: 'Latin aurum', explain: 'Au is gold, from the Latin aurum.' },
+    { sym: 'Ag', num: 47, answers: ['silver'], clue: 'Latin argentum', explain: 'Ag is silver, from the Latin argentum.' },
+    { sym: 'Fe', num: 26, answers: ['iron'], clue: 'Latin ferrum', explain: 'Fe is iron, from the Latin ferrum.' },
+    { sym: 'Na', num: 11, answers: ['sodium'], clue: 'Latin natrium', explain: 'Na is sodium, from the Latin natrium.' },
+    { sym: 'W', num: 74, answers: ['tungsten', 'wolfram'], clue: 'found in the mineral wolframite', explain: 'W is tungsten. Wolfram is accepted too.' }
+  ];
+  const STAGE = ['copy', 'first letter', 'from memory'];
+  const OUTCOME = { clean: 'clean', near: 'near miss', wrong: 'wrong', blank: 'did not know', confusion: 'mixed up' };
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    round: $('demo-round'), count: $('demo-count'), pad: $('demo-pad'), card: $('demo-card'),
+    sym: $('demo-sym'), num: $('demo-num'), answer: $('demo-answer'), clue: $('demo-clue'),
+    input: $('demo-input'), log: $('demo-log'), summary: $('demo-summary'), rows: $('demo-rows'),
+    restart: $('demo-restart'), cold: $('demo-cold')
+  };
+  if (!el.input) return;
+
+  // --- pure rules -----------------------------------------------------------
+  const fold = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const distance = (a, b) => {
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let diag = row[0];
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const up = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diag = up;
+      }
+    }
+    return row[b.length];
+  };
+  const slack = (n) => (n <= 3 ? 0 : n <= 8 ? 1 : 2);
+  ITEMS.forEach((it) => { it.folded = it.answers.map(fold); });
+  const isNear = (f, it) => it.folded.some((a) => { const d = distance(f, a); return d > 0 && d <= slack(a.length); });
+  const sibling = (f, it) => ITEMS.find((o) => o !== it && o.folded.includes(f));
+  const startsTarget = (f, it) => it.folded.some((a) => a.startsWith(f));
+  const rate = (r) => {
+    if (r.recall === 'clean') return !r.studied ? 'Easy' : r.cueMiss ? 'Hard' : 'Good';
+    if (r.recall === 'near') return 'Hard';
+    return 'Again';
+  };
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const dots = (n) => '·'.repeat(Math.max(0, n));
+
+  // --- session --------------------------------------------------------------
+  let S = null;
+  const cur = () => ITEMS[S.queue[S.pos]];
+  const order = (round, avoid) => {
+    const idx = ITEMS.map((_, i) => i);
+    if (round === 1) return idx;
+    for (let tries = 0; tries < 8; tries++) {
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      if (idx[0] !== avoid) break;
+    }
+    return idx;
+  };
+
+  const start = (round) => {
+    S = { view: 'play', round, queue: order(round, -1), pos: 0, res: {}, lines: [] };
+    ITEMS.forEach((it) => { S.res[it.sym] = { studied: false, cueMiss: false, recall: null }; });
+    el.summary.hidden = true;
+    el.pad.hidden = false;
+    renderLog();
+    begin();
+  };
+
+  const begin = () => {
+    const it = cur();
+    S.mode = S.round === 1 ? 'copy' : 'free';
+    S.buffer = '';
+    S.firstKeyAt = null;
+    S.backspaces = 0;
+    S.shownAt = performance.now();
+    S.msg = '';
+    if (S.round < 3) S.res[it.sym].studied = true;
+    el.input.value = '';
+    render(true);
+  };
+
+  const advance = () => {
+    const last = S.queue[S.pos];
+    S.pos++;
+    if (S.pos >= S.queue.length) {
+      if (S.round === 3) return finish();
+      S.round++;
+      S.queue = order(S.round, last);
+      S.pos = 0;
+    }
+    begin();
+  };
+
+  const say = (it, stage, outcome, grade, other) => {
+    const ms = S.firstKeyAt === null ? null : Math.max(0, Math.round(S.firstKeyAt - S.shownAt));
+    S.lines.unshift({ sym: it.sym, stage, outcome, grade, other: other ? other.sym : '', ms, bs: S.backspaces });
+    S.lines.length = Math.min(S.lines.length, 6);
+    renderLog();
+  };
+
+  const hit = () => {
+    const it = cur();
+    const r = S.res[it.sym];
+    if (S.round === 2) say(it, 'cue', 'clean', '');
+    if (S.round === 3) {
+      const first = r.recall === null;
+      if (first) r.recall = 'clean';
+      say(it, 'recall', 'clean', first ? rate(r) : '');
+    }
+    advance();
+  };
+
+  const miss = (kind, other) => {
+    const it = cur();
+    const r = S.res[it.sym];
+    if (S.round === 2) { r.cueMiss = true; say(it, 'cue', kind, '', other); }
+    if (S.round === 3) {
+      const first = r.recall === null;
+      if (first) r.recall = kind;
+      say(it, 'recall', kind, first ? rate(r) : '', other);
+    }
+    S.mode = 'fix';
+    S.buffer = '';
+    el.input.value = '';
+    S.msg = kind === 'confusion' ? 'That is ' + other.sym + '. ' + it.explain
+      : kind === 'near' ? 'So close. It is spelled ' + it.answers[0] + '.'
+      : it.explain;
+    render(false);
+  };
+
+  const afterFix = () => {
+    S.queue.splice(Math.min(S.pos + 3, S.queue.length), 0, S.queue[S.pos]);
+    advance();
+  };
+
+  const finish = () => {
+    S.view = 'done';
+    el.pad.hidden = true;
+    el.summary.hidden = false;
+    el.round.textContent = 'Session done';
+    el.count.textContent = '';
+    el.rows.innerHTML = ITEMS.map((it) => {
+      const r = S.res[it.sym];
+      const g = rate(r);
+      return '<tr><th scope="row">' + it.sym + ' · ' + it.answers[0] + '</th><td>' + OUTCOME[r.recall] +
+        (r.cueMiss ? ', after a slip in round 2' : '') + (!r.studied && r.recall === 'clean' ? ', never shown' : '') +
+        '</td><td><span class="chip chip-' + g.toLowerCase() + '">' + g + '</span></td><td>' +
+        (g === 'Easy' ? 'days away, set by the scheduler' : 'tomorrow') + '</td></tr>';
+    }).join('');
+    el.restart.focus();
+  };
+
+  // --- input ----------------------------------------------------------------
+  const onInput = () => {
+    if (!S || S.view !== 'play') { el.input.value = ''; return; }
+    const it = cur();
+    let v = el.input.value;
+    if (S.firstKeyAt === null && v.length) S.firstKeyAt = performance.now();
+
+    if (S.mode === 'copy' || S.mode === 'fix') {
+      const target = it.answers[0];
+      let buf = S.buffer;
+      let wrong = false;
+      if (v.length > buf.length && v.slice(0, buf.length) === buf) {
+        for (const ch of v.slice(buf.length)) {
+          const want = target.charAt(buf.length);
+          if (want && fold(ch) === fold(want)) buf += want; else { wrong = true; break; }
+        }
+      }
+      S.buffer = buf;
+      el.input.value = buf;
+      if (buf === target) return S.mode === 'fix' ? afterFix() : advance();
+      render(false);
+      if (wrong) flash();
+      return;
+    }
+
+    if (v.length > 32) v = v.slice(0, 32);
+    if (v.length < S.buffer.length) S.backspaces++;
+    S.buffer = v;
+    if (el.input.value !== v) el.input.value = v;
+    const f = fold(v);
+    if (f && it.folded.includes(f)) return hit();
+    const other = f ? sibling(f, it) : null;
+    if (other && !startsTarget(f, it)) return miss('confusion', other);
+    render(false);
+  };
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    if (!S || S.view !== 'play' || S.mode !== 'free') return;
+    const it = cur();
+    const f = fold(S.buffer);
+    if (!f) return miss('blank');
+    const other = sibling(f, it);
+    if (other) return miss('confusion', other);
+    if (isNear(f, it)) return miss('near');
+    miss('wrong');
+  };
+
+  const flash = () => {
+    el.answer.classList.remove('is-wrong');
+    void el.answer.offsetWidth;
+    el.answer.classList.add('is-wrong');
+  };
+
+  // --- render ---------------------------------------------------------------
+  const render = (isNew) => {
+    const it = cur();
+    const target = it.answers[0];
+    const typed = '<span class="typed">' + esc(S.buffer) + '</span><span class="caret"></span>';
+    let html;
+    if (S.mode === 'copy' || S.mode === 'fix') {
+      html = typed + '<span class="ghost">' + esc(target.slice(S.buffer.length)) + '</span>';
+    } else if (S.round === 2) {
+      html = S.buffer
+        ? typed + '<span class="ghost">' + dots(target.length - S.buffer.length) + '</span>'
+        : '<span class="caret"></span><span class="ghost">' + esc(target.charAt(0)) + dots(target.length - 1) + '</span>';
+    } else {
+      html = S.buffer ? typed : '<span class="caret"></span><span class="ghost small">type the name</span>';
+    }
+    el.answer.className = 'answer' + (S.mode === 'fix' ? ' is-fix' : '');
+    el.answer.innerHTML = html;
+    el.clue.textContent = S.mode === 'fix' ? S.msg + ' Type it to continue.'
+      : S.round === 1 ? it.clue
+      : S.round === 2 ? it.clue + ' · Enter to check'
+      : 'Enter to check, or when you do not know';
+    el.sym.textContent = it.sym;
+    el.num.textContent = it.num;
+    el.round.textContent = 'Round ' + S.round + ' · ' + STAGE[S.round - 1];
+    el.count.textContent = (S.pos + 1) + ' / ' + S.queue.length;
+    if (isNew) {
+      el.card.classList.remove('is-new');
+      void el.card.offsetWidth;
+      el.card.classList.add('is-new');
+    }
+  };
+
+  const renderLog = () => {
+    if (!S.lines.length) {
+      el.log.innerHTML = '<li class="empty">Nothing yet. ' + (S.round === 3
+        ? 'Each first attempt in this round is graded.'
+        : 'Round 1 is study and is not recorded as a memory test.') + '</li>';
+      return;
+    }
+    el.log.innerHTML = S.lines.map((l) => {
+      const what = l.sym + ' · ' + l.stage + ' · ' + OUTCOME[l.outcome] + (l.other ? ' with ' + l.other : '');
+      const timing = l.ms === null ? '' : 'first key ' + (l.ms / 1000).toFixed(1) + ' s · ' + l.bs + (l.bs === 1 ? ' backspace' : ' backspaces');
+      const tag = l.grade ? '<span class="chip chip-' + l.grade.toLowerCase() + '">' + l.grade + '</span>'
+        : '<span class="tag">' + (l.stage === 'recall' ? 'practice, not graded'
+          : l.outcome === 'clean' ? 'study, not graded' : 'caps today at Hard') + '</span>';
+      return '<li><span>' + what + '</span>' + (timing ? '<span class="tag">' + timing + '</span>' : '') + tag + '</li>';
+    }).join('');
+  };
+
+  // --- wiring ---------------------------------------------------------------
+  el.input.addEventListener('input', onInput);
+  el.pad.addEventListener('submit', onSubmit);
+  el.input.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) e.preventDefault();
+    if (e.key === 'Escape') el.input.blur();
+  });
+  el.input.addEventListener('focus', () => {
+    const n = el.input.value.length;
+    try { el.input.setSelectionRange(n, n); } catch (err) { /* not every input type supports it */ }
+  });
+  el.restart.addEventListener('click', () => { start(1); el.input.focus({ preventScroll: true }); });
+  el.cold.addEventListener('click', () => { start(3); el.input.focus({ preventScroll: true }); });
+
+  start(1);
+})();
+</script>

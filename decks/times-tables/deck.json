@@ -1,0 +1,7 @@
+{
+  "id": "times-tables",
+  "name": "Times tables",
+  "description": "Every product from 2 × 2 to 12 × 12.",
+  "mixups": "enter",
+  "generate": { "rule": "times-tables", "from": 2, "to": 12 }
+}

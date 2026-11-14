@@ -1,0 +1,720 @@
+/* Tokens and type come from the build plan (plan.html), so the app and the
+   plan read as one thing. The red rule along the top of a card is the one
+   ornament: it is the margin line of an index card. */
+:root {
+  --paper: #f5f7fa;
+  --card: #ffffff;
+  --ink: #17202b;
+  --ink-soft: #4c596b;
+  --rule: #d3ddeb;
+  --rule-strong: #aebdd4;
+  --accent: #2353c4;
+  --margin: #c7403a;
+  --again: #bc3832;
+  --hard: #96590a;
+  --good: #1c7a4b;
+  --easy: #1b6aa8;
+  --key: #edf1f6;
+  --shadow: rgba(23, 32, 43, 0.22);
+  --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10141a;
+    --card: #171d26;
+    --ink: #e5eaf1;
+    --ink-soft: #98a5b6;
+    --rule: #252f3f;
+    --rule-strong: #3b4960;
+    --accent: #8daeff;
+    --margin: #ee746d;
+    --again: #f07c75;
+    --hard: #e3a450;
+    --good: #5fcb92;
+    --easy: #7db9ee;
+    --key: #212936;
+    --shadow: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100%;
+  display: grid;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.screen {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 40px) 32px;
+}
+
+.eyebrow,
+.stats dt {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* ---- buttons and keys ---------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 0.88rem var(--font-body);
+  color: var(--ink);
+  background: var(--key);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 7px 13px;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--card);
+  font-weight: 600;
+}
+
+.btn-square {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+kbd {
+  font: 500 0.76rem var(--font-mono);
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+}
+
+.btn-primary kbd {
+  color: inherit;
+  background: transparent;
+  border-color: currentColor;
+  opacity: 0.8;
+}
+
+/* ---- prompts ------------------------------------------------------------- */
+
+.prompt[data-prompt='text'] {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* ---- sets screen --------------------------------------------------------- */
+
+.sets {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.masthead {
+  display: grid;
+  gap: 10px;
+  border-top: 3px solid var(--margin);
+  padding-top: 22px;
+}
+
+.masthead h1 {
+  font-size: clamp(2.2rem, 6vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  font-size: 1.08rem;
+  line-height: 1.55;
+  max-width: 62ch;
+}
+
+.deck-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.deck {
+  display: grid;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.deck[data-selected='true'] {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 14px 34px -22px var(--shadow);
+}
+
+.deck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.deck-head h2 {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.deck-size {
+  font: 0.84rem var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.deck-about {
+  color: var(--ink-soft);
+  max-width: 68ch;
+}
+
+.deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 6px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper-label {
+  min-width: 9.5em;
+  text-align: center;
+  font: 500 0.88rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-range {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.05rem;
+}
+
+.deck-range-to {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.keys-gap {
+  width: 14px;
+}
+
+.problems {
+  border-left: 3px solid var(--again);
+  padding: 4px 0 4px 14px;
+  display: grid;
+  gap: 6px;
+}
+
+.problems h2 {
+  font-size: 1rem;
+}
+
+.problems ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font: 0.86rem/1.5 var(--font-mono);
+}
+
+/* ---- play screen --------------------------------------------------------- */
+
+.play {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.play-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.play-title {
+  flex: 1 1 auto;
+  font: 600 1rem var(--font-display);
+}
+
+.stats {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+}
+
+.stats > div {
+  display: grid;
+  justify-items: end;
+}
+
+.stats dd {
+  margin: 0;
+  font: 500 1.02rem/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rounds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rounds li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 8px;
+  align-items: baseline;
+  color: var(--ink-soft);
+}
+
+.rounds li[data-state='active'] {
+  color: var(--ink);
+}
+
+.round-name {
+  font: 500 0.86rem var(--font-body);
+}
+
+.rounds li[data-state='active'] .round-name {
+  font-weight: 600;
+}
+
+.round-number {
+  font-family: var(--font-mono);
+  color: var(--ink-soft);
+  margin-right: 2px;
+}
+
+.round-count {
+  font: 0.8rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.round-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.round-bar span {
+  display: block;
+  height: 100%;
+  background: var(--rule-strong);
+  transition: width 0.2s ease-out;
+}
+
+.rounds li[data-state='active'] .round-bar span,
+.rounds li[data-state='done'] .round-bar span {
+  background: var(--accent);
+}
+
+/* The pad is the whole typing surface. The real input lies over it, unseen. */
+.pad {
+  --slide-w: 300px;
+  --slide-h: 184px;
+  position: relative;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 8px 0 44px;
+  min-width: 0;
+  user-select: none;
+}
+
+.pad-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 16px;
+  cursor: default;
+}
+
+.pad-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.carousel {
+  position: relative;
+  width: 100%;
+  height: calc(var(--slide-h) + 40px);
+  overflow-x: clip;
+}
+
+.slide {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: var(--slide-w);
+  height: var(--slide-h);
+  margin-left: calc(var(--slide-w) / -2);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--margin);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px -22px var(--shadow);
+  text-align: center;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.24s ease-out;
+}
+
+.slide[data-slot='current'] {
+  z-index: 1;
+}
+
+.slide[data-slot='prev'] {
+  transform: translateX(-96%) scale(0.68);
+  opacity: 0.6;
+}
+
+.slide[data-slot='next'] {
+  transform: translateX(96%) scale(0.68);
+  opacity: 0.6;
+}
+
+.slide[data-slot='gone'] {
+  transform: translateX(-176%) scale(0.5);
+  opacity: 0;
+}
+
+/* A card joining the queue comes in from the right. */
+@starting-style {
+  .slide[data-slot='next'] {
+    transform: translateX(176%) scale(0.5);
+    opacity: 0;
+  }
+}
+
+.slide .prompt {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.slide .prompt[data-prompt='latex'] {
+  font-size: 2.9rem;
+  line-height: 1.2;
+}
+
+.slide .prompt[data-prompt='text'] {
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.slide .prompt[data-size='short'] {
+  font-size: 4.2rem;
+}
+
+.slide .prompt[data-size='medium'] {
+  font-size: 2rem;
+}
+
+.slide .prompt[data-size='long'] {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.slide-answer {
+  font: 500 1.5rem/1.2 var(--font-mono);
+  color: var(--ink-soft);
+  animation: appear 0.3s ease-out;
+}
+
+.answer {
+  font: 500 clamp(1.7rem, 5vw, 2.4rem) / 1.25 var(--font-mono);
+  letter-spacing: 0.02em;
+  min-height: 1.25em;
+  max-width: 100%;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.answer .typed {
+  font-weight: 700;
+}
+
+.answer .ghost {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.answer[data-mode='fix'] .ghost {
+  color: var(--again);
+}
+
+.answer .ghost-small {
+  font: 400 0.42em var(--font-body);
+  letter-spacing: 0;
+  vertical-align: 0.35em;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin: 0 1px;
+  background: var(--ink-soft);
+  vertical-align: -0.14em;
+}
+
+.pad:focus-within .caret {
+  background: var(--accent);
+  animation: blink 1.1s steps(1) infinite;
+}
+
+.message {
+  min-height: 3.2em;
+  max-width: 56ch;
+  padding: 0 12px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.message.is-miss {
+  color: var(--ink);
+}
+
+.message b {
+  font-weight: 600;
+}
+
+/* ---- summary ------------------------------------------------------------- */
+
+.summary {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  padding-top: 8px;
+}
+
+.summary-head {
+  display: grid;
+  gap: 4px;
+  border-top: 3px solid var(--margin);
+  padding-top: 18px;
+}
+
+.summary-head h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.stats-large {
+  flex-wrap: wrap;
+  gap: 14px 44px;
+}
+
+.stats-large > div {
+  justify-items: start;
+}
+
+.stats-large dd {
+  font: 600 1.6rem/1.3 var(--font-display);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: 9px 16px 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+thead th {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-bottom-color: var(--rule-strong);
+  white-space: nowrap;
+}
+
+tbody th {
+  font-weight: 500;
+  font-size: 1.02rem;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+td[data-tone='good'] {
+  color: var(--good);
+}
+
+td[data-tone='hard'] {
+  color: var(--hard);
+}
+
+td[data-tone='again'] {
+  color: var(--again);
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---- motion -------------------------------------------------------------- */
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .pad {
+    --slide-w: 240px;
+    --slide-h: 160px;
+  }
+
+  .slide .prompt[data-prompt='latex'] {
+    font-size: 2.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .round-bar span {
+    transition: none;
+  }
+
+  .slide-answer,
+  .pad:focus-within .caret {
+    animation: none;
+  }
+}

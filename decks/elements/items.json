@@ -1,0 +1,58 @@
+[
+  {
+    "id": "Au",
+    "answers": ["gold"],
+    "prompt": { "type": "text", "src": "Au" },
+    "clue": "Latin aurum",
+    "explain": "Au is gold, from the Latin aurum."
+  },
+  {
+    "id": "Ag",
+    "answers": ["silver"],
+    "prompt": { "type": "text", "src": "Ag" },
+    "clue": "Latin argentum",
+    "explain": "Ag is silver, from the Latin argentum."
+  },
+  {
+    "id": "Fe",
+    "answers": ["iron"],
+    "prompt": { "type": "text", "src": "Fe" },
+    "clue": "Latin ferrum",
+    "explain": "Fe is iron, from the Latin ferrum."
+  },
+  {
+    "id": "Na",
+    "answers": ["sodium"],
+    "prompt": { "type": "text", "src": "Na" },
+    "clue": "Latin natrium",
+    "explain": "Na is sodium, from the Latin natrium."
+  },
+  {
+    "id": "W",
+    "answers": ["tungsten", "wolfram"],
+    "prompt": { "type": "text", "src": "W" },
+    "clue": "found in the mineral wolframite",
+    "explain": "W is tungsten. Wolfram is accepted too."
+  },
+  {
+    "id": "K",
+    "answers": ["potassium"],
+    "prompt": { "type": "text", "src": "K" },
+    "clue": "Latin kalium",
+    "explain": "K is potassium, from the Latin kalium."
+  },
+  {
+    "id": "Pb",
+    "answers": ["lead"],
+    "prompt": { "type": "text", "src": "Pb" },
+    "clue": "Latin plumbum, as in plumbing",
+    "explain": "Pb is lead, from the Latin plumbum."
+  },
+  {
+    "id": "Hg",
+    "answers": ["mercury", "quicksilver"],
+    "prompt": { "type": "text", "src": "Hg" },
+    "clue": "Latin hydrargyrum, liquid silver",
+    "explain": "Hg is mercury, from the Latin hydrargyrum."
+  }
+]
