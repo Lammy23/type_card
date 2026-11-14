@@ -82,7 +82,7 @@ export function App() {
   const today = dayOf(Date.now())
   const home = () => setRoute({ name: 'home' })
   const offered = vault.path !== null && !offerClosed ? (vault.newExamples ?? []) : []
-  const bestOf = (deck: Deck) => bestRun(runsOf(study.speedruns, deck))?.timeMs ?? null
+  const bestOf = (deck: Deck) => bestRun(runsOf(study.log, deck))?.timeMs ?? null
   const play = (plan: SessionPlan, title: string, deck: Deck | null) => {
     if (plan.segments.every((segment) => segment.cards.length === 0)) return
     setRoute((current) => ({
@@ -132,7 +132,7 @@ export function App() {
 
   if (route.name === 'grid') {
     const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
-    if (deck) return <GridScreen deck={deck} memory={memory} today={today} onExit={home} />
+    if (deck) return <GridScreen deck={deck} memory={memory} attempts={study.log} today={today} onExit={home} />
   }
 
   return (

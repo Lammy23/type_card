@@ -1062,7 +1062,35 @@ td[data-tone='again'] {
 
 .toggle .btn:last-child {
   border-radius: 0 6px 6px 0;
+}
+
+.toggle .btn + .btn {
   margin-left: -1px;
+}
+
+/* The mix-ups view: each pair side by side, so the two can be compared. */
+.mixup-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 1.15rem;
+}
+
+.mixup-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.mixup-side .num {
+  font-size: 0.86rem;
+}
+
+.mixup-way {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
 }
 
 .toggle .btn[aria-pressed='true'] {

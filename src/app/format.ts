@@ -30,6 +30,14 @@ export function formatDue(due: number | null, today: number): string {
   return `in ${days} days`
 }
 
+/** How long ago a study day was, seen from today: "today", "yesterday", "5 days ago". */
+export function formatAgo(day: number, today: number): string {
+  const days = today - day
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  return `${days} days ago`
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`
 }

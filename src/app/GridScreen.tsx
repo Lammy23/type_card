@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { Memory } from '../core/memory.ts'
 import { MASTERED_INTERVAL } from '../core/today.ts'
-import type { Deck, Item } from '../core/types.ts'
+import { mixupsOf } from '../core/mixups.ts'
+import type { Attempt, Deck, Item } from '../core/types.ts'
 import { PromptView } from './PromptView.tsx'
-import { formatDue, formatPercent, plural } from './format.ts'
+import { formatAgo, formatDue, formatPercent, plural } from './format.ts'
 
 interface Props {
   deck: Deck
   memory: Memory
+  /** The attempt log, for the mix-ups view. */
+  attempts: readonly Attempt[]
   today: number
   onExit: () => void
 }
@@ -42,8 +45,9 @@ function stepOf(recall: number): number {
 }
 
 /** Every item in a set, coloured by how likely it is to be recalled today. */
-export function GridScreen({ deck, memory, today, onExit }: Props) {
-  const [view, setView] = useState<'grid' | 'list'>('grid')
+export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
+  const [view, setView] = useState<'grid' | 'list' | 'mixups'>('grid')
+  const mixups = useMemo(() => mixupsOf(attempts, deck), [attempts, deck, view])
   const [tip, setTip] = useState<{ cell: Cell; rect: DOMRect } | null>(null)
   const [active, setActive] = useState(0)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -137,6 +141,9 @@ export function GridScreen({ deck, memory, today, onExit }: Props) {
           <button type="button" className="btn" aria-pressed={view === 'list'} onClick={() => setView('list')}>
             List
           </button>
+          <button type="button" className="btn" aria-pressed={view === 'mixups'} onClick={() => setView('mixups')}>
+            Mix-ups{mixups.length > 0 && ` ${mixups.length}`}
+          </button>
         </div>
       </header>
 
@@ -182,7 +189,56 @@ export function GridScreen({ deck, memory, today, onExit }: Props) {
         </span>
       </div>
 
-      {view === 'grid' ? (
+      {view === 'mixups' ? (
+        mixups.length === 0 ? (
+          <p className="note">No mix-ups yet. A pair appears here when you type one item's answer for another.</p>
+        ) : (
+          <div className="scroll">
+            <table className="mixups">
+              <thead>
+                <tr>
+                  <th scope="col">Pair</th>
+                  <th scope="col">Times</th>
+                  <th scope="col">Which way</th>
+                  <th scope="col">Last</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mixups.map((pair) => (
+                  <tr key={`${pair.a.id}/${pair.b.id}`}>
+                    <th scope="row">
+                      <span className="mixup-pair">
+                        <span className="mixup-side">
+                          <PromptView deck={deck} item={pair.a} slot="inline" />
+                          <span className="num">{pair.a.answers[0]}</span>
+                        </span>
+                        <span className="mixup-side">
+                          <PromptView deck={deck} item={pair.b} slot="inline" />
+                          <span className="num">{pair.b.answers[0]}</span>
+                        </span>
+                      </span>
+                    </th>
+                    <td className="num">{pair.total}</td>
+                    <td>
+                      {pair.aAsB > 0 && (
+                        <span className="mixup-way">
+                          {pair.a.answers[0]} answered as {pair.b.answers[0]}: {pair.aAsB}
+                        </span>
+                      )}
+                      {pair.bAsA > 0 && (
+                        <span className="mixup-way">
+                          {pair.b.answers[0]} answered as {pair.a.answers[0]}: {pair.bAsA}
+                        </span>
+                      )}
+                    </td>
+                    <td>{formatAgo(pair.lastDay, today)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : view === 'grid' ? (
         <div className="cells" ref={gridRef} onKeyDown={onGridKey} role="group" aria-label={`${deck.name}, every item`}>
           {groups.map((block, blockIndex) => (
             <div key={blockIndex} className="cell-block">

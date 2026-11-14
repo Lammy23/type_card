@@ -8,8 +8,8 @@ import type { Vault } from '../vault/index.ts'
 export interface Study {
   vault: Vault
   progress: Progress
-  /** Every speedrun attempt in the log, oldest first, kept up to date as runs are played. */
-  speedruns: Attempt[]
+  /** The whole attempt log, oldest first, kept up to date as cards are played. Speedrun times and mix-ups are read from it. */
+  log: Attempt[]
 }
 
 let scheduler: Promise<Scheduler> | null = null
@@ -22,12 +22,12 @@ export async function openStudy(vault: Vault, onSaveError: (message: string) => 
   scheduler ??= createScheduler()
   const [rules, attempts] = await Promise.all([scheduler, vault.store.load()])
   const memory = Memory.replay(rules, vault.decks, attempts)
-  const speedruns = attempts.filter((attempt) => attempt.mode === 'speedrun')
+  const log = [...attempts]
   const progress = new Progress(memory, (attempt) => {
-    if (attempt.mode === 'speedrun') speedruns.push(attempt)
+    log.push(attempt)
     vault.store.append(attempt).catch((error: unknown) => {
       onSaveError(error instanceof Error ? error.message : String(error))
     })
   })
-  return { vault, progress, speedruns }
+  return { vault, progress, log }
 }
