@@ -3,6 +3,7 @@ import type { Memory } from '../core/memory.ts'
 import { MASTERED_INTERVAL } from '../core/today.ts'
 import { mixupsOf } from '../core/mixups.ts'
 import type { Attempt, Deck, Item } from '../core/types.ts'
+import { Confirm } from './Confirm.tsx'
 import { PromptView } from './PromptView.tsx'
 import { formatAgo, formatDue, formatPercent, plural } from './format.ts'
 
@@ -12,6 +13,14 @@ interface Props {
   /** The attempt log, for the mix-ups view. */
   attempts: readonly Attempt[]
   today: number
+  /** The set came with the app, so removing it leaves it ready to add again. */
+  isExample: boolean
+  /** The browser preview, where removing hides the set instead of moving its folder. */
+  inBrowser: boolean
+  /** Erase every attempt on the set. */
+  onReset: () => Promise<void>
+  /** Take the set out of the vault. */
+  onRemove: () => Promise<void>
   onExit: () => void
 }
 
@@ -45,7 +54,9 @@ function stepOf(recall: number): number {
 }
 
 /** Every item in a set, coloured by how likely it is to be recalled today. */
-export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
+export function GridScreen({ deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit }: Props) {
+  const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
+  const tried = attempts.some((attempt) => attempt.deckId === deck.id)
   const [view, setView] = useState<'grid' | 'list' | 'mixups'>('grid')
   const mixups = useMemo(() => mixupsOf(attempts, deck), [attempts, deck, view])
   const [tip, setTip] = useState<{ cell: Cell; rect: DOMRect } | null>(null)
@@ -87,6 +98,8 @@ export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // While a question is open it has the keyboard.
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
       if (event.key === 'Escape') {
         event.preventDefault()
         onExit()
@@ -296,6 +309,53 @@ export function GridScreen({ deck, memory, attempts, today, onExit }: Props) {
             </tbody>
           </table>
         </div>
+      )}
+
+      <section className="set-manage" aria-labelledby="set-manage-title">
+        <h2 id="set-manage-title">This set</h2>
+        <div className="set-manage-actions">
+          <button type="button" className="btn" disabled={!tried} onClick={() => setAsking('reset')}>
+            Reset progress
+          </button>
+          <button type="button" className="btn" onClick={() => setAsking('remove')}>
+            Remove set
+          </button>
+        </div>
+      </section>
+
+      {asking === 'reset' && (
+        <Confirm
+          title={`Reset progress on ${deck.name}?`}
+          action="Reset progress"
+          busyLabel="Resetting…"
+          onConfirm={async () => {
+            await onReset()
+            setAsking(null)
+          }}
+          onCancel={() => setAsking(null)}
+        >
+          <p>
+            Every attempt on this set is erased, and with it the review dates, speedrun times and mix-ups. All{' '}
+            {plural(cells.length, 'item')} become new again. This cannot be undone.
+          </p>
+        </Confirm>
+      )}
+      {asking === 'remove' && (
+        <Confirm
+          title={`Remove ${deck.name}?`}
+          action="Remove set"
+          busyLabel="Removing…"
+          onConfirm={onRemove}
+          onCancel={() => setAsking(null)}
+        >
+          <p>
+            {inBrowser
+              ? 'The set is taken out of this preview.'
+              : "The set's folder goes to the Recycle Bin, from where it can be put back."}{' '}
+            {isExample && 'It came with the app, so it can be added again from the home screen at any time. '}
+            Your progress on it is kept, and comes back if the set does. To erase that too, reset progress first.
+          </p>
+        </Confirm>
       )}
 
       {tip && view === 'grid' && <Tip deck={deck} cell={tip.cell} rect={tip.rect} today={today} />}

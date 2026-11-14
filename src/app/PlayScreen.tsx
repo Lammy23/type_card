@@ -11,6 +11,7 @@ import { play, setMuted, useMuted } from './sound.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
+import { getSettings } from '../settings.ts'
 
 interface Props {
   plan: SessionPlan
@@ -31,7 +32,7 @@ const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review:
 
 /** One sitting, played on the keyboard alone. */
 export function PlayScreen({ plan, title, recorder, today, bestMs = null, actions, onExit }: Props) {
-  const [session] = useState(() => new Session(plan, { recorder }))
+  const [session] = useState(() => new Session(plan, { recorder, autoCheck: getSettings().autoCheck }))
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const inputRef = useRef<HTMLInputElement>(null)
   const padRef = useRef<HTMLFormElement>(null)
@@ -288,6 +289,8 @@ function RunClock({ session, snapshot }: { session: Session; snapshot: Snapshot 
 }
 
 function hintFor(snapshot: PlayingSnapshot): string {
+  // With auto-check off, a copied answer typed out in full waits for Enter.
+  if (snapshot.mode !== 'free' && snapshot.buffer === snapshot.target) return 'Enter to carry on'
   if (snapshot.mode === 'fix') return 'Type the answer to carry on'
   if (snapshot.mode === 'copy') return 'Type the answer shown'
   return 'Enter to check, or when you do not know'

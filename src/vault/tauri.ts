@@ -3,7 +3,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import Database from '@tauri-apps/plugin-sql'
 import { SqliteStore } from '../storage/sqlite.ts'
 import { exampleFiles, type ExampleFile } from './examples.ts'
-import { readDecks, type Vault } from './vault.ts'
+import { deckSignature, readDecks, type Vault } from './vault.ts'
 
 /** What the shell's `vault_open` command sends back. */
 interface VaultContents {
@@ -17,7 +17,7 @@ interface VaultContents {
 /** Open a folder as a vault: read its sets and its progress. */
 export async function openVault(path: string): Promise<Vault> {
   const contents = await invoke<VaultContents>('vault_open', { path })
-  const { decks, problems } = readDecks(
+  const { decks, problems, folders } = readDecks(
     contents.decks.map((deck) => ({
       folder: deck.folder,
       deckJson: deck.deckJson,
@@ -26,10 +26,11 @@ export async function openVault(path: string): Promise<Vault> {
     })),
   )
   const store = await SqliteStore.open(await Database.load(`sqlite:${escapeForUrl(contents.database)}`))
-  const vault: Vault = { name: contents.name, path: contents.path, decks, problems: [...contents.problems, ...problems], store }
+  const vault: Vault = { name: contents.name, path: contents.path, decks, problems: [...contents.problems, ...problems], store, folders }
   // A vault opened for the first time is taken to know the examples it holds.
   if (examplesSeen(contents.path) === null) markExamplesSeen(contents.path, contents.decks.map((deck) => deck.folder))
   vault.newExamples = await newExamples(vault, contents.decks.map((deck) => deck.folder))
+  vault.staleExamples = await staleExamples(contents.path, contents.decks)
   return vault
 }
 
@@ -58,48 +59,69 @@ async function copyExamples(vault: string, files: readonly ExampleFile[]): Promi
 export interface NewExample {
   folder: string
   name: string
+  /** Not offered before: it came with a newer version of the app than the vault was made with. */
+  fresh: boolean
+}
+
+/** An example set in this vault that the app has a newer copy of. */
+export interface StaleExample {
+  folder: string
+  name: string
 }
 
 const SEEN_KEY = 'typecard.examples.seen'
-const exampleFolders = () => [...new Set(exampleFiles().map((file) => file.path.split('/')[0]))]
+const KEPT_KEY = 'typecard.examples.kept'
+export const exampleFolders = () => [...new Set(exampleFiles().map((file) => file.path.split('/')[0]))]
 
-function examplesSeen(vault: string): string[] | null {
+function readRecord<T>(key: string): Record<string, T> {
   try {
-    const all = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, string[]>
-    return Array.isArray(all[vault]) ? all[vault] : null
+    const all = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown
+    return all && typeof all === 'object' && !Array.isArray(all) ? (all as Record<string, T>) : {}
   } catch {
-    return null
+    return {}
   }
 }
 
+function examplesSeen(vault: string): string[] | null {
+  const all = readRecord<string[]>(SEEN_KEY)
+  return Array.isArray(all[vault]) ? all[vault] : null
+}
+
 function markExamplesSeen(vault: string, folders: readonly string[]): void {
-  let all: Record<string, string[]> = {}
-  try {
-    all = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, string[]>
-  } catch {
-    // Start again from nothing.
-  }
+  const all = readRecord<string[]>(SEEN_KEY)
   all[vault] = [...new Set([...(all[vault] ?? []), ...folders])]
   localStorage.setItem(SEEN_KEY, JSON.stringify(all))
 }
 
+/** The app's own copy of an example set's two JSON files. */
+export async function shippedExample(folder: string): Promise<{ deckJson: string; itemsJson: string | null } | null> {
+  const read = async (path: string) => {
+    const file = exampleFiles().find((candidate) => candidate.path === path)
+    if (!file) return null
+    const response = await fetch(file.url)
+    return response.ok ? response.text() : null
+  }
+  const deckJson = await read(`${folder}/deck.json`)
+  return deckJson === null ? null : { deckJson, itemsJson: await read(`${folder}/items.json`) }
+}
+
 /**
- * Example sets that came with a newer version of the app than the vault was
- * made with. A set the person has turned down, or once had and removed, is
- * not offered again.
+ * Every example set the app has that this vault does not. Ones turned down
+ * before are still listed, so they can be added at any time, but are not
+ * `fresh` and so are not pushed forward again.
  */
 export async function newExamples(vault: Vault, folders: readonly string[]): Promise<NewExample[]> {
   if (vault.path === null) return []
   const seen = new Set(examplesSeen(vault.path) ?? [])
   const found: NewExample[] = []
   for (const folder of exampleFolders()) {
-    if (seen.has(folder) || folders.includes(folder)) continue
-    const file = exampleFiles().find((candidate) => candidate.path === `${folder}/deck.json`)
-    if (!file) continue
+    if (folders.includes(folder)) continue
+    const shipped = await shippedExample(folder)
+    if (!shipped) continue
     try {
-      const deck = (await (await fetch(file.url)).json()) as { id?: unknown; name?: unknown }
+      const deck = JSON.parse(shipped.deckJson) as { id?: unknown; name?: unknown }
       if (vault.decks.some((other) => other.id === deck.id)) continue
-      found.push({ folder, name: typeof deck.name === 'string' ? deck.name : folder })
+      found.push({ folder, name: typeof deck.name === 'string' ? deck.name : folder, fresh: !seen.has(folder) })
     } catch {
       // An example that cannot be read is not worth offering.
     }
@@ -107,16 +129,74 @@ export async function newExamples(vault: Vault, folders: readonly string[]): Pro
   return found
 }
 
+/**
+ * Example sets in the vault whose files differ from the app's copy: they were
+ * added by an older version and have since been fixed or grown. One the
+ * person chose to keep as it is stays quiet until the app's copy changes again.
+ */
+async function staleExamples(vault: string, decks: VaultContents['decks']): Promise<StaleExample[]> {
+  const kept = readRecord<Record<string, string>>(KEPT_KEY)[vault] ?? {}
+  const found: StaleExample[] = []
+  for (const deck of decks) {
+    if (!exampleFolders().includes(deck.folder)) continue
+    const shipped = await shippedExample(deck.folder)
+    if (!shipped) continue
+    const theirs = deckSignature(shipped.deckJson, shipped.itemsJson)
+    if (deckSignature(deck.deckJson, deck.itemsJson) === theirs || kept[deck.folder] === theirs) continue
+    let name = deck.folder
+    try {
+      const parsed = JSON.parse(shipped.deckJson) as { name?: unknown }
+      if (typeof parsed.name === 'string') name = parsed.name
+    } catch {
+      // The folder name will do.
+    }
+    found.push({ folder: deck.folder, name })
+  }
+  return found
+}
+
 /** Copy these example sets into the vault. Sets already there are left alone. */
-export async function addExamples(vault: string, examples: readonly NewExample[]): Promise<void> {
+export async function addExamples(vault: string, examples: readonly { folder: string }[]): Promise<void> {
   const folders = examples.map((example) => example.folder)
   await copyExamples(vault, exampleFiles().filter((file) => folders.includes(file.path.split('/')[0])))
   markExamplesSeen(vault, folders)
 }
 
-/** Remember that these were offered and turned down. */
-export function declineExamples(vault: string, examples: readonly NewExample[]): void {
+/** Remember that these were offered and turned down. They can still be added by hand. */
+export function declineExamples(vault: string, examples: readonly { folder: string }[]): void {
   markExamplesSeen(vault, examples.map((example) => example.folder))
+}
+
+/**
+ * Replace these sets' folders with the app's copy. The old folder goes to the
+ * Recycle Bin, so anything changed in it can be got back. Progress is kept:
+ * it belongs to the set's id and items, not to its files.
+ */
+export async function updateExamples(vault: string, examples: readonly StaleExample[]): Promise<void> {
+  for (const example of examples) {
+    await invoke('vault_remove_deck', { vault, folder: example.folder })
+    await copyExamples(vault, exampleFiles().filter((file) => file.path.split('/')[0] === example.folder))
+  }
+}
+
+/** Keep these sets as they are. The offer comes back only if the app's copy changes again. */
+export async function keepExamples(vault: string, examples: readonly StaleExample[]): Promise<void> {
+  const all = readRecord<Record<string, string>>(KEPT_KEY)
+  const mine = all[vault] ?? {}
+  for (const example of examples) {
+    const shipped = await shippedExample(example.folder)
+    if (shipped) mine[example.folder] = deckSignature(shipped.deckJson, shipped.itemsJson)
+  }
+  all[vault] = mine
+  localStorage.setItem(KEPT_KEY, JSON.stringify(all))
+}
+
+/**
+ * Move a set's folder to the Recycle Bin. An example set is then listed with
+ * the others the vault does not have, ready to be added again.
+ */
+export async function removeDeck(vault: string, folder: string): Promise<void> {
+  await invoke('vault_remove_deck', { vault, folder })
 }
 
 /** Ask for a folder with the system's own dialog. Null if it was cancelled. */

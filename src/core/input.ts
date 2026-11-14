@@ -69,7 +69,15 @@ export class CardInput {
   private backspaces = 0
   private readonly maxLength: number
 
-  constructor(matcher: Matcher, item: Item, stage: Stage, now: number) {
+  /**
+   * With auto-check on, the card moves on the moment the text is right. Off,
+   * nothing is judged until Enter: not a match, not a mix-up, and not the end
+   * of a copied answer either.
+   */
+  private readonly autoCheck: boolean
+
+  constructor(matcher: Matcher, item: Item, stage: Stage, now: number, options: { autoCheck?: boolean } = {}) {
+    this.autoCheck = options.autoCheck ?? true
     this.matcher = matcher
     this.item = item
     this.stage = stage
@@ -110,7 +118,12 @@ export class CardInput {
 
   /** Enter was pressed: check the text, or give up if there is none. */
   enter(now: number): InputResult {
-    if (this.currentMode !== 'free') return NOTHING
+    if (this.currentMode !== 'free') {
+      // A guided answer typed out in full waits here when auto-check is off.
+      if (this.text !== this.target) return NOTHING
+      if (this.currentMode === 'fix') return { type: 'fixed' }
+      return { type: 'done', attempt: this.attempt('clean', null, now) }
+    }
     const verdict = this.matcher.check(this.item, this.text)
     if (verdict.outcome === 'clean') return this.finish(now)
     return this.fail(verdict.outcome, 'other' in verdict ? verdict.other : null, now)
@@ -129,6 +142,7 @@ export class CardInput {
     else this.keystrokes += Math.max(1, Array.from(next).length - Array.from(this.text).length)
     this.text = next
     this.pending = null
+    if (!this.autoCheck) return NOTHING
 
     const live = this.matcher.live(this.item, next)
     if (live.kind === 'none') return NOTHING
@@ -157,7 +171,7 @@ export class CardInput {
         break
       }
     }
-    if (this.text === this.target) {
+    if (this.text === this.target && this.autoCheck) {
       if (this.currentMode === 'fix') return { type: 'fixed' }
       return { type: 'done', attempt: this.attempt('clean', null, now) }
     }

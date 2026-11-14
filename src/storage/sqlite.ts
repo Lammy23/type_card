@@ -128,6 +128,12 @@ export class SqliteStore implements Store {
     return write.then(() => {})
   }
 
+  removeDeck(deckId: string): Promise<void> {
+    const write = this.last.catch(() => {}).then(() => this.db.execute('DELETE FROM attempts WHERE deck_id = ?', [deckId]))
+    this.last = write
+    return write.then(() => {})
+  }
+
   async close(): Promise<void> {
     await this.last.catch(() => {})
     await this.db.close()

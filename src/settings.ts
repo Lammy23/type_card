@@ -12,6 +12,8 @@ export interface Settings {
   streakTop: number
   /** How fast 3D models sway: an index into `SWAY_SPEEDS`. */
   sway: number
+  /** Move on as soon as the typed answer is right. Off, every card waits for Enter. */
+  autoCheck: boolean
 }
 
 /**
@@ -34,7 +36,7 @@ export const SWAY_SPEEDS = [
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2 }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -46,6 +48,7 @@ function load(): Settings {
     if (localStorage.getItem('typecard.sound') === 'off') settings.sound = false
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>
     if (typeof saved.sound === 'boolean') settings.sound = saved.sound
+    if (typeof saved.autoCheck === 'boolean') settings.autoCheck = saved.autoCheck
     if (typeof saved.streakSound === 'boolean') settings.streakSound = saved.streakSound
     if (typeof saved.streakTop === 'number' && Number.isInteger(saved.streakTop) && saved.streakTop >= 2 && saved.streakTop <= STREAK_CLIMB.length) {
       settings.streakTop = saved.streakTop

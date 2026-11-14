@@ -25,7 +25,7 @@ export function SettingsScreen({ decks, onExit }: Props) {
 
   // Start on the first setting, so the arrows work at once.
   useEffect(() => {
-    document.getElementById('setting-sound')?.focus()
+    document.getElementById('setting-auto-check')?.focus()
   }, [])
 
   useEffect(() => {
@@ -46,6 +46,17 @@ export function SettingsScreen({ decks, onExit }: Props) {
         </button>
         <h1 className="play-title">Settings</h1>
       </header>
+
+      <section className="setting-group" aria-labelledby="settings-typing">
+        <h2 id="settings-typing">Typing</h2>
+        <Switch
+          id="setting-auto-check"
+          label="Auto-check"
+          about="Move on the moment the answer is right. Off, every card waits for Enter, including copied answers."
+          on={settings.autoCheck}
+          onChange={(autoCheck) => updateSettings({ autoCheck })}
+        />
+      </section>
 
       <section className="setting-group" aria-labelledby="settings-sound">
         <h2 id="settings-sound">Sound</h2>

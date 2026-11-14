@@ -9,5 +9,7 @@ export interface Store {
   load(): Promise<Attempt[]>
   /** Add one attempt to the end of the log. */
   append(attempt: Attempt): Promise<void>
+  /** Erase every attempt on one set. There is no undo. */
+  removeDeck(deckId: string): Promise<void>
   close(): Promise<void>
 }

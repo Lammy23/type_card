@@ -224,7 +224,8 @@ function paint(canvas: HTMLCanvasElement, again = false, now = performance.now()
     alone: picture.deck.scene?.alone,
     edge: style.getPropertyValue('--model-edge').trim() || undefined,
     turn: moving.has(canvas) ? add(picture.turn, swayOf(picture, now)) : picture.turn,
-    solid: style.getPropertyValue('--bone').trim() || '#e9dcc3',
+    solid:
+      style.getPropertyValue(picture.deck.scene?.alone ? '--model-fill' : '--bone').trim() || '#e9dcc3',
     ghost: style.getPropertyValue('--ghost').trim() || '#8a97aa',
   })
   delete canvas.dataset.pending

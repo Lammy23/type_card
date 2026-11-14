@@ -37,5 +37,12 @@ export class MemoryStore implements Store {
     this.slot?.write(JSON.stringify(this.attempts))
   }
 
+  async removeDeck(deckId: string): Promise<void> {
+    const kept = this.attempts.filter((attempt) => attempt.deckId !== deckId)
+    this.attempts.length = 0
+    this.attempts.push(...kept)
+    this.slot?.write(JSON.stringify(this.attempts))
+  }
+
   async close(): Promise<void> {}
 }

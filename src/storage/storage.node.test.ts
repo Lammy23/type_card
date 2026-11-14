@@ -146,3 +146,32 @@ describe('MemoryStore', () => {
     expect(await new MemoryStore(slot).load()).toEqual([])
   })
 })
+
+describe('removing a set\'s progress', () => {
+  it('erases only that set from SQLite, and stays erased after reopening', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-reset-'))
+    const file = join(dir, 'progress.db')
+    const store = await SqliteStore.open(nodeDriver(file))
+    await store.append(attempt({ deckId: 'flags' }))
+    await store.append(attempt({ deckId: 'tables', itemId: '7x8' }))
+    await store.append(attempt({ deckId: 'flags', itemId: 'fr' }))
+    await store.removeDeck('flags')
+    expect((await store.load()).map((entry) => entry.deckId)).toEqual(['tables'])
+    await store.close()
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect((await again.load()).map((entry) => entry.deckId)).toEqual(['tables'])
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('erases only that set from memory and from its slot', async () => {
+    let text: string | null = null
+    const slot: TextSlot = { read: () => text, write: (next) => (text = next) }
+    const store = new MemoryStore(slot)
+    await store.append(attempt({ deckId: 'flags' }))
+    await store.append(attempt({ deckId: 'tables' }))
+    await store.removeDeck('flags')
+    expect((await store.load()).map((entry) => entry.deckId)).toEqual(['tables'])
+    expect((await new MemoryStore(slot).load()).map((entry) => entry.deckId)).toEqual(['tables'])
+  })
+})

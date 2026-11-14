@@ -92,6 +92,8 @@ export interface SessionOptions {
   recorder: Recorder
   /** Milliseconds since the epoch. Tests pass a fake clock. */
   now?: () => number
+  /** Move on as soon as the text is right. Off, every card waits for Enter. Defaults to on. */
+  autoCheck?: boolean
 }
 
 /** A pause on one card longer than this does not count against speed. */
@@ -107,6 +109,7 @@ export class Session {
   readonly attempts: Attempt[] = []
 
   private readonly now: () => number
+  private readonly autoCheck: boolean
   private readonly recorder: Recorder
   private readonly queue: SessionQueue
   private readonly matchers = new Map<string, Matcher>()
@@ -128,6 +131,7 @@ export class Session {
     this.plan = plan
     this.now = options.now ?? Date.now
     this.recorder = options.recorder
+    this.autoCheck = options.autoCheck ?? true
     this.queue = new SessionQueue(plan.segments)
     this.startedAt = this.now()
     for (const segment of plan.segments) {
@@ -222,7 +226,7 @@ export class Session {
   private show(entry: Entry | null): void {
     this.cardShownAt = this.now()
     this.input = entry
-      ? new CardInput(this.matcherFor(entry.card.deck), entry.card.item, entry.stage, this.cardShownAt)
+      ? new CardInput(this.matcherFor(entry.card.deck), entry.card.item, entry.stage, this.cardShownAt, { autoCheck: this.autoCheck })
       : null
   }
 
