@@ -1,8 +1,9 @@
 import { CardInput, type AttemptCore, type InputResult, type Miss, type Mode } from './input.ts'
 import { Matcher } from './matcher.ts'
 import type { Recorded, Recorder } from './progress.ts'
-import { SessionQueue, type Card, type Entry, type RoundProgress, type Segment } from './queue.ts'
-import type { Attempt, Deck, Item, Outcome, Rating, Stage, StudyMode } from './types.ts'
+import { SessionQueue, type Card, type Entry, type RoundProgress, type SavedQueue, type Segment } from './queue.ts'
+import type { SpellingRule } from './spelling.ts'
+import type { Attempt, Deck, Item, MissOutcome, Outcome, Rating, Stage, StudyMode } from './types.ts'
 
 export type Slot = 'gone' | 'prev' | 'current' | 'next'
 
@@ -94,6 +95,66 @@ export interface SessionOptions {
   now?: () => number
   /** Move on as soon as the text is right. Off, every card waits for Enter. Defaults to on. */
   autoCheck?: boolean
+  /** The short spellings that are on, such as St for Saint. All of them, unless told otherwise. */
+  spelling?: ReadonlySet<SpellingRule>
+  /** Pick up a session left unfinished, exactly where it stopped. Its plan must come from `restorePlan`. */
+  restore?: SavedSession
+}
+
+/**
+ * An unfinished session as plain data, so it can be kept in the vault and
+ * taken up again later, even after the app has been closed.
+ */
+export interface SavedSession {
+  version: 1
+  kind: StudyMode
+  returnMisses: boolean
+  queue: SavedQueue
+  stats: { cards: number; hits: number; misses: number; activeMs: number }
+  results: {
+    deckId: string
+    itemId: string
+    cueMisses: number
+    recallMisses: number
+    recall: Outcome | null
+    rating: Rating | null
+    due: number | null
+  }[]
+  /** The card on screen had been missed, and its answer was waiting to be retyped. */
+  fixing: { outcome: MissOutcome; otherId: string | null; typed: string } | null
+  /** When it was saved, in ms since the epoch. */
+  savedAt: number
+}
+
+/**
+ * The plan a saved session was playing, with its cards found again in the
+ * sets as they are now. Null if a set or an item it needs is gone: then the
+ * session cannot be taken up and a fresh one is better.
+ */
+export function restorePlan(saved: SavedSession, decks: readonly Deck[]): SessionPlan | null {
+  if (saved.version !== 1 || saved.queue.entries.length === 0) return null
+  if (saved.queue.pos >= saved.queue.entries.length) return null
+  const cards: Card[] = []
+  for (const entry of saved.queue.entries) {
+    const deck = decks.find((candidate) => candidate.id === entry.deckId)
+    const item = deck?.items.find((candidate) => candidate.id === entry.itemId)
+    if (!deck || !item) return null
+    cards.push({ deck, item })
+  }
+  const segments: Segment[] = saved.queue.stages.map((stage, index) => ({
+    stage,
+    cards: cards.filter((_, at) => saved.queue.entries[at].segment === index),
+  }))
+  return { kind: saved.kind, segments, returnMisses: saved.returnMisses }
+}
+
+/** Where a saved session stands: the round on screen and how far into it. */
+export function savedProgress(saved: SavedSession): { stage: Stage; done: number; total: number } | null {
+  const at = saved.queue.entries[saved.queue.pos]
+  if (!at) return null
+  const inRound = saved.queue.entries.filter((entry) => entry.segment === at.segment)
+  const before = saved.queue.entries.slice(0, saved.queue.pos).filter((entry) => entry.segment === at.segment)
+  return { stage: at.stage, done: before.length, total: inRound.length }
 }
 
 /** A pause on one card longer than this does not count against speed. */
@@ -110,6 +171,7 @@ export class Session {
 
   private readonly now: () => number
   private readonly autoCheck: boolean
+  private readonly spelling: ReadonlySet<SpellingRule> | undefined
   private readonly recorder: Recorder
   private readonly queue: SessionQueue
   private readonly matchers = new Map<string, Matcher>()
@@ -132,17 +194,45 @@ export class Session {
     this.now = options.now ?? Date.now
     this.recorder = options.recorder
     this.autoCheck = options.autoCheck ?? true
-    this.queue = new SessionQueue(plan.segments)
-    this.startedAt = this.now()
+    this.spelling = options.spelling
+    const restore = options.restore
+    const cards = new Map<string, Card>()
     for (const segment of plan.segments) {
-      for (const card of segment.cards) {
-        const key = resultKey(card)
-        if (!this.results.has(key)) {
-          this.results.set(key, { ...card, cueMisses: 0, recallMisses: 0, recall: null, rating: null, due: null })
-        }
+      for (const card of segment.cards) if (!cards.has(resultKey(card))) cards.set(resultKey(card), card)
+    }
+    this.queue = restore
+      ? SessionQueue.restore(restore.queue, (deckId, itemId) => {
+          const card = cards.get(keyOf(deckId, itemId))
+          if (!card) throw new Error(`the saved session needs ${deckId}/${itemId}, which its plan does not have`)
+          return card
+        })
+      : new SessionQueue(plan.segments)
+    this.startedAt = this.now()
+    for (const card of cards.values()) {
+      this.results.set(resultKey(card), { ...card, cueMisses: 0, recallMisses: 0, recall: null, rating: null, due: null })
+    }
+    if (restore) {
+      for (const saved of restore.results) {
+        const result = this.results.get(keyOf(saved.deckId, saved.itemId))
+        if (!result) continue
+        result.cueMisses = saved.cueMisses
+        result.recallMisses = saved.recallMisses
+        result.recall = saved.recall
+        result.rating = saved.rating
+        result.due = saved.due
       }
+      this.cards = restore.stats.cards
+      this.hits = restore.stats.hits
+      this.misses = restore.stats.misses
+      this.activeMs = restore.stats.activeMs
     }
     this.show(this.queue.current)
+    const current = this.queue.current
+    const fixing = restore?.fixing
+    if (fixing && this.input && current) {
+      const other = fixing.otherId === null ? null : (current.card.deck.items.find((item) => item.id === fixing.otherId) ?? null)
+      this.input.resumeFix({ outcome: fixing.outcome, other, typed: fixing.typed })
+    }
     this.snapshot = this.build()
   }
 
@@ -163,6 +253,30 @@ export class Session {
   enter(): void {
     if (!this.input) return
     this.apply(this.input.enter(this.now()))
+  }
+
+  /** Everything needed to take this session up again, or null once it is over. */
+  save(): SavedSession | null {
+    if (!this.input || !this.queue.current) return null
+    const miss = this.input.mode === 'fix' ? this.input.miss : null
+    return {
+      version: 1,
+      kind: this.plan.kind,
+      returnMisses: this.plan.returnMisses,
+      queue: this.queue.save(),
+      stats: { cards: this.cards, hits: this.hits, misses: this.misses, activeMs: this.activeMs },
+      results: [...this.results.values()].map(({ deck, item, cueMisses, recallMisses, recall, rating, due }) => ({
+        deckId: deck.id,
+        itemId: item.id,
+        cueMisses,
+        recallMisses,
+        recall,
+        rating,
+        due,
+      })),
+      fixing: miss ? { outcome: miss.outcome, otherId: miss.other?.id ?? null, typed: miss.typed } : null,
+      savedAt: this.now(),
+    }
   }
 
   /** Call when `pendingUntil` is reached. */
@@ -233,7 +347,7 @@ export class Session {
   private matcherFor(deck: Deck): Matcher {
     let matcher = this.matchers.get(deck.id)
     if (!matcher) {
-      matcher = new Matcher(deck)
+      matcher = new Matcher(deck, { spelling: this.spelling })
       this.matchers.set(deck.id, matcher)
     }
     return matcher
@@ -297,5 +411,9 @@ export class Session {
 }
 
 function resultKey(card: Card): string {
-  return `${card.deck.id}\u0000${card.item.id}`
+  return keyOf(card.deck.id, card.item.id)
+}
+
+function keyOf(deckId: string, itemId: string): string {
+  return `${deckId}\u0000${itemId}`
 }

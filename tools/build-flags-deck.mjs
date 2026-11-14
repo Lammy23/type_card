@@ -35,7 +35,6 @@ const TERRITORIES = new Set(
 /** Other names that should be accepted, by ISO code. */
 const ALIASES = {
   ax: ['Åland Islands'],
-  bs: ['Bahamas'],
   ba: ['Bosnia'],
   io: ['BIOT', 'Chagos Islands'],
   vg: ['BVI'],
@@ -51,7 +50,6 @@ const ALIASES = {
   fo: ['Faroes'],
   fm: ['Micronesia'],
   tf: ['French Southern Territories'],
-  gm: ['Gambia'],
   ci: ["Côte d'Ivoire"],
   la: ['Lao PDR'],
   mo: ['Macao'],
@@ -66,7 +64,7 @@ const ALIASES = {
   pn: ['Pitcairn'],
   cg: ['Congo', 'Congo-Brazzaville'],
   ru: ['Russian Federation'],
-  bl: ['St Barts', 'Saint Barts'],
+  bl: ['Saint Barts'],
   sh: ['Saint Helena'],
   kn: ['Saint Kitts'],
   vc: ['Saint Vincent'],
@@ -178,19 +176,6 @@ function readNotes(collection) {
 
 const unique = (list) => [...new Set(list)]
 
-/** Spellings a person would reasonably type for a name. */
-function variants(name) {
-  const forms = [name]
-  if (/^The /.test(name)) forms.push(name.replace(/^The /, ''))
-  for (const form of [...forms]) {
-    if (/\bSaint\b/.test(form)) forms.push(form.replace(/\bSaint\b/g, 'St'))
-  }
-  for (const form of [...forms]) {
-    if (/ and /.test(form)) forms.push(form.replace(/ and /g, ' & '))
-  }
-  return forms
-}
-
 const joinNames = (names) =>
   names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
@@ -206,7 +191,9 @@ const items = notes.map(([front, back]) => {
 
   // "Norway / Bouvet Island / Svalbard and Jan Mayen": one flag, several places.
   const [name, ...sharedWith] = back.split(' / ').map((part) => part.trim())
-  const answers = unique([name, ...(ALIASES[code] ?? []), ...sharedWith].flatMap(variants))
+  // St for Saint, & for and and a leading The left out are not written here:
+  // the app's short-spelling rules (src/core/spelling.ts) apply them to every set.
+  const answers = unique([name, ...(ALIASES[code] ?? []), ...sharedWith])
 
   const item = { id: code, answers, prompt: { type: 'image', src: `img/${file}` } }
   const notesFor = []

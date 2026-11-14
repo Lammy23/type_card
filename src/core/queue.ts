@@ -140,4 +140,37 @@ export class SessionQueue {
   get segment(): number {
     return this.current?.segment ?? Math.max(0, this.stages.length - 1)
   }
+
+  /** The whole queue as plain data: every showing in order, and how far along it is. */
+  save(): SavedQueue {
+    return {
+      stages: [...this.stages],
+      entries: this.entries.map((entry) => ({
+        deckId: entry.card.deck.id,
+        itemId: entry.card.item.id,
+        stage: entry.stage,
+        segment: entry.segment,
+      })),
+      pos: this.pos,
+    }
+  }
+
+  /** A queue exactly as `save` left it. `cardOf` finds each showing's card again. */
+  static restore(saved: SavedQueue, cardOf: (deckId: string, itemId: string) => Card): SessionQueue {
+    const queue = new SessionQueue([])
+    queue.stages.push(...saved.stages)
+    for (const entry of saved.entries) {
+      queue.entries.push({ key: queue.nextKey++, card: cardOf(entry.deckId, entry.itemId), stage: entry.stage, segment: entry.segment })
+    }
+    queue.pos = Math.max(0, Math.min(saved.pos, queue.entries.length))
+    return queue
+  }
+}
+
+/** A queue as plain data, for keeping an unfinished lesson. */
+export interface SavedQueue {
+  stages: Stage[]
+  entries: { deckId: string; itemId: string; stage: Stage; segment: number }[]
+  /** The showing on screen when it was saved. */
+  pos: number
 }

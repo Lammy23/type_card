@@ -1,3 +1,5 @@
+import { SPELLING_RULES, type SpellingRule } from './core/spelling.ts'
+
 /**
  * The choices a person makes about how the app behaves, kept on this
  * computer. They are about taste and not about what has been learned, so
@@ -14,6 +16,8 @@ export interface Settings {
   sway: number
   /** Move on as soon as the typed answer is right. Off, every card waits for Enter. */
   autoCheck: boolean
+  /** Which short spellings every set accepts, such as St for Saint. */
+  spelling: Record<SpellingRule, boolean>
 }
 
 /**
@@ -36,7 +40,7 @@ export const SWAY_SPEEDS = [
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true } }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -49,6 +53,13 @@ function load(): Settings {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>
     if (typeof saved.sound === 'boolean') settings.sound = saved.sound
     if (typeof saved.autoCheck === 'boolean') settings.autoCheck = saved.autoCheck
+    if (saved.spelling && typeof saved.spelling === 'object') {
+      const chosen = saved.spelling as Partial<Record<SpellingRule, unknown>>
+      settings.spelling = { ...DEFAULTS.spelling }
+      for (const rule of SPELLING_RULES) {
+        if (typeof chosen[rule.id] === 'boolean') settings.spelling[rule.id] = chosen[rule.id] as boolean
+      }
+    }
     if (typeof saved.streakSound === 'boolean') settings.streakSound = saved.streakSound
     if (typeof saved.streakTop === 'number' && Number.isInteger(saved.streakTop) && saved.streakTop >= 2 && saved.streakTop <= STREAK_CLIMB.length) {
       settings.streakTop = saved.streakTop
@@ -81,6 +92,11 @@ export function updateSettings(change: Partial<Settings>): void {
 export function onSettingsChange(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** The short spellings that are switched on, for the matcher. */
+export function spellingRules(): ReadonlySet<SpellingRule> {
+  return new Set(SPELLING_RULES.filter((rule) => current.spelling[rule.id]).map((rule) => rule.id))
 }
 
 /** Seconds for one full sway of a 3D model, or 0 when models are to keep still. */

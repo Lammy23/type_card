@@ -202,3 +202,57 @@ describe('per-set options', () => {
     expect(await new MemoryStore(null, options).loadOptions()).toEqual({ flags: { lessonSize: 4 } })
   })
 })
+
+describe('unfinished lessons', () => {
+  it('keeps one per set in SQLite, replaces it, and forgets it on null', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-paused-'))
+    const file = join(dir, 'progress.db')
+    const store = await SqliteStore.open(nodeDriver(file))
+    expect(await store.loadPaused()).toEqual({})
+    await store.savePaused('flags', { version: 1, pos: 3 })
+    await store.savePaused('flags', { version: 1, pos: 4 })
+    await store.savePaused('tables', { version: 1, pos: 0 })
+    await store.close()
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.loadPaused()).toEqual({ flags: { version: 1, pos: 4 }, tables: { version: 1, pos: 0 } })
+    await again.savePaused('flags', null)
+    expect(await again.loadPaused()).toEqual({ tables: { version: 1, pos: 0 } })
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('keeps them in the memory store\'s own slot', async () => {
+    let text: string | null = null
+    const slot: TextSlot = { read: () => text, write: (next) => (text = next) }
+    await new MemoryStore(null, null, slot).savePaused('flags', { pos: 2 })
+    expect(await new MemoryStore(null, null, slot).loadPaused()).toEqual({ flags: { pos: 2 } })
+  })
+})
+
+describe('turned-off answers', () => {
+  it('are kept with the lesson size, and upgrade a database made before they existed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-turned-off-'))
+    const file = join(dir, 'progress.db')
+    // A vault from before: deck_options without the turned_off column.
+    const old = new DatabaseSync(file)
+    old.exec('CREATE TABLE deck_options (deck_id TEXT PRIMARY KEY, lesson_size INTEGER)')
+    old.exec("INSERT INTO deck_options VALUES ('flags', 6)")
+    old.close()
+
+    const store = await SqliteStore.open(nodeDriver(file))
+    expect(await store.loadOptions()).toEqual({ flags: { lessonSize: 6 } })
+    await store.saveOptions('flags', { lessonSize: 6, turnedOff: { ba: ['Bosnia'], gb: ['UK', 'Britain'] } })
+    await store.saveOptions('tables', { turnedOff: { x: ['y'] } })
+    await store.close()
+
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.loadOptions()).toEqual({
+      flags: { lessonSize: 6, turnedOff: { ba: ['Bosnia'], gb: ['UK', 'Britain'] } },
+      tables: { turnedOff: { x: ['y'] } },
+    })
+    await again.saveOptions('tables', {})
+    expect(Object.keys(await again.loadOptions())).toEqual(['flags'])
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})

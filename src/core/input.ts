@@ -218,6 +218,18 @@ export class CardInput {
     return { type: 'done', attempt: this.attempt('clean', null, now) }
   }
 
+  /**
+   * Take up a card again in the middle of a miss: the answer is showing and
+   * waiting to be retyped. The miss itself was recorded when it happened.
+   */
+  resumeFix(miss: Miss): void {
+    this.missed = miss
+    this.currentMode = 'fix'
+    this.text = ''
+    this.typedKey = ''
+    this.pending = null
+  }
+
   private fail(outcome: MissOutcome, other: Item | null, now: number): InputResult {
     const attempt = this.attempt(outcome, other, now)
     this.missed = { outcome, other, typed: this.text }

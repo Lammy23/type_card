@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { dayOf } from '../core/day.ts'
-import type { SessionPlan } from '../core/session.ts'
+import { restorePlan, type SavedSession, type SessionPlan } from '../core/session.ts'
 import { bestRun, runsOf } from '../core/runs.ts'
 import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
@@ -9,11 +9,12 @@ import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
 import { addExamples, declineExamples, exampleFolders, keepExamples, openVault, removeDeck, updateExamples } from '../vault/tauri.ts'
 import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
+import { useHoldRepeat } from './hold.ts'
 import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { applyOptions, defaultLessonSize, openStudy, type Study } from './study.ts'
+import { changeOptions, defaultLessonSize, keepPaused, openStudy, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -26,7 +27,16 @@ type Boot =
 type Route =
   | { name: 'home' }
   /** `run` changes on every start, so each session gets a fresh screen. */
-  | { name: 'play'; run: number; plan: SessionPlan; title: string; deckId: string | null; bestMs: number | null }
+  | {
+      name: 'play'
+      run: number
+      plan: SessionPlan
+      title: string
+      deckId: string | null
+      bestMs: number | null
+      /** An unfinished lesson being taken up again, exactly where it stopped. */
+      restore: SavedSession | null
+    }
   | { name: 'grid'; deckId: string }
   | { name: 'settings' }
 
@@ -38,6 +48,7 @@ export function App() {
   const [offerClosed, setOfferClosed] = useState(false)
   const [staleClosed, setStaleClosed] = useState(false)
   useArrowNav()
+  useHoldRepeat()
 
   /** `keep` leaves the screen and the chosen set as they are: the same vault is being read again. */
   const open = async (load: () => Promise<Study>, describe: string, keep = false) => {
@@ -113,6 +124,7 @@ export function App() {
   /** Erase every attempt on a set. Its items become new again. */
   const resetDeck = async (deck: Deck) => {
     await vault.store.removeDeck(deck.id)
+    keepPaused(study, deck.id, null, setSaveError)
     await open(async () => openStudy(vault, setSaveError), 'Progress could not be read again', true)
   }
   /** Take a set out of the vault. Its folder goes to the Recycle Bin; its progress stays in the log. */
@@ -126,7 +138,7 @@ export function App() {
     await reread()
   }
   const bestOf = (deck: Deck) => bestRun(runsOf(study.log, deck))?.timeMs ?? null
-  const play = (plan: SessionPlan, title: string, deck: Deck | null) => {
+  const play = (plan: SessionPlan, title: string, deck: Deck | null, restore: SavedSession | null = null) => {
     if (plan.segments.every((segment) => segment.cards.length === 0)) return
     setRoute((current) => ({
       name: 'play',
@@ -136,10 +148,25 @@ export function App() {
       deckId: deck?.id ?? null,
       // The time to beat is the best as it stood when the run began.
       bestMs: deck && plan.kind === 'speedrun' ? bestOf(deck) : null,
+      restore,
     }))
   }
+  /** A set's unfinished lesson, if it can still be taken up. One that cannot is forgotten. */
+  const pausedPlan = (deck: Deck): { plan: SessionPlan; saved: SavedSession } | null => {
+    const saved = study.paused.get(deck.id)
+    if (!saved) return null
+    const plan = restorePlan(saved, vault.decks)
+    if (plan) return { plan, saved }
+    keepPaused(study, deck.id, null, setSaveError)
+    return null
+  }
   const review = () => play(reviewPlan(vault.decks, memory, dayOf(Date.now())), 'Review', null)
-  const learn = (deck: Deck) => play(lessonPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Lesson`, deck)
+  const learn = (deck: Deck) => {
+    // A lesson left part-way is taken up where it stopped, as Anki keeps cards in learning.
+    const paused = pausedPlan(deck)
+    if (paused) play(paused.plan, `${deck.name} · Lesson`, deck, paused.saved)
+    else play(lessonPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Lesson`, deck)
+  }
   const pretest = (deck: Deck) => play(pretestPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Pre-test`, deck)
   const speedrun = (deck: Deck) => play(speedrunPlan(deck), `${deck.name} · Speedrun`, deck)
 
@@ -167,6 +194,12 @@ export function App() {
         recorder={progress}
         today={today}
         bestMs={route.bestMs}
+        restore={route.restore}
+        onPause={
+          route.plan.kind === 'lesson' && route.deckId !== null
+            ? (saved) => keepPaused(study, route.deckId ?? '', saved, setSaveError)
+            : undefined
+        }
         actions={actions}
         onExit={home}
       />
@@ -190,10 +223,13 @@ export function App() {
           onRemove={() => removeSet(deck)}
           defaultLessonSize={defaultLessonSize(deck)}
           onLessonSize={async (size) => {
-            const options = size === null || size === defaultLessonSize(deck) ? {} : { lessonSize: size }
-            applyOptions(deck, options)
+            changeOptions(study, deck, { lessonSize: size ?? undefined }, setSaveError)
             setBoot({ status: 'ready', study: { ...study } })
-            await vault.store.saveOptions(deck.id, options).catch((error: unknown) => setSaveError(message(error)))
+          }}
+          turnedOff={study.options[deck.id]?.turnedOff ?? {}}
+          onTurnedOff={(turnedOff) => {
+            changeOptions(study, deck, { turnedOff }, setSaveError)
+            setBoot({ status: 'ready', study: { ...study } })
           }}
           onExit={home}
         />
@@ -228,6 +264,7 @@ export function App() {
       onSelect={setSelected}
       onReview={review}
       onLearn={learn}
+      paused={new Map(vault.decks.flatMap((deck) => (study.paused.has(deck.id) ? [[deck.id, study.paused.get(deck.id)!] as const] : [])))}
       onPretest={pretest}
       onSpeedrun={speedrun}
       onSettings={() => setRoute({ name: 'settings' })}

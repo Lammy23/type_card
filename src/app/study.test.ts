@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lessonPlan } from '../core/today.ts'
 import { deck, freshProgress, item } from '../core/testing.ts'
-import { applyOptions, defaultLessonSize } from './study.ts'
+import { allAnswers, applyOptions, defaultLessonSize } from './study.ts'
 
 describe('a set\'s lesson size', () => {
   const set = () => deck(Array.from({ length: 20 }, (_, i) => item(`i${i}`, `word${String.fromCharCode(97 + i)}`)))
@@ -17,5 +17,20 @@ describe('a set\'s lesson size', () => {
     applyOptions(flags, {})
     expect(flags.lessonSize).toBe(8)
     expect(lessonPlan(flags, progress.memory, 0).segments[0].cards).toHaveLength(8)
+  })
+})
+
+describe('a set\'s turned-off answers', () => {
+  it('stops accepting them, never the first answer, and takes them back when turned on', () => {
+    const bosnia = item('ba', 'Bosnia and Herzegovina', 'Bosnia')
+    const set = deck([bosnia, item('gb', 'United Kingdom', 'UK', 'Britain')])
+    applyOptions(set, { turnedOff: { ba: ['Bosnia', 'Bosnia and Herzegovina'], gb: ['UK'] } })
+    expect(set.items[0].answers).toEqual(['Bosnia and Herzegovina'])
+    expect(set.items[1].answers).toEqual(['United Kingdom', 'Britain'])
+    expect(allAnswers(set.items[1])).toEqual(['United Kingdom', 'UK', 'Britain'])
+
+    applyOptions(set, {})
+    expect(set.items[0].answers).toEqual(['Bosnia and Herzegovina', 'Bosnia'])
+    expect(set.items[1].answers).toEqual(['United Kingdom', 'UK', 'Britain'])
   })
 })

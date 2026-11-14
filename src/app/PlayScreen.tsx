@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import type { Recorder } from '../core/progress.ts'
 import { runTime } from '../core/runs.ts'
-import { Session, type PlayingSnapshot, type SessionPlan, type Snapshot } from '../core/session.ts'
+import { Session, type PlayingSnapshot, type SavedSession, type SessionPlan, type Snapshot } from '../core/session.ts'
 import type { Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
 import { Carousel, isPicture } from './Carousel.tsx'
@@ -11,7 +11,7 @@ import { play, setMuted, useMuted } from './sound.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
-import { getSettings } from '../settings.ts'
+import { getSettings, spellingRules } from '../settings.ts'
 
 interface Props {
   plan: SessionPlan
@@ -22,6 +22,13 @@ interface Props {
   today: number
   /** For a speedrun: the set's best time before this run, or null if it has none. */
   bestMs?: number | null
+  /** An unfinished lesson to take up again, exactly where it stopped. */
+  restore?: SavedSession | null
+  /**
+   * Told where the session stands each time it moves to another card, and
+   * null once it is over, so an unfinished lesson can be taken up later.
+   */
+  onPause?: (saved: SavedSession | null) => void
   /** What the summary offers next. Called once the session is over. */
   actions: () => SummaryActions
   onExit: () => void
@@ -31,8 +38,16 @@ const STAGE_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'R
 const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review: 'Review', pretest: 'Pre-test', speedrun: 'Speedrun' }
 
 /** One sitting, played on the keyboard alone. */
-export function PlayScreen({ plan, title, recorder, today, bestMs = null, actions, onExit }: Props) {
-  const [session] = useState(() => new Session(plan, { recorder, autoCheck: getSettings().autoCheck }))
+export function PlayScreen({ plan, title, recorder, today, bestMs = null, restore = null, onPause, actions, onExit }: Props) {
+  const [session] = useState(
+    () =>
+      new Session(plan, {
+        recorder,
+        autoCheck: getSettings().autoCheck,
+        spelling: spellingRules(),
+        restore: restore ?? undefined,
+      }),
+  )
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const inputRef = useRef<HTMLInputElement>(null)
   const padRef = useRef<HTMLFormElement>(null)
@@ -53,11 +68,32 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
   }, [session])
   const next = done ? actions() : null
 
+  // Keep the lesson's place each time it moves on, and when a miss is being
+  // retyped, so leaving at any point loses nothing. Typing within a card is
+  // not kept: the card starts clean when it is taken up again.
+  const place =
+    snapshot.status === 'done'
+      ? 'done'
+      : `${snapshot.cards.find((card) => card.slot === 'current')?.key}:${snapshot.mode}`
+  const pause = useEffectEvent(() => onPause?.(session.save()))
+  useEffect(() => {
+    pause()
+  }, [place])
+
   // The sounds follow what the session reports, so they cannot disagree with
   // it: a key that changed the line, a key that was blocked, a card done, a miss.
   const muted = useMuted()
   const compact = useCompact()
-  const heard = useRef({ length: 0, rejections: 0, cards: 0, hits: 0, misses: 0, fixing: false })
+  // Starts from where the session stands, so a lesson taken up again does not
+  // greet you with the sound of the cards it had already done.
+  const heard = useRef({
+    length: 0,
+    rejections: 0,
+    cards: snapshot.stats.cards,
+    hits: snapshot.stats.hits,
+    misses: snapshot.stats.misses,
+    fixing: snapshot.status === 'playing' && snapshot.mode === 'fix',
+  })
   // Clean Cue and Recall answers in a row. Copy does not count: the answer is on screen.
   const streak = useRef(0)
   useEffect(() => {

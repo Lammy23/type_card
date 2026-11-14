@@ -3,6 +3,7 @@ import type { Memory } from '../core/memory.ts'
 import { MASTERED_INTERVAL } from '../core/today.ts'
 import { mixupsOf } from '../core/mixups.ts'
 import type { Attempt, Deck, Item } from '../core/types.ts'
+import { AnswersView } from './AnswersView.tsx'
 import { Confirm } from './Confirm.tsx'
 import { LESSON_SIZES } from './study.ts'
 import { PromptView } from './PromptView.tsx'
@@ -26,6 +27,9 @@ interface Props {
   defaultLessonSize: number
   /** Choose how many new items a lesson takes. Null goes back to the set's default. */
   onLessonSize: (size: number | null) => Promise<void>
+  /** Other answers this set no longer accepts, by item id. */
+  turnedOff: Record<string, string[]>
+  onTurnedOff: (turnedOff: Record<string, string[]>) => void
   onExit: () => void
 }
 
@@ -61,10 +65,10 @@ function stepOf(recall: number): number {
 /** Every item in a set, coloured by how likely it is to be recalled today. */
 export function GridScreen(props: Props) {
   const { deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit } = props
-  const { defaultLessonSize, onLessonSize } = props
+  const { defaultLessonSize, onLessonSize, turnedOff, onTurnedOff } = props
   const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
   const tried = attempts.some((attempt) => attempt.deckId === deck.id)
-  const [view, setView] = useState<'grid' | 'list' | 'mixups'>('grid')
+  const [view, setView] = useState<'grid' | 'list' | 'mixups' | 'answers'>('grid')
   const mixups = useMemo(() => mixupsOf(attempts, deck), [attempts, deck, view])
   const [tip, setTip] = useState<{ cell: Cell; rect: DOMRect } | null>(null)
   const [active, setActive] = useState(0)
@@ -110,9 +114,9 @@ export function GridScreen(props: Props) {
       if (event.key === 'Escape') {
         event.preventDefault()
         onExit()
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && ['1', '2', '3'].includes(event.key)) {
+      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && ['1', '2', '3', '4'].includes(event.key)) {
         event.preventDefault()
-        setView((['grid', 'list', 'mixups'] as const)[Number(event.key) - 1])
+        setView((['grid', 'list', 'mixups', 'answers'] as const)[Number(event.key) - 1])
       }
     }
     window.addEventListener('keydown', onKey)
@@ -167,6 +171,9 @@ export function GridScreen(props: Props) {
           <button type="button" className="btn" aria-pressed={view === 'mixups'} onClick={() => setView('mixups')}>
             Mix-ups{mixups.length > 0 && ` ${mixups.length}`} <kbd>3</kbd>
           </button>
+          <button type="button" className="btn" aria-pressed={view === 'answers'} onClick={() => setView('answers')}>
+            Answers <kbd>4</kbd>
+          </button>
         </div>
       </header>
 
@@ -212,7 +219,9 @@ export function GridScreen(props: Props) {
         </span>
       </div>
 
-      {view === 'mixups' ? (
+      {view === 'answers' ? (
+        <AnswersView deck={deck} turnedOff={turnedOff} onChange={onTurnedOff} />
+      ) : view === 'mixups' ? (
         mixups.length === 0 ? (
           <p className="note">No mix-ups yet. A pair appears here when you type one item's answer for another.</p>
         ) : (
@@ -332,6 +341,7 @@ export function GridScreen(props: Props) {
             <button
               type="button"
               className="btn btn-square"
+              data-repeat
               aria-label="Fewer"
               disabled={deck.lessonSize <= LESSON_SIZES.min}
               onClick={() => void onLessonSize(deck.lessonSize - 1)}
@@ -344,6 +354,7 @@ export function GridScreen(props: Props) {
             <button
               type="button"
               className="btn btn-square"
+              data-repeat
               aria-label="More"
               disabled={deck.lessonSize >= Math.min(LESSON_SIZES.max, deck.items.length)}
               onClick={() => void onLessonSize(deck.lessonSize + 1)}

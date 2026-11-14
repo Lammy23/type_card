@@ -5,7 +5,8 @@ import { setMuted, useMuted } from './sound.ts'
 import { useEffect, useRef } from 'react'
 import type { Memory } from '../core/memory.ts'
 import { NEW_PER_DAY, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
-import type { Deck } from '../core/types.ts'
+import { savedProgress, type SavedSession } from '../core/session.ts'
+import type { Deck, Stage } from '../core/types.ts'
 import type { Vault } from '../vault/index.ts'
 import { plural } from './format.ts'
 
@@ -30,6 +31,8 @@ interface Props {
   onSelect: (index: number) => void
   onReview: () => void
   onLearn: (deck: Deck) => void
+  /** Each set's unfinished lesson, by set id. Learn takes it up where it stopped. */
+  paused: ReadonlyMap<string, SavedSession>
   onPretest: (deck: Deck) => void
   onSpeedrun: (deck: Deck) => void
   onSettings: () => void
@@ -40,10 +43,12 @@ interface Props {
   onSwitchVault: (() => void) | null
 }
 
+const ROUND_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'Recall' }
+
 /** Today's work and the sets in the vault. Everything here works from the keyboard. */
 export function HomeScreen(props: Props) {
   const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, onSettings, bests } = props
-  const { missingExamples, onAddExample, staleExamples, onUpdateExamples, onKeepExamples } = props
+  const { missingExamples, onAddExample, staleExamples, onUpdateExamples, onKeepExamples, paused } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const muted = useMuted()
   const compact = useCompact()
@@ -76,8 +81,10 @@ export function HomeScreen(props: Props) {
       else if (key === 's' && current) onSpeedrun(current.deck)
       else if (key === 'g' && current) onGrid(current.deck)
       else if (key === 'Enter') {
-        // Enter is "the next thing to do": reviews first, then new items up to the day's limit.
-        if (due > 0) onReview()
+        // Enter is "the next thing to do": a lesson this set left part-way, then
+        // reviews, then new items up to the day's limit.
+        if (current && paused.has(current.deck.id)) onLearn(current.deck)
+        else if (due > 0) onReview()
         else if (current && newLeft > 0) onLearn(current.deck)
       } else return
       event.preventDefault()
@@ -212,7 +219,8 @@ export function HomeScreen(props: Props) {
             const total = deck.items.length
             const isSelected = index === selected
             const lesson = Math.min(deck.lessonSize, status.fresh.length)
-            const learnIsNext = isSelected && due === 0 && newLeft > 0
+            const resume = paused.has(deck.id) ? savedProgress(paused.get(deck.id)!) : null
+            const learnIsNext = isSelected && (resume !== null || (due === 0 && newLeft > 0))
             return (
               <li
                 key={deck.id}
@@ -243,11 +251,16 @@ export function HomeScreen(props: Props) {
                   <button
                     type="button"
                     className={learnIsNext ? 'btn btn-primary' : 'btn'}
-                    disabled={lesson === 0}
+                    disabled={lesson === 0 && resume === null}
+                    title={resume ? 'Carry on with the lesson you left, from the card you were on' : undefined}
                     onClick={() => onLearn(deck)}
                   >
-                    {lesson === 0 ? 'Nothing new' : `Learn ${lesson} new`}
-                    {isSelected && lesson > 0 && <kbd>{learnIsNext ? 'Enter' : 'L'}</kbd>}
+                    {resume
+                      ? `Resume lesson · ${ROUND_NAME[resume.stage]} ${resume.done + 1} of ${resume.total}`
+                      : lesson === 0
+                        ? 'Nothing new'
+                        : `Learn ${lesson} new`}
+                    {isSelected && (lesson > 0 || resume) && <kbd>{learnIsNext ? 'Enter' : 'L'}</kbd>}
                   </button>
                   <button type="button" className="btn" disabled={status.untested.length === 0} onClick={() => onPretest(deck)}>
                     Pre-test {status.untested.length > 0 && status.untested.length}
