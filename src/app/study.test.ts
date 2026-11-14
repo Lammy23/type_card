@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lessonPlan } from '../core/today.ts'
 import { deck, freshProgress, item } from '../core/testing.ts'
-import { allAnswers, applyOptions, defaultLessonSize, originalOf } from './study.ts'
+import { allAnswers, applyOptions, defaultLessonSize, defaultNewOrder, originalOf } from './study.ts'
 
 describe('a set\'s lesson size', () => {
   const set = () => deck(Array.from({ length: 20 }, (_, i) => item(`i${i}`, `word${String.fromCharCode(97 + i)}`)))
@@ -17,6 +17,18 @@ describe('a set\'s lesson size', () => {
     applyOptions(flags, {})
     expect(flags.lessonSize).toBe(8)
     expect(lessonPlan(flags, progress.memory, 0).segments[0].cards).toHaveLength(8)
+  })
+})
+
+describe('the order of new items', () => {
+  it('follows the choice made for the set, and goes back to the file\'s default', () => {
+    const set = deck([item('a'), item('b')], { newOrder: 'random' })
+    expect(defaultNewOrder(set)).toBe('random')
+    applyOptions(set, { newOrder: 'set' })
+    expect(set.newOrder).toBe('set')
+    expect(defaultNewOrder(set)).toBe('random')
+    applyOptions(set, {})
+    expect(set.newOrder).toBe('random')
   })
 })
 

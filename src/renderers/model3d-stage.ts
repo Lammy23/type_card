@@ -45,6 +45,8 @@ export interface Shot {
    * filled by them, and their edges drawn so each face reads.
    */
   alone?: boolean
+  /** Meshes the view is fitted to, in place of the whole scene. */
+  frame?: readonly string[]
   /** CSS colour of those edges. */
   edge?: string
   /** CSS colours for the lit parts and for the ghost. */
@@ -149,8 +151,34 @@ export async function loadStage(url: string): Promise<Stage3D> {
   camera.add(key)
   scene.add(camera, new HemisphereLight(0xffffff, 0x8a93a3, 1.5))
 
+  /** What the view is fitted to: points spread over it, its middle and its size. */
+  interface Framing {
+    points: readonly Vector3[]
+    centre: Vector3
+    radius: number
+  }
+  const wholeFraming: Framing = { points: outline, centre: whole.center, radius: whole.radius }
+  const framings = new Map<string, Framing>()
+
+  /** The named meshes a set frames its views on, or the whole scene. Names not in the scene are passed over. */
+  function framingFor(shot: Shot): Framing {
+    if (!shot.frame?.length) return wholeFraming
+    const key = shot.frame.join('\u0000')
+    let framing = framings.get(key)
+    if (!framing) {
+      const points = shot.frame.flatMap((name) => pointsOf.get(name) ?? [])
+      if (points.length === 0) framing = wholeFraming
+      else {
+        const sphere = new Box3().setFromPoints(points).getBoundingSphere(new Sphere())
+        framing = { points, centre: sphere.center, radius: sphere.radius }
+      }
+      framings.set(key, framing)
+    }
+    return framing
+  }
+
   /** The direction to look from, as a unit vector from the middle of the scene to the eye. */
-  function eyeFor(shot: Shot): Vector3 {
+  function eyeFor(shot: Shot, framing: Framing): Vector3 {
     const named = shot.views?.[shot.which === 'study' ? 0 : 1]
     if (named) return new Vector3(...NAMED[named])
 
@@ -160,8 +188,8 @@ export async function loadStage(url: string): Promise<Stage3D> {
       study = new Vector3(...NAMED[studyNamed])
     } else {
       const first = meshes.get(shot.targets[0])
-      const out = first ? centreOf(first).sub(whole.center) : new Vector3()
-      if (out.length() < whole.radius * 0.18) {
+      const out = first ? centreOf(first).sub(framing.centre) : new Vector3()
+      if (out.length() < framing.radius * 0.18) {
         // Deep inside: no side faces it, so take the general view.
         study = THREE_QUARTER.clone()
       } else {
@@ -211,7 +239,8 @@ export async function loadStage(url: string): Promise<Stage3D> {
       solid.color.set(shot.solid)
       ghost.uniforms.tint.value.set(shot.ghost)
 
-      const eye = eyeFor(shot)
+      const framing = framingFor(shot)
+      const eye = eyeFor(shot, framing)
       if (shot.turn) {
         // Turned by hand: round the upright axis, then tipped, stopping short of the poles.
         const tilt = Math.asin(Math.max(-1, Math.min(1, eye.y)))
@@ -246,9 +275,9 @@ export async function loadStage(url: string): Promise<Stage3D> {
       // near as leaves the part about two fifths of the frame, and never nearer
       // than the set allows, so the part keeps enough around it to be placed.
       const lit = shot.targets.flatMap((name) => pointsOf.get(name) ?? [])
-      const far = reach(outline, whole.center) * 1.07
+      const far = reach(framing.points, framing.centre) * 1.07
       let distance = far
-      const aim = whole.center.clone()
+      const aim = framing.centre.clone()
       if (lit.length > 0) {
         const middle = new Box3().setFromPoints(lit).getCenter(new Vector3())
         if (shot.alone) {

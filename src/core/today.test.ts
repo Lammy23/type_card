@@ -30,6 +30,26 @@ describe('a set that has not been started', () => {
     expect(status).toMatchObject({ due: [], learned: 0, mastered: 0 })
   })
 
+  it('takes any 8 new items at random when the set asks for that', () => {
+    const { memory, today } = setup()
+    const random = { ...flags, newOrder: 'random' as const }
+    const ids = (seed: number) => lessonPlan(random, memory, today(), seededRng(seed)).segments[0].cards.map((card) => card.item.id)
+    expect(ids(1)).toHaveLength(8)
+    expect(new Set(ids(1)).size).toBe(8)
+    expect(ids(1)).not.toEqual(['mali', 'chad', 'peru', 'fiji', 'togo', 'oman', 'cuba', 'laos'])
+    expect(ids(1)).not.toEqual(ids(2))
+    // Only new items are ever taken.
+    expect(ids(1).every((id) => flags.items.some((it) => it.id === id))).toBe(true)
+  })
+
+  it('takes only what is still new, at random as in order', () => {
+    const { memory, today, run } = setup()
+    run(lessonPlan(flags, memory, today(), seededRng(1)))
+    const random = { ...flags, newOrder: 'random' as const }
+    const ids = lessonPlan(random, memory, today(), seededRng(3)).segments[0].cards.map((card) => card.item.id)
+    expect(ids.sort()).toEqual(['guam', 'iran', 'iraq', 'niue'])
+  })
+
   it('offers its first 8 items as the next lesson, in the set\'s order', () => {
     const { memory, today } = setup()
     const plan = lessonPlan(flags, memory, today(), seededRng(1))

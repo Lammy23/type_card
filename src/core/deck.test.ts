@@ -20,8 +20,28 @@ describe('parseDeck', () => {
       mixups: 'instant',
       nearMiss: 'hard',
       lessonSize: 8,
+      newOrder: 'set',
       items: [one],
     })
+  })
+
+  it('reads the order new items come in', () => {
+    expect(parseDeck({ id: 'x', name: 'X', newOrder: 'random', items: [one] }).newOrder).toBe('random')
+    expect(() => parseDeck({ id: 'x', name: 'X', newOrder: 'shuffle', items: [one] })).toThrow(/"newOrder" must be/)
+  })
+
+  it('reads which meshes a scene frames on: named ones, or every target', () => {
+    const bone = (id: string, targets: string[]) => ({ id, answers: [id], prompt: { type: 'model3d', targets } })
+    const items = [bone('frontal', ['frontal']), bone('parietal', ['parietal-l', 'parietal-r'])]
+    expect(parseDeck({ id: 's', name: 'S', scene: { src: 'scene.glb', frame: 'targets' }, items }).scene?.frame).toEqual([
+      'frontal',
+      'parietal-l',
+      'parietal-r',
+    ])
+    expect(parseDeck({ id: 's', name: 'S', scene: { src: 'scene.glb', frame: ['cranium'] }, items }).scene?.frame).toEqual(['cranium'])
+    expect(parseDeck({ id: 's', name: 'S', scene: 'scene.glb', items }).scene?.frame).toBeUndefined()
+    expect(() => parseDeck({ id: 's', name: 'S', scene: { src: 'scene.glb', frame: [] }, items })).toThrow(/"scene.frame" must be/)
+    expect(() => parseDeck({ id: 's', name: 'S', scene: { src: 'scene.glb', frame: 'all' }, items })).toThrow(/"scene.frame" must be/)
   })
 
   it('reads items from a separate items.json', () => {
@@ -68,11 +88,16 @@ describe('parseDeck', () => {
 describe('the times-tables set', () => {
   const deck = parseDeck(timesTablesDeck)
 
-  it('generates all 121 products from 2 × 2 to 12 × 12', () => {
-    expect(deck.items).toHaveLength(121)
+  it('generates all 361 products from 2 × 2 to 20 × 20', () => {
+    expect(deck.items).toHaveLength(361)
     expect(deck.items[0].id).toBe('2x2')
-    expect(deck.items.at(-1)?.id).toBe('12x12')
-    expect(new Set(deck.items.map((item) => item.id)).size).toBe(121)
+    expect(deck.items.at(-1)?.id).toBe('20x20')
+    expect(deck.items.find((item) => item.id === '17x13')?.answers).toEqual(['221'])
+    expect(new Set(deck.items.map((item) => item.id)).size).toBe(361)
+  })
+
+  it('gives new items at random, not a table at a time', () => {
+    expect(deck.newOrder).toBe('random')
   })
 
   it('writes each item as a LaTeX prompt with one numeric answer', () => {
@@ -91,12 +116,11 @@ describe('the times-tables set', () => {
     expect(deck.mixups).toBe('enter')
   })
 
-  it('splits into 16 lessons of 8, the last one short', () => {
+  it('splits into 46 lessons of 8, the last one short', () => {
     const lessons = lessonsOf(deck)
-    expect(lessons).toHaveLength(16)
-    expect(lessons[0].map((item) => item.id)).toEqual(['2x2', '2x3', '2x4', '2x5', '2x6', '2x7', '2x8', '2x9'])
-    expect(lessons.slice(0, 15).every((lesson) => lesson.length === 8)).toBe(true)
-    expect(lessons[15]).toHaveLength(1)
+    expect(lessons).toHaveLength(46)
+    expect(lessons.slice(0, 45).every((lesson) => lesson.length === 8)).toBe(true)
+    expect(lessons[45]).toHaveLength(1)
   })
 })
 

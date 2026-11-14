@@ -20,6 +20,7 @@ export function deck(items: Item[], options: Partial<Deck> = {}): Deck {
     mixups: 'instant',
     nearMiss: 'hard',
     lessonSize: 8,
+    newOrder: 'set',
     items,
     ...options,
   }

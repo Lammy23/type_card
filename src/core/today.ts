@@ -49,7 +49,9 @@ export function reviewPlan(decks: readonly Deck[], memory: Memory, day: number, 
 
 /** The set's next few new items, through Copy, Cue and Recall. */
 export function lessonPlan(deck: Deck, memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
-  const items = statusOf(deck, memory, day).fresh.slice(0, deck.lessonSize)
+  const fresh = statusOf(deck, memory, day).fresh
+  // In set order the next lesson is the front of the list; at random it is any of them.
+  const items = (deck.newOrder === 'random' ? shuffled(fresh, rng) : fresh).slice(0, deck.lessonSize)
   return { kind: 'lesson', segments: lessonSegments(deck, items, rng), returnMisses: true }
 }
 

@@ -14,7 +14,7 @@ import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { changeOptions, defaultLessonSize, itemState, keepPaused, openStudy, saveItem, type ItemEditor, type Study } from './study.ts'
+import { changeOptions, defaultLessonSize, defaultNewOrder, itemState, keepPaused, openStudy, saveItem, type ItemEditor, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -232,6 +232,11 @@ export function App() {
           defaultLessonSize={defaultLessonSize(deck)}
           onLessonSize={async (size) => {
             changeOptions(study, deck, { lessonSize: size ?? undefined }, setSaveError)
+            setBoot({ status: 'ready', study: { ...study } })
+          }}
+          defaultNewOrder={defaultNewOrder(deck)}
+          onNewOrder={(newOrder) => {
+            changeOptions(study, deck, { newOrder }, setSaveError)
             setBoot({ status: 'ready', study: { ...study } })
           }}
           turnedOff={study.options[deck.id]?.turnedOff ?? {}}

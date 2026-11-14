@@ -448,7 +448,7 @@ tbody th { font-weight: 600; }
         <li><b>Flags</b>: 195 countries from openly licensed SVGs. Proves images, aliases, the Niger rule and the pre-test.</li>
         <li><b>Skull</b>: the 8 names from Speed Anatomy's first level, then all 14 (22 bones, with pairs counted once). Proves 3D.</li>
       </ul>
-      <p class="note">As built, seven sets ship with the app: Times tables (121), Flags of the world (249, from your own Anki deck: 195 countries, then 54 territories), Element symbols (8, for text prompts), Bones of the skull (14), Bones of the hand (12), Bones of the body (24) and Solid shapes (12).</p>
+      <p class="note">As built, seven sets ship with the app: Times tables (361, from 2 × 2 to 20 × 20, new ones taken at random), Flags of the world (249, from your own Anki deck: 195 countries, then 54 territories), Element symbols (8, for text prompts), Bones of the skull (14), Bones of the hand (12), Bones of the body (24) and Solid shapes (12).</p>
     </section>
 
     <section id="models">
@@ -646,17 +646,17 @@ paused_lessons(deck_id, state)       -- a lesson left part-way, to resume on the
       <dl class="rules">
         <div><dt>Vault</dt><dd>Sets and progress live in one folder you choose, called a vault, the way Obsidian keeps notes. A new vault gets the example sets. Example sets that arrive with a later version are offered to existing vaults, and any can be added again later. An example set older than the app's own copy is offered an update; the old folder goes to the Recycle Bin and progress is kept.</dd></div>
         <div><dt>Progress</dt><dd>The attempt log is the only truth. Everything else is replayed from it when a vault opens. It lives in the vault, at <code>.typecard/progress.db</code>.</dd></div>
-        <div><dt>Lessons</dt><dd>Copy, Cue and Recall as planned. A lesson left part-way is kept and taken up on the same card, in the same round, even after a restart. The number of new items per lesson can be set for each set; it starts at 8.</dd></div>
+        <div><dt>Lessons</dt><dd>Copy, Cue and Recall as planned. A lesson left part-way is kept and taken up on the same card, in the same round, even after a restart. The number of new items per lesson can be set for each set; it starts at 8. So can their order: the set's own, or at random, which the times tables use so a lesson is not one table at a time.</dd></div>
         <div><dt>Matching</dt><dd>Folding, aliases, near misses and mix-ups as planned. Short answers wait for a pause when they begin a longer one. Short spellings are global rules, and each set's other answers can be switched off one by one.</dd></div>
         <div><dt>Checking</dt><dd>Auto-check can be turned off in Settings, so every card waits for Enter, copied answers included.</dd></div>
         <div><dt>Flags</dt><dd>249 flags from your Anki deck, drawn from local files: 195 countries, then 54 territories. Chad and Romania, Indonesia and Monaco, and the Netherlands and Luxembourg are shown beside their twin, unnamed. A flag several places share is one card that accepts each name.</dd></div>
-        <div><dt>3D</dt><dd>Skull, hand, whole skeleton and solid shapes. Models sway slowly so their depth shows, at a speed set in Settings, and turn when dragged. A set can show each part on its own with its edges drawn; the edges are ink on the light theme and light on the dark one.</dd></div>
+        <div><dt>3D</dt><dd>Skull, hand, whole skeleton and solid shapes. Models sway slowly so their depth shows, at a speed set in Settings, and turn when dragged. A set can show each part on its own with its edges drawn; the edges are ink on the light theme and light on the dark one. Models can be drawn larger, from Small to Largest in Settings, without pushing the page into scrolling. A set can also fit its views to chosen parts of its scene instead of the whole of it (<code>scene.frame</code>).</dd></div>
         <div><dt>Play</dt><dd>Speed, accuracy, round progress and a summary with each item's grade and next review. During play, the left arrow looks back at cards already done, read-only, and End or typing returns to the question.</dd></div>
         <div><dt>Editing</dt><dd><code>Ctrl+M</code> opens a light edit page for the question on screen, one looked back at, or one in focus on the Mastery screen. It changes the prompt when it is words, the answers, the clue and the explanation. Edits are kept in the vault and laid over the set's files; writing them into your own sets' files is in the next plan.</dd></div>
         <div><dt>Mastery screen</dt><dd>Grid, List, Mix-ups and Answers views, the number of new items per lesson, Reset progress and Remove set. A removed set goes to the Recycle Bin and its progress is kept.</dd></div>
-        <div><dt>Keyboard</dt><dd>Every screen works from the keyboard. J and K step through any screen's controls, and a test fails if a screen is added without that. Held keys and step buttons repeat. Settings has a table of shortcuts you can reassign.</dd></div>
+        <div><dt>Keyboard</dt><dd>Every screen works from the keyboard. J and K step through any screen's controls, and a test fails if a screen is added without that. Held keys and step buttons repeat. Settings has a table of shortcuts you can reassign, and an optional keyboard under the answer that lights each key as it is pressed and, while the answer is on screen, the next one to press.</dd></div>
         <div><dt>Sound and window</dt><dd>Key sounds and a rising note for a streak, with a mute on F2. A compact window that stays on top, on F3.</dd></div>
-        <div><dt>Tests</dt><dd>331 Vitest tests over the core rules, storage, settings and screens, and 9 Rust tests for the vault commands. The play loop was checked by driving the app in a browser and in the desktop window, not with Playwright.</dd></div>
+        <div><dt>Tests</dt><dd>348 Vitest tests over the core rules, storage, settings and screens, and 9 Rust tests for the vault commands. The play loop was checked by driving the app in a browser and in the desktop window, not with Playwright.</dd></div>
       </dl>
     </section>
 

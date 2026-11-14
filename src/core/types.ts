@@ -74,6 +74,12 @@ export interface Deck {
   /** What a near-miss spelling is worth when graded. */
   nearMiss: 'hard' | 'again'
   lessonSize: number
+  /**
+   * Which new items a lesson takes: the next ones in the set's order, or any,
+   * at random. Random suits a set with no order worth learning in, such as
+   * the times tables, which in order would teach the 2s, then the 3s.
+   */
+  newOrder: NewOrder
   /** The 3D scene that the set's `model3d` prompts point into. */
   scene?: SceneFile
   items: Item[]
@@ -97,7 +103,16 @@ export interface SceneFile {
    * shapes, where the other objects are not context but clutter.
    */
   alone?: boolean
+  /**
+   * The meshes the view is fitted to, in place of the whole scene. The rest
+   * still shows around them, but the picture is not made smaller to hold it.
+   * The skull's scene has the top of the neck in it, which left the skull
+   * filling half its picture.
+   */
+  frame?: string[]
 }
+
+export type NewOrder = 'set' | 'random'
 
 /** The four FSRS grades. The app picks one from what was typed. */
 export type Rating = 'again' | 'hard' | 'good' | 'easy'

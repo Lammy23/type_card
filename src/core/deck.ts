@@ -47,6 +47,11 @@ export function parseDeck(raw: unknown, rawItems?: unknown, options: ParseOption
     throw new DeckError(`${where}: "lessonSize" must be a whole number of 1 or more`)
   }
 
+  const newOrder = raw.newOrder ?? 'set'
+  if (newOrder !== 'set' && newOrder !== 'random') {
+    throw new DeckError(`${where}: "newOrder" must be "set" or "random"`)
+  }
+
   const items = readItems(raw, rawItems, where)
   if (items.length === 0) throw new DeckError(`${where}: the set has no items`)
 
@@ -74,6 +79,7 @@ export function parseDeck(raw: unknown, rawItems?: unknown, options: ParseOption
     mixups,
     nearMiss,
     lessonSize,
+    newOrder,
     ...(scene ? { scene } : {}),
     items,
   }
@@ -104,7 +110,23 @@ function readScene(raw: unknown, items: Item[], where: string, options: ParseOpt
     if (typeof raw.alone !== 'boolean') throw new DeckError(`${where}: "scene.alone" must be true or false`)
     if (raw.alone) scene.alone = true
   }
+  if (isObject(raw) && raw.frame !== undefined) scene.frame = readFrame(raw.frame, items, where)
   return scene
+}
+
+/**
+ * `scene.frame` names the meshes the view is fitted to: a list of mesh names,
+ * or "targets" for every mesh the set's items ask about.
+ */
+function readFrame(raw: unknown, items: Item[], where: string): string[] {
+  if (raw === 'targets') {
+    const targets = items.flatMap((item) => (item.prompt.type === 'model3d' ? item.prompt.targets : []))
+    return [...new Set(targets)]
+  }
+  if (!Array.isArray(raw) || raw.length === 0 || !raw.every((name) => typeof name === 'string' && name !== '')) {
+    throw new DeckError(`${where}: "scene.frame" must be "targets" or a list of mesh names`)
+  }
+  return [...new Set(raw as string[])]
 }
 
 /**

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import type { Memory } from '../core/memory.ts'
 import { MASTERED_INTERVAL } from '../core/today.ts'
 import { mixupsOf } from '../core/mixups.ts'
-import type { Attempt, Deck, Item } from '../core/types.ts'
+import type { Attempt, Deck, Item, NewOrder } from '../core/types.ts'
 import { AnswersView } from './AnswersView.tsx'
 import { EditScreen } from './EditScreen.tsx'
 import type { ItemEditor } from './study.ts'
@@ -31,6 +31,10 @@ interface Props {
   defaultLessonSize: number
   /** Choose how many new items a lesson takes. Null goes back to the set's default. */
   onLessonSize: (size: number | null) => Promise<void>
+  /** What the set's files say about the order of new items. */
+  defaultNewOrder: NewOrder
+  /** Choose the order new items come in. */
+  onNewOrder: (order: NewOrder) => void
   /** Other answers this set no longer accepts, by item id. */
   turnedOff: Record<string, string[]>
   onTurnedOff: (turnedOff: Record<string, string[]>) => void
@@ -38,6 +42,8 @@ interface Props {
   editor?: ItemEditor
   onExit: () => void
 }
+
+const ORDER_NAME: Record<NewOrder, string> = { set: 'In set order', random: 'Random' }
 
 /** One item's standing today. */
 interface Cell {
@@ -71,7 +77,7 @@ function stepOf(recall: number): number {
 /** Every item in a set, coloured by how likely it is to be recalled today. */
 export function GridScreen(props: Props) {
   const { deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit } = props
-  const { defaultLessonSize, onLessonSize, turnedOff, onTurnedOff, editor } = props
+  const { defaultLessonSize, onLessonSize, turnedOff, onTurnedOff, editor, defaultNewOrder, onNewOrder } = props
   const [editing, setEditing] = useState<Item | null>(null)
   const editingRef = useRef(editing)
   editingRef.current = editing
@@ -424,6 +430,22 @@ export function GridScreen(props: Props) {
                 Use default
               </button>
             )}
+          </div>
+        </div>
+        <div className="set-option">
+          <div className="setting-text">
+            <span id="new-order-label">Order of new items</span>
+            <p>
+              Which new items Learn takes next: the next ones in the set, or any, at random.{' '}
+              {deck.newOrder === defaultNewOrder ? "This is the set's default." : `The set's default is ${ORDER_NAME[defaultNewOrder].toLowerCase()}.`}
+            </p>
+          </div>
+          <div className="toggle" role="group" aria-labelledby="new-order-label">
+            {(['set', 'random'] as const).map((order) => (
+              <button key={order} type="button" className="btn" aria-pressed={deck.newOrder === order} onClick={() => onNewOrder(order)}>
+                {ORDER_NAME[order]}
+              </button>
+            ))}
           </div>
         </div>
         <div className="set-manage-actions">

@@ -3,7 +3,7 @@ import { Progress } from '../core/progress.ts'
 import { createScheduler, type Scheduler } from '../core/scheduler.ts'
 import type { SavedSession } from '../core/session.ts'
 import { fieldsOf, withEdit, type ItemEdit, type ItemFields } from '../core/edit.ts'
-import type { Attempt, Deck, Item } from '../core/types.ts'
+import type { Attempt, Deck, Item, NewOrder } from '../core/types.ts'
 import type { DeckOptions } from '../storage/store.ts'
 import type { Vault } from '../vault/index.ts'
 
@@ -54,6 +54,7 @@ export async function openStudy(vault: Vault, onSaveError: (message: string) => 
 export function changeOptions(study: Study, deck: Deck, change: Partial<DeckOptions>, onSaveError: (message: string) => void): void {
   const next: DeckOptions = { ...study.options[deck.id], ...change }
   if (next.lessonSize === undefined || next.lessonSize === defaultLessonSize(deck)) delete next.lessonSize
+  if (next.newOrder === undefined || next.newOrder === defaultNewOrder(deck)) delete next.newOrder
   if (next.turnedOff) {
     const kept = Object.entries(next.turnedOff).filter(([, answers]) => answers.length > 0)
     if (kept.length > 0) next.turnedOff = Object.fromEntries(kept)
@@ -115,10 +116,20 @@ export function originalOf(item: Item): ItemFields {
   return fileFields.get(item) ?? fieldsOf(item)
 }
 
+/** The order of new items each set's own files ask for. */
+const fileNewOrder = new WeakMap<Deck, NewOrder>()
+
+/** The order of new items a set's files give, whatever has been chosen since. */
+export function defaultNewOrder(deck: Deck): NewOrder {
+  return fileNewOrder.get(deck) ?? deck.newOrder
+}
+
 /** Put a set's chosen options into effect. Options left out go back to the set's defaults. */
 export function applyOptions(deck: Deck, options: DeckOptions): void {
   if (!fileLessonSize.has(deck)) fileLessonSize.set(deck, deck.lessonSize)
   deck.lessonSize = options.lessonSize ?? defaultLessonSize(deck)
+  if (!fileNewOrder.has(deck)) fileNewOrder.set(deck, deck.newOrder)
+  deck.newOrder = options.newOrder ?? defaultNewOrder(deck)
   for (const item of deck.items) {
     if (!fileFields.has(item)) fileFields.set(item, fieldsOf(item))
     const fields = withEdit(originalOf(item), options.edits?.[item.id])

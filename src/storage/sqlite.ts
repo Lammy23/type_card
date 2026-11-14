@@ -122,6 +122,7 @@ export class SqliteStore implements Store {
     const optionColumns = await db.select<{ name: string }>('PRAGMA table_info(deck_options)')
     if (!optionColumns.some((column) => column.name === 'turned_off')) await db.execute('ALTER TABLE deck_options ADD COLUMN turned_off TEXT')
     if (!optionColumns.some((column) => column.name === 'edits')) await db.execute('ALTER TABLE deck_options ADD COLUMN edits TEXT')
+    if (!optionColumns.some((column) => column.name === 'new_order')) await db.execute('ALTER TABLE deck_options ADD COLUMN new_order TEXT')
     return new SqliteStore(db)
   }
 
@@ -190,13 +191,18 @@ export class SqliteStore implements Store {
 
   async loadOptions(): Promise<Record<string, DeckOptions>> {
     await this.last.catch(() => {})
-    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null; turned_off: string | null; edits: string | null }>(
-      'SELECT deck_id, lesson_size, turned_off, edits FROM deck_options',
-    )
+    const rows = await this.db.select<{
+      deck_id: string
+      lesson_size: number | null
+      turned_off: string | null
+      edits: string | null
+      new_order: string | null
+    }>('SELECT deck_id, lesson_size, turned_off, edits, new_order FROM deck_options')
     const options: Record<string, DeckOptions> = {}
     for (const row of rows) {
       const chosen: DeckOptions = {}
       if (row.lesson_size !== null) chosen.lessonSize = row.lesson_size
+      if (row.new_order === 'set' || row.new_order === 'random') chosen.newOrder = row.new_order
       const turnedOff = parseTurnedOff(row.turned_off)
       if (turnedOff) chosen.turnedOff = turnedOff
       const edits = parseEdits(row.edits)
@@ -210,17 +216,19 @@ export class SqliteStore implements Store {
     const write = this.last
       .catch(() => {})
       .then(() =>
-        options.lessonSize === undefined && !options.turnedOff && !options.edits
+        options.lessonSize === undefined && !options.turnedOff && !options.edits && !options.newOrder
           ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
           : this.db.execute(
-              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits) VALUES (?, ?, ?, ?)
+              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits, new_order) VALUES (?, ?, ?, ?, ?)
                ON CONFLICT(deck_id) DO UPDATE SET
-                 lesson_size = excluded.lesson_size, turned_off = excluded.turned_off, edits = excluded.edits`,
+                 lesson_size = excluded.lesson_size, turned_off = excluded.turned_off,
+                 edits = excluded.edits, new_order = excluded.new_order`,
               [
                 deckId,
                 options.lessonSize ?? null,
                 options.turnedOff ? JSON.stringify(options.turnedOff) : null,
                 options.edits ? JSON.stringify(options.edits) : null,
+                options.newOrder ?? null,
               ],
             ),
       )

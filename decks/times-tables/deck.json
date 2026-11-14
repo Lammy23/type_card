@@ -1,7 +1,8 @@
 {
   "id": "times-tables",
   "name": "Times tables",
-  "description": "Every product from 2 × 2 to 12 × 12.",
+  "description": "Every product from 2 × 2 to 20 × 20. New ones come at random, not a table at a time.",
   "mixups": "enter",
-  "generate": { "rule": "times-tables", "from": 2, "to": 12 }
+  "newOrder": "random",
+  "generate": { "rule": "times-tables", "from": 2, "to": 20 }
 }

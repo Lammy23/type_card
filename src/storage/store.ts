@@ -1,10 +1,12 @@
 import type { ItemEdit } from '../core/edit.ts'
-import type { Attempt } from '../core/types.ts'
+import type { Attempt, NewOrder } from '../core/types.ts'
 
 /** Choices made for one set, kept in the vault beside its progress. Absent means the set's own default. */
 export interface DeckOptions {
   /** How many new items a lesson takes. */
   lessonSize?: number
+  /** Whether new items come in the set's order or at random. */
+  newOrder?: NewOrder
   /** Other answers this set no longer accepts, by item id. The first answer of an item is always accepted. */
   turnedOff?: Record<string, string[]>
   /** Changes made to questions in the app, by item id, laid over the set's files. */

@@ -222,6 +222,7 @@ function paint(canvas: HTMLCanvasElement, again = false, now = performance.now()
     which: picture.which,
     closest: picture.deck.scene?.closest,
     alone: picture.deck.scene?.alone,
+    frame: picture.deck.scene?.frame,
     edge: style.getPropertyValue('--model-edge').trim() || undefined,
     turn: moving.has(canvas) ? add(picture.turn, swayOf(picture, now)) : picture.turn,
     solid:

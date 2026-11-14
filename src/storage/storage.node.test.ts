@@ -273,3 +273,17 @@ describe('question edits', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 })
+
+describe('order of new items', () => {
+  it('is kept with the other options, and survives a reopen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-order-'))
+    const file = join(dir, 'progress.db')
+    const store = await SqliteStore.open(nodeDriver(file))
+    await store.saveOptions('tables', { newOrder: 'set', lessonSize: 6 })
+    await store.close()
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.loadOptions()).toEqual({ tables: { newOrder: 'set', lessonSize: 6 } })
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
