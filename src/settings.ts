@@ -17,6 +17,8 @@ export interface Settings {
   sway: number
   /** How large 3D models are drawn during play: an index into `MODEL_SIZES`. */
   modelSize: number
+  /** How large pictures are drawn during play: an index into `IMAGE_SIZES`. */
+  imageSize: number
   /** An on-screen keyboard under the answer line during play. */
   keyboard: boolean
   /** Move on as soon as the typed answer is right. Off, every card waits for Enter. */
@@ -53,6 +55,13 @@ export const MODEL_SIZES = [
 ] as const
 
 /**
+ * The sizes on offer for pictures during play, smallest first. `scale` is
+ * against the size pictures had before this was a setting, which is Medium.
+ * However large, a picture never takes more than the window can spare.
+ */
+export const IMAGE_SIZES = MODEL_SIZES
+
+/**
  * How many semitones the note for a clean answer is raised at each length of
  * streak. It climbs a five-note scale, which sounds like a tune going up
  * rather than a siren. The `streakTop` setting says how far up it goes.
@@ -60,7 +69,7 @@ export const MODEL_SIZES = [
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -95,6 +104,9 @@ function load(): Settings {
     if (typeof saved.keyboard === 'boolean') settings.keyboard = saved.keyboard
     if (typeof saved.modelSize === 'number' && Number.isInteger(saved.modelSize) && saved.modelSize >= 0 && saved.modelSize < MODEL_SIZES.length) {
       settings.modelSize = saved.modelSize
+    }
+    if (typeof saved.imageSize === 'number' && Number.isInteger(saved.imageSize) && saved.imageSize >= 0 && saved.imageSize < IMAGE_SIZES.length) {
+      settings.imageSize = saved.imageSize
     }
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway
@@ -141,12 +153,20 @@ export function modelScale(): number {
   return MODEL_SIZES[current.modelSize]?.scale ?? 1
 }
 
+/** How much larger than Medium pictures are drawn. */
+export function imageScale(): number {
+  return IMAGE_SIZES[current.imageSize]?.scale ?? 1
+}
+
 /**
  * Put the settings that are about how the page looks onto the page itself,
  * as CSS variables, now and whenever they change.
  */
 export function showSettingsOnPage(root: HTMLElement = document.documentElement): () => void {
-  const apply = () => root.style.setProperty('--model-scale', String(modelScale()))
+  const apply = () => {
+    root.style.setProperty('--model-scale', String(modelScale()))
+    root.style.setProperty('--image-scale', String(imageScale()))
+  }
   apply()
   return onSettingsChange(apply)
 }

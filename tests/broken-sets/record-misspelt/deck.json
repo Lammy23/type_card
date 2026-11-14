@@ -1,0 +1,25 @@
+{
+  "id": "record-misspelt",
+  "name": "Record misspelt",
+  "source": "Made up for the checker's tests.",
+  "fields": {
+    "name": "text",
+    "capital": "text",
+    "abbr": "text"
+  },
+  "cards": [
+    {
+      "id": "capital",
+      "show": "name",
+      "type": "capital",
+      "ask": "Capital",
+      "prompt": "name"
+    },
+    {
+      "id": "abbr",
+      "show": "name",
+      "type": "abbr",
+      "ask": "Postal abbreviation"
+    }
+  ]
+}

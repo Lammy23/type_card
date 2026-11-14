@@ -1,0 +1,12 @@
+[
+  {"id":"triangle","answers":["triangle","trigon"],"prompt":{"type":"image","src":"img/3.svg"},"clue":"Latin tri, three, and angulus, corner","explain":"A polygon with 3 sides is a triangle."},
+  {"id":"square","answers":["square","regular quadrilateral"],"prompt":{"type":"image","src":"img/4.svg"},"clue":"Latin quadra, a square","explain":"A polygon with 4 sides is a square."},
+  {"id":"pentagon","answers":["pentagon"],"prompt":{"type":"image","src":"img/5.svg"},"clue":"Greek pente, five","explain":"A polygon with 5 sides is a pentagon."},
+  {"id":"hexagon","answers":["hexagon"],"prompt":{"type":"image","src":"img/6.svg"},"clue":"Greek hex, six","explain":"A polygon with 6 sides is a hexagon."},
+  {"id":"heptagon","answers":["heptagon","septagon"],"prompt":{"type":"image","src":"img/7.svg"},"clue":"Greek hepta, seven","explain":"A polygon with 7 sides is a heptagon."},
+  {"id":"octagon","answers":["octagon"],"prompt":{"type":"image","src":"img/8.svg"},"clue":"Greek okto, eight","explain":"A polygon with 8 sides is a octagon."},
+  {"id":"nonagon","answers":["nonagon","enneagon"],"prompt":{"type":"image","src":"img/9.svg"},"clue":"Latin nonus, ninth","explain":"A polygon with 9 sides is a nonagon."},
+  {"id":"decagon","answers":["decagon"],"prompt":{"type":"image","src":"img/10.svg"},"clue":"Greek deka, ten","explain":"A polygon with 10 sides is a decagon."},
+  {"id":"hendecagon","answers":["hendecagon","undecagon"],"prompt":{"type":"image","src":"img/11.svg"},"clue":"Greek hendeka, eleven","explain":"A polygon with 11 sides is a hendecagon."},
+  {"id":"dodecagon","answers":["dodecagon"],"prompt":{"type":"image","src":"img/12.svg"},"clue":"Greek dodeka, twelve","explain":"A polygon with 12 sides is a dodecagon."}
+]

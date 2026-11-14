@@ -73,7 +73,9 @@ export async function openBrowserVault(): Promise<Vault> {
       write: (value) => localStorage.setItem(PAUSED_KEY, value),
     },
   )
-  return { name: 'Browser preview', path: null, ...readDecks(sources), store, newExamples: missing, staleExamples: [] }
+  const read = readDecks(sources)
+  // Every set here is the app's own copy of an example, so none waits to be checked.
+  return { name: 'Browser preview', path: null, ...read, trusted: new Set(read.decks.map((deck) => deck.id)), store, newExamples: missing, staleExamples: [] }
 }
 
 /** Take an example set out of the preview. */

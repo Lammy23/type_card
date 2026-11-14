@@ -1,0 +1,24 @@
+{
+  "id": "card-field-unknown",
+  "name": "Card field unknown",
+  "source": "Made up for the checker's tests.",
+  "fields": {
+    "name": "text",
+    "capital": "text",
+    "abbr": "text"
+  },
+  "cards": [
+    {
+      "id": "capital",
+      "show": "name",
+      "type": "capital",
+      "ask": "Capital"
+    },
+    {
+      "id": "abbr",
+      "show": "name",
+      "type": "abbrev",
+      "ask": "Postal abbreviation"
+    }
+  ]
+}

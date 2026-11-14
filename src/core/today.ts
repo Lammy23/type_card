@@ -1,5 +1,5 @@
 import type { Memory } from './memory.ts'
-import { lessonSegments, shuffled, type Card, type Rng } from './queue.ts'
+import { lessonSegments, shuffled, spreadRecords, type Card, type Rng } from './queue.ts'
 import type { SessionPlan } from './session.ts'
 import type { Deck, Item } from './types.ts'
 
@@ -41,17 +41,36 @@ export function statusOf(deck: Deck, memory: Memory, day: number): DeckStatus {
   return status
 }
 
-/** Every due item from every set, shuffled together, in Recall. */
+/**
+ * Every due item from every set, shuffled together, in Recall. Cards made
+ * from one record are kept apart, since one can show what another asks for.
+ */
 export function reviewPlan(decks: readonly Deck[], memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
   const cards: Card[] = decks.flatMap((deck) => statusOf(deck, memory, day).due.map((item) => ({ deck, item })))
-  return { kind: 'review', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: true }
+  return { kind: 'review', segments: [{ stage: 'recall', cards: spreadRecords(shuffled(cards, rng)) }], returnMisses: true }
+}
+
+/**
+ * The new items the next lesson can draw on. A set of records is taught one
+ * kind of card at a time: every flag before any capital. So a lesson there
+ * takes only the kind the first new item is, and one that finishes a kind is
+ * short rather than topped up from the next.
+ */
+export function lessonPool(fresh: readonly Item[]): Item[] {
+  const kind = fresh[0]?.card
+  return kind === undefined ? [...fresh] : fresh.filter((item) => item.card === kind)
+}
+
+/** How many items the set's next lesson teaches. */
+export function lessonLength(deck: Pick<Deck, 'lessonSize'>, fresh: readonly Item[]): number {
+  return Math.min(deck.lessonSize, lessonPool(fresh).length)
 }
 
 /** The set's next few new items, through Copy, Cue and Recall. */
 export function lessonPlan(deck: Deck, memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
-  const fresh = statusOf(deck, memory, day).fresh
+  const pool = lessonPool(statusOf(deck, memory, day).fresh)
   // In set order the next lesson is the front of the list; at random it is any of them.
-  const items = (deck.newOrder === 'random' ? shuffled(fresh, rng) : fresh).slice(0, deck.lessonSize)
+  const items = (deck.newOrder === 'random' ? shuffled(pool, rng) : pool).slice(0, deck.lessonSize)
   return { kind: 'lesson', segments: lessonSegments(deck, items, rng), returnMisses: true }
 }
 
@@ -62,7 +81,7 @@ export function lessonPlan(deck: Deck, memory: Memory, day: number, rng: Rng = M
  */
 export function pretestPlan(deck: Deck, memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
   const cards = statusOf(deck, memory, day).untested.map((item) => ({ deck, item }))
-  return { kind: 'pretest', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: false }
+  return { kind: 'pretest', segments: [{ stage: 'recall', cards: spreadRecords(shuffled(cards, rng)) }], returnMisses: false }
 }
 
 /**
@@ -72,7 +91,7 @@ export function pretestPlan(deck: Deck, memory: Memory, day: number, rng: Rng = 
  */
 export function speedrunPlan(deck: Deck, rng: Rng = Math.random): SessionPlan {
   const cards = deck.items.map((item) => ({ deck, item }))
-  return { kind: 'speedrun', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: false }
+  return { kind: 'speedrun', segments: [{ stage: 'recall', cards: spreadRecords(shuffled(cards, rng)) }], returnMisses: false }
 }
 
 /** How many more new items today's limit allows. */

@@ -1,0 +1,16 @@
+{
+  "id": "greek-letters",
+  "name": "Greek letters",
+  "description": "The 24 letters of the Greek alphabet in lower case, in alphabetical order.",
+  "source": "The modern Greek alphabet as given in the Unicode Greek and Coptic block (U+03B1 to U+03C9, without final sigma). The uses in the clues are the common ones in mathematics and physics.",
+  "lookalikes": [
+    [
+      "nu",
+      "upsilon"
+    ],
+    [
+      "omicron",
+      "sigma"
+    ]
+  ]
+}

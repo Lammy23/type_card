@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { MODEL_SIZES, STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import { IMAGE_SIZES, MODEL_SIZES, STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
 import type { Deck } from '../core/types.ts'
+import { BusyButton } from './BusyButton.tsx'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { PromptView } from './PromptView.tsx'
 import { ShortcutsTable } from './ShortcutsTable.tsx'
@@ -15,11 +16,13 @@ export function useSettings(): Settings {
 interface Props {
   /** The vault's sets. One with a 3D scene is borrowed to show the sway as it is set. */
   decks: readonly Deck[]
+  /** Whether the open vault has the files that explain it to an agent, and how to add them. Null where there is no folder. */
+  agentKit: { state: 'present' | 'absent'; onAdd: () => Promise<void> } | null
   onExit: () => void
 }
 
 /** Every choice about how the app behaves, on one screen. Each takes effect at once. */
-export function SettingsScreen({ decks, onExit }: Props) {
+export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const settings = useSettings()
   const compact = useCompact()
   const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
@@ -128,6 +131,29 @@ export function SettingsScreen({ decks, onExit }: Props) {
         </div>
       </section>
 
+      <section className="setting-group" aria-labelledby="settings-pictures">
+        <h2 id="settings-pictures">Pictures</h2>
+        <div className="setting">
+          <div className="setting-text">
+            <label htmlFor="setting-image-size">Picture size</label>
+            <p>How large flags, maps and other pictures are drawn during play. Larger sizes still leave room for the answer.</p>
+          </div>
+          <div className="setting-control setting-range">
+            <input
+              id="setting-image-size"
+              type="range"
+              min={0}
+              max={IMAGE_SIZES.length - 1}
+              step={1}
+              value={settings.imageSize}
+              aria-valuetext={IMAGE_SIZES[settings.imageSize].label}
+              onChange={(event) => updateSettings({ imageSize: Number(event.target.value) })}
+            />
+            <span className="setting-value">{IMAGE_SIZES[settings.imageSize].label}</span>
+          </div>
+        </div>
+      </section>
+
       <section className="setting-group" aria-labelledby="settings-models">
         <h2 id="settings-models">3D models</h2>
         <div className="setting">
@@ -184,6 +210,30 @@ export function SettingsScreen({ decks, onExit }: Props) {
         </p>
         <ShortcutsTable />
       </section>
+
+      {agentKit && (
+        <section className="setting-group" aria-labelledby="settings-agents">
+          <h2 id="settings-agents">Agents</h2>
+          <div className="setting">
+            <div className="setting-text">
+              <span>Files for agents</span>
+              <p>
+                AGENTS.md and a skill in this vault's folder, so that an agent opened there, such as Claude Code, knows how
+                to write a set and can check it. The app keeps them up to date and leaves alone any you change.
+              </p>
+            </div>
+            <div className="setting-control">
+              {agentKit.state === 'present' ? (
+                <span className="note">In this vault</span>
+              ) : (
+                <BusyButton className="btn" busyLabel="Adding…" onClick={agentKit.onAdd}>
+                  Add to this vault
+                </BusyButton>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {canCompact && (
         <section className="setting-group" aria-labelledby="settings-window">

@@ -1,8 +1,12 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { open } from '@tauri-apps/plugin-dialog'
 import Database from '@tauri-apps/plugin-sql'
 import { SqliteStore } from '../storage/sqlite.ts'
+import type { Store } from '../storage/store.ts'
 import { exampleFiles, type ExampleFile } from './examples.ts'
+import { kitFiles } from './kit-files.ts'
+import { hasKit, syncKit, type KitIO } from './kit.ts'
 import { deckSignature, readDecks, type Vault } from './vault.ts'
 
 /** What the shell's `vault_open` command sends back. */
@@ -14,8 +18,12 @@ interface VaultContents {
   problems: string[]
 }
 
-/** Open a folder as a vault: read its sets and its progress. */
-export async function openVault(path: string): Promise<Vault> {
+/**
+ * Open a folder as a vault: read its sets and its progress. Given the store
+ * of a vault that is already open, the sets are read again and the progress
+ * is left as it is, which is what happens when files change on disk.
+ */
+export async function openVault(path: string, reuse?: Store): Promise<Vault> {
   const contents = await invoke<VaultContents>('vault_open', { path })
   const { decks, problems, folders } = readDecks(
     contents.decks.map((deck) => ({
@@ -25,8 +33,10 @@ export async function openVault(path: string): Promise<Vault> {
       asset: (relative) => convertFileSrc(`${deck.path}/${relative}`),
     })),
   )
-  const store = await SqliteStore.open(await Database.load(`sqlite:${escapeForUrl(contents.database)}`))
+  const store = reuse ?? (await SqliteStore.open(await Database.load(`sqlite:${escapeForUrl(contents.database)}`)))
   const vault: Vault = { name: contents.name, path: contents.path, decks, problems: [...contents.problems, ...problems], store, folders }
+  Object.assign(vault, await exampleSets(contents.decks, decks, folders))
+  vault.agentKit = await refreshKit(contents.path, vault.problems)
   // A vault opened for the first time is taken to know the examples it holds.
   if (examplesSeen(contents.path) === null) markExamplesSeen(contents.path, contents.decks.map((deck) => deck.folder))
   vault.newExamples = await newExamples(vault, contents.decks.map((deck) => deck.folder))
@@ -39,7 +49,86 @@ export async function createVault(parent: string, name: string): Promise<string>
   const vault = await invoke<string>('vault_create', { parent, name })
   await copyExamples(vault, exampleFiles())
   markExamplesSeen(vault, exampleFolders())
+  await syncKit(kitIO(vault), kitFiles())
   return vault
+}
+
+/** Text files in a vault, read and written through the shell. */
+function kitIO(vault: string): KitIO {
+  return {
+    read: (relative) => invoke<string | null>('vault_read_text', { vault, relative }),
+    write: (relative, text) => invoke('vault_write_file', { vault, relative, contents: Array.from(new TextEncoder().encode(text)) }),
+  }
+}
+
+/**
+ * Bring the agent files of a vault that has them up to date with this
+ * version of the app. A vault that was never given them is left without:
+ * they are offered, not imposed.
+ */
+async function refreshKit(vault: string, problems: string[]): Promise<'present' | 'absent'> {
+  try {
+    const io = kitIO(vault)
+    if (!(await hasKit(io))) return 'absent'
+    await syncKit(io, kitFiles())
+    return 'present'
+  } catch (error) {
+    problems.push(`The files for agents could not be brought up to date: ${error instanceof Error ? error.message : String(error)}`)
+    return 'present'
+  }
+}
+
+/** Write the agent files into a vault that does not have them. */
+export async function addAgentKit(vault: string): Promise<void> {
+  await syncKit(kitIO(vault), kitFiles())
+}
+
+const KIT_DECLINED_KEY = 'typecard.kit.declined'
+
+/** Whether the agent files were offered for this vault and turned down. They can still be added from Settings. */
+export function agentKitDeclined(vault: string): boolean {
+  return readRecord<boolean>(KIT_DECLINED_KEY)[vault] === true
+}
+
+export function declineAgentKit(vault: string): void {
+  const all = readRecord<boolean>(KIT_DECLINED_KEY)
+  all[vault] = true
+  localStorage.setItem(KIT_DECLINED_KEY, JSON.stringify(all))
+}
+
+/** Be told when the open vault's sets change on disk. Returns a way to stop being told. */
+export function onVaultChanged(callback: () => void): Promise<() => void> {
+  return listen('vault-changed', () => callback())
+}
+
+/**
+ * Which of the vault's sets are the app's own examples. `trusted` are those
+ * whose files match the app's copy exactly, which need no checking by the
+ * person. `examples` also has the ones whose files differ: an older copy, or
+ * one that has been edited in the vault.
+ */
+async function exampleSets(
+  files: VaultContents['decks'],
+  decks: Vault['decks'],
+  folders: Record<string, string>,
+): Promise<{ trusted: Set<string>; examples: Set<string> }> {
+  const trusted = new Set<string>()
+  const examples = new Set<string>()
+  for (const deck of decks) {
+    const folder = folders[deck.id]
+    const mine = files.find((candidate) => candidate.folder === folder)
+    if (!mine || !exampleFolders().includes(folder)) continue
+    const shipped = await shippedExample(folder)
+    if (!shipped) continue
+    try {
+      if ((JSON.parse(shipped.deckJson) as { id?: unknown }).id !== deck.id) continue
+    } catch {
+      continue
+    }
+    examples.add(deck.id)
+    if (deckSignature(mine.deckJson, mine.itemsJson) === deckSignature(shipped.deckJson, shipped.itemsJson)) trusted.add(deck.id)
+  }
+  return { trusted, examples }
 }
 
 /**

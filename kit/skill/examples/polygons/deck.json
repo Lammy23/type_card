@@ -1,0 +1,7 @@
+{
+  "id": "polygons",
+  "name": "Regular polygons",
+  "description": "Ten regular polygons by name, from three sides to twelve.",
+  "source": "Names as in any school geometry text. The pictures were drawn for this set by tools/build-kit-examples.mjs, each from its number of sides, and are free to use.",
+  "lessonSize": 5
+}

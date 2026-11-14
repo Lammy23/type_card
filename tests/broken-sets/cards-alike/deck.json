@@ -1,0 +1,22 @@
+{
+  "id": "cards-alike",
+  "name": "Cards alike",
+  "source": "Made up for the checker's tests.",
+  "fields": {
+    "name": "text",
+    "capital": "text",
+    "abbr": "text"
+  },
+  "cards": [
+    {
+      "id": "capital",
+      "show": "name",
+      "type": "capital"
+    },
+    {
+      "id": "abbr",
+      "show": "name",
+      "type": "abbr"
+    }
+  ]
+}

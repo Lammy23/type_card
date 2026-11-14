@@ -4,8 +4,9 @@ import { canCompact, setCompact, useCompact } from './compact.ts'
 import { setMuted, useMuted } from './sound.ts'
 import { useEffect, useRef } from 'react'
 import type { Memory } from '../core/memory.ts'
-import { NEW_PER_DAY, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
+import { NEW_PER_DAY, lessonLength, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
 import { savedProgress, type SavedSession } from '../core/session.ts'
+import type { Checking } from '../core/review.ts'
 import type { Deck, Stage } from '../core/types.ts'
 import type { Vault } from '../vault/index.ts'
 import { plural } from './format.ts'
@@ -28,6 +29,13 @@ interface Props {
   staleExamples: string[]
   onUpdateExamples: () => Promise<void>
   onKeepExamples: () => Promise<void>
+  /** Whether to offer the files that explain the vault to an agent. */
+  offerKit: boolean
+  onAddKit: () => Promise<void>
+  onDeclineKit: () => void
+  /** The sets with items waiting to be looked over, by set id. A set with nothing waiting is absent. */
+  checking: ReadonlyMap<string, Checking>
+  onCheck: (deck: Deck) => void
   onSelect: (index: number) => void
   onReview: () => void
   onLearn: (deck: Deck) => void
@@ -49,6 +57,7 @@ const ROUND_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'R
 export function HomeScreen(props: Props) {
   const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, onSettings, bests } = props
   const { missingExamples, onAddExample, staleExamples, onUpdateExamples, onKeepExamples, paused } = props
+  const { offerKit, onAddKit, onDeclineKit, checking, onCheck } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const muted = useMuted()
   const compact = useCompact()
@@ -57,6 +66,8 @@ export function HomeScreen(props: Props) {
   const dueSets = statuses.filter((status) => status.due.length > 0).length
   const newLeft = newItemsLeft(memory, today)
   const current: DeckStatus | undefined = statuses[selected]
+  /** The chosen set, when it has items waiting to be looked over. Nothing new from it is taught until then. */
+  const toCheck = current && checking.has(current.deck.id) ? current.deck : null
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -76,14 +87,18 @@ export function HomeScreen(props: Props) {
       else if (key === 'ArrowDown' || key === 'j') onSelect(Math.min(selected + 1, statuses.length - 1))
       else if (key === 'ArrowUp' || key === 'k') onSelect(Math.max(selected - 1, 0))
       else if (key === 'r' && due > 0) onReview()
+      else if (key === 'c' && toCheck) onCheck(toCheck)
+      else if (['l', 'p', 's'].includes(key) && toCheck) return
       else if (key === 'l' && current) onLearn(current.deck)
       else if (key === 'p' && current) onPretest(current.deck)
       else if (key === 's' && current) onSpeedrun(current.deck)
       else if (key === 'g' && current) onGrid(current.deck)
       else if (key === 'Enter') {
-        // Enter is "the next thing to do": a lesson this set left part-way, then
-        // reviews, then new items up to the day's limit.
-        if (current && paused.has(current.deck.id)) onLearn(current.deck)
+        // Enter is "the next thing to do": a set that is waiting to be checked,
+        // then a lesson this set left part-way, then reviews, then new items
+        // up to the day's limit.
+        if (toCheck) onCheck(toCheck)
+        else if (current && paused.has(current.deck.id)) onLearn(current.deck)
         else if (due > 0) onReview()
         else if (current && newLeft > 0) onLearn(current.deck)
       } else return
@@ -176,6 +191,22 @@ export function HomeScreen(props: Props) {
           </span>
         </div>
       )}
+      {offerKit && (
+        <div className="offer">
+          <p>
+            This vault can explain itself to an agent such as Claude Code: what a set is, how to write one, and a checker
+            to run. That adds <b>AGENTS.md</b> and a <b>.claude</b> folder here.
+          </p>
+          <span className="offer-actions">
+            <BusyButton className="btn btn-primary" busyLabel="Adding…" onClick={onAddKit}>
+              Add them
+            </BusyButton>
+            <button type="button" className="btn" onClick={onDeclineKit}>
+              Not now
+            </button>
+          </span>
+        </div>
+      )}
       {vault.problems.length > 0 && (
         <div className="problem" role="alert">
           <p>Some sets could not be read:</p>
@@ -205,8 +236,8 @@ export function HomeScreen(props: Props) {
               : `All ${NEW_PER_DAY} of today's new items are learned`}
           </p>
         </div>
-        <button type="button" className={due > 0 ? 'btn btn-primary' : 'btn'} disabled={due === 0} onClick={onReview}>
-          Review {due > 0 && due} <kbd>{due > 0 ? 'Enter' : 'R'}</kbd>
+        <button type="button" className={due > 0 && !toCheck ? 'btn btn-primary' : 'btn'} disabled={due === 0} onClick={onReview}>
+          Review {due > 0 && due} <kbd>{due > 0 && !toCheck ? 'Enter' : 'R'}</kbd>
         </button>
       </section>
 
@@ -218,9 +249,10 @@ export function HomeScreen(props: Props) {
             const { deck } = status
             const total = deck.items.length
             const isSelected = index === selected
-            const lesson = Math.min(deck.lessonSize, status.fresh.length)
+            const lesson = lessonLength(deck, status.fresh)
             const resume = paused.has(deck.id) ? savedProgress(paused.get(deck.id)!) : null
             const learnIsNext = isSelected && (resume !== null || (due === 0 && newLeft > 0))
+            const waiting = checking.get(deck.id)
             return (
               <li
                 key={deck.id}
@@ -247,6 +279,23 @@ export function HomeScreen(props: Props) {
                   {bests.has(deck.id) && <span>best run {formatClock(bests.get(deck.id) ?? 0)}</span>}
                 </p>
 
+                {waiting && (
+                  <p className="deck-waiting">
+                    {waiting.state === 'unseen'
+                      ? 'A new set. Nothing from it is taught until you have checked it.'
+                      : `${plural(waiting.waiting.size, 'item')} new or changed since you checked this set.`}
+                  </p>
+                )}
+                {waiting ? (
+                  <div className="deck-actions">
+                    <button type="button" className={isSelected ? 'btn btn-primary' : 'btn'} onClick={() => onCheck(deck)}>
+                      Check {plural(waiting.waiting.size, 'item')} {isSelected && <kbd>Enter</kbd>}
+                    </button>
+                    <button type="button" className="btn" onClick={() => onGrid(deck)}>
+                      Mastery {isSelected && <kbd>G</kbd>}
+                    </button>
+                  </div>
+                ) : (
                 <div className="deck-actions">
                   <button
                     type="button"
@@ -273,6 +322,7 @@ export function HomeScreen(props: Props) {
                     Mastery {isSelected && <kbd>G</kbd>}
                   </button>
                 </div>
+                )}
               </li>
             )
           })}

@@ -1,5 +1,6 @@
 import type { Attempt } from '../core/types.ts'
 import type { ItemEdit } from '../core/edit.ts'
+import type { Approved } from '../core/review.ts'
 import type { DeckOptions, Store } from './store.ts'
 
 /**
@@ -77,6 +78,18 @@ function parseTurnedOff(text: string | null): Record<string, string[]> | null {
   }
 }
 
+/** Approvals as stored: a JSON object of item id to stamp. Anything else means the set was never approved. */
+function parseApproved(text: string | null): Approved | null {
+  if (!text) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+  } catch {
+    return null
+  }
+}
+
 /** Question edits as stored: a JSON object of item id to the fields changed. Anything unreadable is left out. */
 function parseEdits(text: string | null): Record<string, ItemEdit> | null {
   if (!text) return null
@@ -123,6 +136,7 @@ export class SqliteStore implements Store {
     if (!optionColumns.some((column) => column.name === 'turned_off')) await db.execute('ALTER TABLE deck_options ADD COLUMN turned_off TEXT')
     if (!optionColumns.some((column) => column.name === 'edits')) await db.execute('ALTER TABLE deck_options ADD COLUMN edits TEXT')
     if (!optionColumns.some((column) => column.name === 'new_order')) await db.execute('ALTER TABLE deck_options ADD COLUMN new_order TEXT')
+    if (!optionColumns.some((column) => column.name === 'approved')) await db.execute('ALTER TABLE deck_options ADD COLUMN approved TEXT')
     return new SqliteStore(db)
   }
 
@@ -197,7 +211,8 @@ export class SqliteStore implements Store {
       turned_off: string | null
       edits: string | null
       new_order: string | null
-    }>('SELECT deck_id, lesson_size, turned_off, edits, new_order FROM deck_options')
+      approved: string | null
+    }>('SELECT deck_id, lesson_size, turned_off, edits, new_order, approved FROM deck_options')
     const options: Record<string, DeckOptions> = {}
     for (const row of rows) {
       const chosen: DeckOptions = {}
@@ -207,6 +222,8 @@ export class SqliteStore implements Store {
       if (turnedOff) chosen.turnedOff = turnedOff
       const edits = parseEdits(row.edits)
       if (edits) chosen.edits = edits
+      const approved = parseApproved(row.approved)
+      if (approved) chosen.approved = approved
       if (Object.keys(chosen).length > 0) options[row.deck_id] = chosen
     }
     return options
@@ -216,19 +233,20 @@ export class SqliteStore implements Store {
     const write = this.last
       .catch(() => {})
       .then(() =>
-        options.lessonSize === undefined && !options.turnedOff && !options.edits && !options.newOrder
+        options.lessonSize === undefined && !options.turnedOff && !options.edits && !options.newOrder && !options.approved
           ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
           : this.db.execute(
-              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits, new_order) VALUES (?, ?, ?, ?, ?)
+              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits, new_order, approved) VALUES (?, ?, ?, ?, ?, ?)
                ON CONFLICT(deck_id) DO UPDATE SET
                  lesson_size = excluded.lesson_size, turned_off = excluded.turned_off,
-                 edits = excluded.edits, new_order = excluded.new_order`,
+                 edits = excluded.edits, new_order = excluded.new_order, approved = excluded.approved`,
               [
                 deckId,
                 options.lessonSize ?? null,
                 options.turnedOff ? JSON.stringify(options.turnedOff) : null,
                 options.edits ? JSON.stringify(options.edits) : null,
                 options.newOrder ?? null,
+                options.approved ? JSON.stringify(options.approved) : null,
               ],
             ),
       )

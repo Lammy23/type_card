@@ -35,6 +35,8 @@ export function Carousel({ cards, pictures, models = false }: { cards: SlotCard[
               slot={card.slot === 'gone' ? 'prev' : card.slot}
               stage={card.stage}
             />
+            {/* What is wanted, when the set says: "Capital" under a province's name. */}
+            {!behind && card.item.ask && <span className="slide-ask">{card.item.ask}</span>}
             {/* The answer is only put on the page once the card has been done. */}
             {behind && <span className="slide-answer">{card.item.answers[0]}</span>}
           </div>

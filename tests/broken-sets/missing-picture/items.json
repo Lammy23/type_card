@@ -1,0 +1,4 @@
+[
+  {"id":"jp","answers":["Japan"],"prompt":{"type":"image","src":"img/jp.svg"}},
+  {"id":"fr","answers":["France"],"prompt":{"type":"image","src":"img/fr.svg"}}
+]

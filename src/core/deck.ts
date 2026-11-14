@@ -1,5 +1,20 @@
 import { normalizer } from './fold.ts'
-import { MODEL_VIEWS, type Deck, type Item, type ModelView, type Prompt, type SceneFile } from './types.ts'
+import {
+  FIELD_KINDS,
+  MIXUPS,
+  MODEL_VIEWS,
+  NEAR_MISS,
+  NEW_ORDERS,
+  PROMPT_TYPES,
+  type CardType,
+  type Deck,
+  type FieldKind,
+  type Item,
+  type ModelView,
+  type Prompt,
+  type SceneFile,
+  type SetRecord,
+} from './types.ts'
 
 /** A deck file that cannot be used, with a message meant for the person who wrote it. */
 export class DeckError extends Error {
@@ -18,6 +33,7 @@ type Generator = (options: Json, where: string) => Item[]
 const GENERATORS: Record<string, Generator> = {
   'times-tables': timesTables,
 }
+export const GENERATE_RULES: readonly string[] = Object.keys(GENERATORS)
 
 export interface ParseOptions {
   /** Turns an image path inside the set's folder into an address the app can load. */
@@ -29,45 +45,83 @@ export interface ParseOptions {
  * a Deck. Throws a DeckError that says what is wrong and where.
  */
 export function parseDeck(raw: unknown, rawItems?: unknown, options: ParseOptions = {}): Deck {
+  return read(raw, rawItems, options, null)
+}
+
+/**
+ * The same reading, for a checker: a mistake inside one item does not stop
+ * the rest from being read, so every faulty item is named in one pass. The
+ * set is only handed back when nothing at all is wrong with it.
+ */
+export function inspectDeck(raw: unknown, rawItems?: unknown, options: ParseOptions = {}): { deck: Deck | null; problems: string[] } {
+  const problems: string[] = []
+  try {
+    const deck = read(raw, rawItems, options, problems)
+    return { deck: problems.length === 0 ? deck : null, problems }
+  } catch (error) {
+    if (error instanceof Stop) return { deck: null, problems }
+    if (!(error instanceof DeckError)) throw error
+    return { deck: null, problems: [...problems, error.message] }
+  }
+}
+
+/** Thrown to stop reading once the faults in the items have all been gathered. */
+class Stop extends Error {}
+
+/** `gathered` is where faults in single items go instead of being thrown. Null throws the first. */
+function read(raw: unknown, rawItems: unknown, options: ParseOptions, gathered: string[] | null): Deck {
+  /** A fault in one item: thrown, or noted so the next item is still read. */
+  const fault = (message: string) => {
+    if (!gathered) throw new DeckError(message)
+    gathered.push(message)
+  }
+
   if (!isObject(raw)) throw new DeckError('deck.json must hold an object')
   const id = requireString(raw.id, 'deck.json', 'id')
   const where = `deck "${id}"`
 
   const fold = optionalBoolean(raw.fold, where, 'fold') ?? true
-  const mixups = raw.mixups ?? 'instant'
-  if (mixups !== 'instant' && mixups !== 'enter') {
-    throw new DeckError(`${where}: "mixups" must be "instant" or "enter"`)
-  }
-  const nearMiss = raw.nearMiss ?? 'hard'
-  if (nearMiss !== 'hard' && nearMiss !== 'again') {
-    throw new DeckError(`${where}: "nearMiss" must be "hard" or "again"`)
-  }
-  const lessonSize = raw.lessonSize ?? DEFAULT_LESSON_SIZE
+  const mixups = oneOf(raw.mixups, MIXUPS, where, 'mixups')
+  const nearMiss = oneOf(raw.nearMiss, NEAR_MISS, where, 'nearMiss')
+  const lessonSize = raw.lessonSize === undefined ? DEFAULT_LESSON_SIZE : raw.lessonSize
   if (typeof lessonSize !== 'number' || !Number.isInteger(lessonSize) || lessonSize < 1) {
     throw new DeckError(`${where}: "lessonSize" must be a whole number of 1 or more`)
   }
+  const newOrder = oneOf(raw.newOrder, NEW_ORDERS, where, 'newOrder')
+  const source = optionalString(raw.source, where, 'source')
+  // Read by editors, not by the app. Checked only so that it is what an editor expects.
+  optionalString(raw.$schema, where, '$schema')
 
-  const newOrder = raw.newOrder ?? 'set'
-  if (newOrder !== 'set' && newOrder !== 'random') {
-    throw new DeckError(`${where}: "newOrder" must be "set" or "random"`)
+  const before = gathered?.length ?? 0
+  // A set is a plain list of items, or records with the kinds of card to make from them.
+  const made = raw.cards !== undefined || raw.fields !== undefined ? readRecords(raw, rawItems, where, fault) : null
+  const items = made ? made.items : readItems(raw, rawItems, where, fault)
+  if (items.length === 0 && (gathered?.length ?? 0) === before) {
+    throw new DeckError(made ? `${where}: no record has both the field a card shows and the field it asks for, so the set has no cards` : `${where}: the set has no items`)
   }
-
-  const items = readItems(raw, rawItems, where)
-  if (items.length === 0) throw new DeckError(`${where}: the set has no items`)
 
   const normalize = normalizer(fold)
   const seen = new Set<string>()
   for (const item of items) {
-    if (seen.has(item.id)) throw new DeckError(`${where}: two items share the id "${item.id}"`)
+    if (seen.has(item.id)) fault(`${where}: two items share the id "${item.id}"`)
     seen.add(item.id)
     if (item.answers.some((answer) => normalize(answer) === '')) {
-      throw new DeckError(`${where}: item "${item.id}" has an answer with nothing to type in it`)
+      fault(`${where}: item "${item.id}" has an answer with nothing to type in it`)
     }
     if (item.prompt.type === 'image') {
       const url = options.asset?.(item.prompt.src)
       if (url !== undefined) item.prompt.url = url
     }
   }
+  for (const record of made?.records ?? []) {
+    for (const { prompt } of Object.values(record.values)) {
+      if (prompt.type !== 'image') continue
+      const url = options.asset?.(prompt.src)
+      if (url !== undefined) prompt.url = url
+    }
+  }
+  // What follows points at items by id. With some of them unread it would only add noise.
+  if (gathered && gathered.length > before) throw new Stop()
   linkLookalikes(raw.lookalikes, items, where)
   const scene = readScene(raw.scene, items, where, options)
 
@@ -75,14 +129,148 @@ export function parseDeck(raw: unknown, rawItems?: unknown, options: ParseOption
     id,
     name: requireString(raw.name, where, 'name'),
     description: optionalString(raw.description, where, 'description') ?? '',
+    ...(source !== undefined ? { source } : {}),
     fold,
     mixups,
     nearMiss,
     lessonSize,
     newOrder,
     ...(scene ? { scene } : {}),
+    ...(made ? { cards: made.cards, records: made.records } : {}),
     items,
   }
+}
+
+/**
+ * A set of records. `fields` says what each record holds, `cards` says what
+ * is asked about it, and every record that has both fields of a card gives
+ * one item. The items come one kind of card after another, which is the
+ * order they are taught in.
+ */
+function readRecords(raw: Json, rawItems: unknown, where: string, fault: (message: string) => void): { cards: CardType[]; records: SetRecord[]; items: Item[] } {
+  if (raw.cards === undefined) throw new DeckError(`${where}: "fields" is for a set of records, which also needs "cards"`)
+  if (raw.generate !== undefined) throw new DeckError(`${where}: a set has "cards" or "generate", not both`)
+  const kinds = readFields(raw.fields, where)
+  const cards = readCards(raw.cards, kinds, where)
+
+  const list = rawItems === undefined ? raw.items : rawItems
+  if (!Array.isArray(list)) throw new DeckError(`${where}: a set with "cards" needs its records as a list, in items.json or in "items"`)
+  const seen = new Set<string>()
+  const records = list.flatMap((entry, index) => {
+    try {
+      const record = parseRecord(entry, kinds, `${where}, record ${index + 1}`)
+      if (seen.has(record.id)) throw new DeckError(`${where}: two records share the id "${record.id}"`)
+      seen.add(record.id)
+      return [record]
+    } catch (error) {
+      if (!(error instanceof DeckError)) throw error
+      fault(error.message)
+      return []
+    }
+  })
+
+  const items = cards.flatMap((card, index) =>
+    records.flatMap((record) => {
+      const item = cardItem(record, card, index)
+      return item ? [item] : []
+    }),
+  )
+  return { cards, records, items }
+}
+
+/** `fields` in deck.json names each field a record can have and says what it holds. */
+function readFields(raw: unknown, where: string): Map<string, FieldKind> {
+  const allowed = FIELD_KINDS.map((kind) => `"${kind}"`).join(', ')
+  if (!isObject(raw) || Object.keys(raw).length === 0) {
+    throw new DeckError(`${where}: a set with "cards" needs "fields", which names each field of a record and says what it holds: ${allowed}`)
+  }
+  const kinds = new Map<string, FieldKind>()
+  for (const [name, kind] of Object.entries(raw)) {
+    if (name.trim() === '') throw new DeckError(`${where}: "fields" has a field with no name`)
+    // A record's own id is written beside its fields, so no field can take the name.
+    if (name === 'id') throw new DeckError(`${where}: "fields" cannot name a field "id", which is every record's own id`)
+    if (!(FIELD_KINDS as readonly unknown[]).includes(kind)) throw new DeckError(`${where}: field "${name}" must be one of ${allowed}`)
+    kinds.set(name, kind as FieldKind)
+  }
+  return kinds
+}
+
+/** `cards` in deck.json lists the kinds of card the set makes, in the order they are taught. */
+function readCards(raw: unknown, kinds: ReadonlyMap<string, FieldKind>, where: string): CardType[] {
+  if (!Array.isArray(raw) || raw.length === 0) throw new DeckError(`${where}: "cards" must list at least one kind of card`)
+  const seen = new Set<string>()
+  return raw.map((entry, index) => {
+    const here = `${where}, card ${index + 1}`
+    if (!isObject(entry)) throw new DeckError(`${here}: must be an object`)
+    const id = requireString(entry.id, here, 'id')
+    const at = `${where}, card "${id}"`
+    // An item's id is the record's and the card's joined by a colon, and has to come apart again.
+    if (id.includes(':')) throw new DeckError(`${at}: "id" cannot have a colon in it`)
+    if (seen.has(id)) throw new DeckError(`${where}: two cards share the id "${id}"`)
+    seen.add(id)
+
+    const field = (name: string, textOnly: boolean, why: string): string => {
+      const value = requireString(entry[name], at, name)
+      const kind = kinds.get(value)
+      if (kind === undefined) throw new DeckError(`${at}: "${name}" names "${value}", which is not in "fields" (${[...kinds.keys()].join(', ')})`)
+      if (textOnly && kind !== 'text') throw new DeckError(`${at}: "${name}" must name a text field, since ${why}, and "${value}" is ${kind === 'image' ? 'an image' : kind}`)
+      return value
+    }
+    const show = field('show', false, '')
+    const type = field('type', true, 'it is what is typed')
+    if (show === type) throw new DeckError(`${at}: shows the field it asks for, "${show}"`)
+
+    const card: CardType = { id, name: entry.name === undefined ? id : requireString(entry.name, at, 'name'), show, type }
+    const ask = optionalString(entry.ask, at, 'ask')
+    if (ask !== undefined) card.ask = ask
+    if (entry.clue !== undefined) card.clue = field('clue', true, 'it is shown as words')
+    if (entry.explain !== undefined) card.explain = field('explain', true, 'it is shown as words')
+    return card
+  })
+}
+
+/** One record: its id, and a value for each of the set's fields that it has. */
+function parseRecord(raw: unknown, kinds: ReadonlyMap<string, FieldKind>, where: string): SetRecord {
+  if (!isObject(raw)) throw new DeckError(`${where}: must be an object`)
+  const id = requireString(raw.id, where, 'id')
+  const at = `${where} ("${id}")`
+  const record: SetRecord = { id, values: {} }
+  for (const [name, kind] of kinds) {
+    const value = raw[name]
+    // A record need not have every field. It gives no card that needs one it lacks.
+    if (value === undefined) continue
+    if (kind === 'text') {
+      const answers: unknown[] = Array.isArray(value) ? value : [value]
+      if (answers.length === 0 || !answers.every((answer): answer is string => typeof answer === 'string' && answer.trim() !== '')) {
+        throw new DeckError(`${at}: "${name}" must be text, or a list of the answers accepted for it, and cannot be empty. Leave the field out when a record has none`)
+      }
+      record.values[name] = { prompt: { type: 'text', src: answers[0] }, answers }
+    } else {
+      if (typeof value !== 'string' || value.trim() === '') {
+        throw new DeckError(`${at}: "${name}" must be text and cannot be empty. Leave the field out when a record has none`)
+      }
+      if (kind === 'image' && !isPathInsideSet(value)) {
+        throw new DeckError(`${at}: image "${value}" must be a path inside the set's folder, such as img/name.svg`)
+      }
+      record.values[name] = { prompt: { type: kind, src: value } }
+    }
+  }
+  return record
+}
+
+/** The item one kind of card makes from one record, or null when the record lacks a field it needs. */
+function cardItem(record: SetRecord, card: CardType, index: number): Item | null {
+  const shown = record.values[card.show]
+  const typed = record.values[card.type]
+  if (!shown || !typed?.answers) return null
+  // Each kind of card is one block on the Mastery screen.
+  const item: Item = { id: `${record.id}:${card.id}`, answers: [...typed.answers], prompt: { ...shown.prompt }, group: index + 1, record: record.id, card: card.id }
+  if (card.ask !== undefined) item.ask = card.ask
+  const clue = card.clue === undefined ? undefined : record.values[card.clue]?.answers?.[0]
+  const explain = card.explain === undefined ? undefined : record.values[card.explain]?.answers?.[0]
+  if (clue !== undefined) item.clue = clue
+  if (explain !== undefined) item.explain = explain
+  return item
 }
 
 /** `scene` in deck.json is the path of the one GLB that the set's 3D prompts point into. */
@@ -159,7 +347,7 @@ export function lessonsOf(deck: Pick<Deck, 'items' | 'lessonSize'>): Item[][] {
   return lessons
 }
 
-function readItems(raw: Json, rawItems: unknown, where: string): Item[] {
+function readItems(raw: Json, rawItems: unknown, where: string, fault: (message: string) => void): Item[] {
   if (raw.generate !== undefined) {
     if (!isObject(raw.generate)) throw new DeckError(`${where}: "generate" must be an object`)
     const rule = requireString(raw.generate.rule, where, 'generate.rule')
@@ -170,11 +358,19 @@ function readItems(raw: Json, rawItems: unknown, where: string): Item[] {
     }
     return generator(raw.generate, where)
   }
-  const list = rawItems ?? raw.items
+  const list = rawItems === undefined ? raw.items : rawItems
   if (!Array.isArray(list)) {
     throw new DeckError(`${where}: needs "items" (a list, here or in items.json) or "generate"`)
   }
-  return list.map((entry, index) => parseItem(entry, `${where}, item ${index + 1}`))
+  return list.flatMap((entry, index) => {
+    try {
+      return [parseItem(entry, `${where}, item ${index + 1}`)]
+    } catch (error) {
+      if (!(error instanceof DeckError)) throw error
+      fault(error.message)
+      return []
+    }
+  })
 }
 
 function parseItem(raw: unknown, where: string): Item {
@@ -207,7 +403,7 @@ function parsePrompt(raw: unknown, where: string): Prompt {
   const type = raw.type
   if (type === 'model3d') return parseModelPrompt(raw, where)
   if (type !== 'text' && type !== 'latex' && type !== 'image') {
-    throw new DeckError(`${where}: unknown prompt type ${JSON.stringify(type)}. Known types: text, latex, image, model3d`)
+    throw new DeckError(`${where}: unknown prompt type ${JSON.stringify(type)}. Known types: ${PROMPT_TYPES.join(', ')}`)
   }
   const src = requireString(raw.src, where, 'prompt.src')
   if (type === 'image' && !isPathInsideSet(src)) {
@@ -230,16 +426,16 @@ function parseModelPrompt(raw: Json, where: string): Prompt {
   return { type: 'model3d', targets: targets as string[], views }
 }
 
-/** Forward slashes only, no drive or scheme, and no stepping out with `..`. */
-function isPathInsideSet(path: string): boolean {
+/** Forward slashes only, no drive or scheme, no blank names and no stepping out with `..`. */
+export function isPathInsideSet(path: string): boolean {
   if (path.startsWith('/') || path.includes('\\') || path.includes(':')) return false
-  return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+  return path.split('/').every((part) => part.trim() !== '' && part !== '.' && part !== '..')
 }
 
 /** Every product from `from` × `from` to `to` × `to`, one table after another. */
 function timesTables(options: Json, where: string): Item[] {
-  const from = options.from ?? 2
-  const to = options.to ?? 12
+  const from = options.from === undefined ? 2 : options.from
+  const to = options.to === undefined ? 12 : options.to
   if (!isWholeNumber(from) || !isWholeNumber(to) || from < 0 || to < from) {
     throw new DeckError(`${where}: times-tables needs whole numbers with "from" no greater than "to"`)
   }
@@ -265,6 +461,15 @@ function isObject(value: unknown): value is Json {
 
 function isWholeNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value)
+}
+
+/** One of a field's allowed values. Left out, it is the first of them. */
+function oneOf<const T extends string>(value: unknown, allowed: readonly T[], where: string, field: string): T {
+  if (value === undefined) return allowed[0]
+  if (!allowed.includes(value as T)) {
+    throw new DeckError(`${where}: "${field}" must be ${allowed.map((option) => `"${option}"`).join(' or ')}`)
+  }
+  return value as T
 }
 
 function requireString(value: unknown, where: string, field: string): string {

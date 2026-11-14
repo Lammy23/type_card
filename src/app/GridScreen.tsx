@@ -318,7 +318,9 @@ export function GridScreen(props: Props) {
       ) : view === 'grid' ? (
         <div className="cells" ref={gridRef} onKeyDown={onGridKey} role="group" aria-label={`${deck.name}, every item`}>
           {groups.map((block, blockIndex) => (
-            <div key={blockIndex} className="cell-block">
+            <div key={blockIndex} className="cell-block" data-kind={kindOf(deck, block[0].cell.item) ?? undefined}>
+              {/* In a set of records each block is one kind of card, and says which. */}
+              {kindOf(deck, block[0].cell.item) && <p className="cell-kind eyebrow">{kindOf(deck, block[0].cell.item)}</p>}
               {block.map(({ cell, index }) => (
                 <button
                   key={cell.item.id}
@@ -363,6 +365,7 @@ export function GridScreen(props: Props) {
                 <tr key={cell.item.id} data-item-id={cell.item.id}>
                   <th scope="row">
                     <PromptView deck={deck} item={cell.item} slot="inline" />
+                    {cell.item.ask && <span className="check-also">{cell.item.ask}</span>}
                   </th>
                   <td className="num">{cell.item.answers[0]}</td>
                   <td className="num">{cell.recall === null ? 'not learned yet' : formatPercent(cell.recall)}</td>
@@ -498,6 +501,11 @@ export function GridScreen(props: Props) {
   )
 }
 
+/** What an item's kind of card is called, in a set of records. */
+function kindOf(deck: Deck, item: Item): string | null {
+  return deck.cards?.find((card) => card.id === item.card)?.name ?? null
+}
+
 function describe(cell: Cell, today: number): string {
   const name = cell.item.answers[0]
   if (cell.recall === null) return `${name}: not learned yet`
@@ -517,6 +525,7 @@ function Tip({ deck, cell, rect, today }: { deck: Deck; cell: Cell; rect: DOMRec
       role="tooltip"
     >
       <PromptView deck={deck} item={cell.item} slot="inline" className="tip-prompt" />
+      {cell.item.ask && <p className="tip-line">{cell.item.ask}</p>}
       <p className="tip-name">{cell.item.answers[0]}</p>
       {cell.recall === null ? (
         <p className="tip-line">Not learned yet</p>

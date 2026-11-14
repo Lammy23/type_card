@@ -1,0 +1,12 @@
+{
+  "id": "part-not-in-scene",
+  "name": "Part not in scene",
+  "source": "Made up for the checker's tests.",
+  "scene": {
+    "src": "scene.glb",
+    "frame": [
+      "cube",
+      "floor"
+    ]
+  }
+}

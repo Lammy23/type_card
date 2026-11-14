@@ -198,15 +198,15 @@ tbody th { font-weight: 600; }
       <li><a href="#editor">Editor</a></li>
       <li><a href="#order">Order of work</a></li>
       <li><a href="#later">Later</a></li>
-      <li><a href="#questions">Questions for you</a></li>
+      <li><a href="#questions">Your answers</a></li>
     </ul>
   </nav>
 
   <main class="main">
     <header class="masthead" id="answers">
-      <p class="eyebrow">Plan · 14 November 2026</p>
+      <p class="eyebrow">Plan · 14 November 2026 · N1, N2 and sets of records built</p>
       <h1>Type Card, what comes next</h1>
-      <p class="lede">Milestones 0 to 4 are built. This covers the four things you raised: agents that build sets, sync, an editor, and a cleaner design. They share one foundation. A set is a folder of plain files, and every one of these gets easier once that format is written down and can be checked by a program.</p>
+      <p class="lede">Milestones 0 to 4 are built. This covers the four things you raised: agents that build sets, sync, an editor, and a cleaner design. They share one foundation. A set is a folder of plain files, and every one of these gets easier once that format is written down and can be checked by a program. That foundation, N1, and the agent kit on top of it, N2, are now built, and so are sets of records, for decks like the provinces of Canada where one thing has several facts: see <a href="#order">Order of work</a>.</p>
       <dl class="decisions">
         <div>
           <dt>MCP server and a skill?</dt>
@@ -265,6 +265,7 @@ tbody th { font-weight: 600; }
         </table>
       </div>
       <p class="note">The server reads progress and never writes it. Only typing changes the schedule.</p>
+      <p>This is the step that serves LM Studio, your second choice. LM Studio is a chat app: it cannot open a folder or run the checker by itself, and it does not read <code>AGENTS.md</code> or a skill. It does speak MCP. So until this server exists, sets are made with Claude Code, and LM Studio can only draft JSON for you to paste into a folder and check by hand.</p>
     </section>
 
     <section id="sync">
@@ -419,17 +420,37 @@ tbody th { font-weight: 600; }
         <div class="ms">
           <div><span class="ms-id">N1</span><span class="ms-size">Small</span></div>
           <div class="ms-body">
-            <h3>The format as a contract</h3>
+            <h3>The format as a contract <span class="chip chip-good">Built</span></h3>
             <p>The format reference, the JSON Schema and <code>typecard check</code>.</p>
             <p class="done"><b>Done when</b> the checker passes every example set and names the fault in each of a folder of deliberately broken ones.</p>
+            <p class="done"><b>What was built.</b> Every field is listed once, in <code>src/core/format.ts</code>. The reference (<code>docs/format.md</code>), the two schemas (<code>schema/</code>) and the checker's list of known fields are all made from that list. A test tries some sixty values in every field and requires the schema and the loader to agree on each, so the two cannot drift. It caught one disagreement while it was being written.</p>
+            <p class="done">The checker is <code>npm run typecard -- check &lt;folder&gt;</code> in the repository. It reports errors (the app cannot use the set), warnings (probably a mistake) and notes (worth knowing). It passes all seven example sets and names the fault in each of 24 broken ones in <code>tests/broken-sets</code>, and in a vault where two sets share an id. It found two things in the example sets themselves: seven answers in the skeleton set that folding already accepted, and no <code>source</code> on the element symbols. Both are fixed, so the app will offer to update those two sets in your vault.</p>
           </div>
         </div>
         <div class="ms">
           <div><span class="ms-id">N2</span><span class="ms-size">Medium</span></div>
           <div class="ms-body">
-            <h3>The agent kit</h3>
+            <h3>The agent kit <span class="chip chip-good">Built</span></h3>
             <p>The skill, <code>AGENTS.md</code> and the skill written into vaults, live reload, and the review step for a new set.</p>
             <p class="done"><b>Done when</b> an agent opened in a vault with one sentence of instruction, such as "make a set of the noble gases", produces a set that passes the check, appears in the app and waits for approval.</p>
+            <p class="done"><b>What was built.</b> A vault now holds <code>AGENTS.md</code>, the skill at <code>.claude/skills/typecard-set/</code> with the format reference and two worked example sets (Greek letters as text, polygons as drawn SVG), and the checker as one file, <code>.typecard/typecard.mjs</code>, which needs Node and nothing installed. A new vault gets them when it is made. An existing vault is offered them on the home screen, and they can be added from Settings later. The app keeps them up to date and leaves alone any file you have changed.</p>
+            <p class="done">The app watches the vault folder and reads the sets again about half a second after the files stop changing. A lesson in play is never interrupted: the change waits until you leave it. A set the app has not seen opens on a table of every item with its source at the top, and nothing from it is taught until you approve it.</p>
+            <p class="done"><b>Where it goes further than the plan.</b> Approval is kept for each item. When a set's files change later, only the new and changed items wait, and the set's lessons wait with them. Reviews of what you have already learned carry on. The app's own example sets, and any set you were already studying, need no approval.</p>
+            <p class="done"><b>Checked again in the real window.</b> In a second pass on 14 November, in a new vault made by the desktop app: a set written into the folder appeared by itself and waited. Approving it opened its lessons. Changing one clue in its file made that one item wait, marked Changed. A change made during a lesson did not interrupt it and was picked up on leaving. A set with a missing picture said so in its table, and one with broken JSON was named on the home screen. A vault made without the agent files was offered them, and the checker ran from the copy the app wrote.</p>
+            <p class="done"><b>Not yet shown.</b> A fresh agent given the one sentence. I started Claude Code in the test vault with "make a set of the noble gases" and nothing else. It found the <code>typecard-set</code> skill by itself, then stopped before doing any work: the <code>claude</code> command on this machine is signed out. The set used for the pass above was written by hand from the vault's own files. To finish the test, run <code>claude</code> in a terminal and sign in with <code>/login</code>, then say the sentence in a vault.</p>
+            <p class="done"><b>How Claude Code finds the files.</b> From version 2.1.277 it reads <code>AGENTS.md</code> by itself when the folder, and every folder above it, has no <code>CLAUDE.md</code>. Yours is 2.1.289. So keep a vault out of any folder tree that has a <code>CLAUDE.md</code>, or its <code>AGENTS.md</code> is skipped. The skill loads either way.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N2b</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Sets of records <span class="chip chip-good">Built</span></h3>
+            <p>For a set where each thing has several facts, such as a province with a name, a capital, a flag and a place on the map. The facts are written once, as a record, and the set lists the kinds of card to make from them. It is Anki's note and card types, without the HTML templates. It was not in the first version of this plan: you raised it with the Canada deck, and it went in ahead of the design pass because the MCP server and the editor both build on the format.</p>
+            <p class="done"><b>What was built.</b> <code>deck.json</code> takes <code>fields</code>, which names each fact and says whether it is text, LaTeX or a picture, and <code>cards</code>, where each kind of card shows one field and asks for another to be typed. <code>items.json</code> holds one record on each line. The loader turns records and cards into the items the app already had, so the scheduler, lessons, approval and progress did not change. An item is kept under the record's id and the card's id, such as <code>on:capital</code>, so a kind of card can be added later without touching what has been learned. A set written the old way is unchanged.</p>
+            <p class="done"><b>How it is taught.</b> One kind of card at a time, in the order the set lists them, as you chose: every map before any capital. A lesson that finishes a kind is short rather than topped up from the next. In reviews, pre-tests and speedruns, cards from one record are kept at least four apart, since one can show what another asks for. Anki holds such cards back until the next day.</p>
+            <p class="done"><b>What else knows about records.</b> Answers are compared only within one kind of card, so "Quebec" at Ontario's flag is a mix-up with Quebec's flag and "Toronto" there is just wrong. A card can carry a few words that say what is wanted, such as "Capital", shown along its foot. The check table has one row for each record with its pictures drawn large. Mastery has one labelled row of cells for each kind of card. The checker, the JSON Schema, the format reference and the skill all cover records, and the checker warns when two kinds of card would look alike, when a record makes no card, and when a field is misspelt.</p>
+            <p class="done"><b>The Canada set.</b> <code>tools/build-canada-deck.mjs</code> turns your Anki deck into <code>decks/canada</code>: 13 records and 6 kinds of card, 78 cards. It is an example set, so the app will offer it to your vault.</p>
+            <p class="done"><b>Not built.</b> Switching a kind of card off for a set. Saying "that is its capital" when another fact of the same record is typed. Editing a record: the edit page still changes one card at a time. A 3D part as a field. And no agent has yet been asked to write a set of records.</p>
           </div>
         </div>
         <div class="ms">
@@ -472,7 +493,7 @@ tbody th { font-weight: 600; }
       <p>Carried over from the first plan, where these were parked to keep the first version small. None is started.</p>
       <dl class="rules">
         <div><dt>Image occlusion</dt><dd>Part of a picture is covered and you type its name, with a mask editor to draw the covers. It has the same shape as a 3D set, one picture with many targets in it, so it plugs in as one more prompt renderer.</dd></div>
-        <div><dt>Anki import</dt><dd>For Anki cards whose answers are short enough to type. The flags set already came from your Anki deck by a one-off script. This makes that general: read a deck, keep the cards that suit typing, and write a set.</dd></div>
+        <div><dt>Anki import</dt><dd>For Anki cards whose answers are short enough to type. The flags and Canada sets already came from your Anki decks by one-off scripts. This makes that general: read a deck, keep the cards that suit typing, and write a set. An Anki note type with several card types now has somewhere to go: a set of records.</dd></div>
         <div><dt>Audio prompts</dt><dd>Hear something and type its name, such as a bird call, a note or a word in another language.</dd></div>
         <div><dt>A hint key</dt><dd>A key that gives one more letter of the answer during Recall. Using it would cap that day's grade, as a miss in Cue does.</dd></div>
         <div><dt>Fitting the scheduler</dt><dd>Fitting FSRS's parameters to your own log once it holds about a thousand graded reviews. Its defaults come from Anki users grading themselves, and typed grades are stricter.</dd></div>
@@ -481,13 +502,14 @@ tbody th { font-weight: 600; }
     </section>
 
     <section id="questions">
-      <h2>Questions for you</h2>
-      <ul>
-        <li><b>Which agents do you use to make sets?</b> If it is mostly Claude Code, the skill goes where Claude Code looks for it and N2 is quick. If it is a chat app, the MCP server moves up.</li>
-        <li><b>Is Node on the machine acceptable for the checker and the server?</b> They share the app's TypeScript core, so Node is the short path. Packing them into the app itself is possible and costs more.</li>
-        <li><b>How many devices, and is a phone one of them?</b> Two desktops are fully served by folder sync. A phone needs the hosted strategy and an app that does not exist yet.</li>
-        <li><b>Should the paper card stay on the play screen?</b> I have assumed yes, and that the design pass is about everything around it.</li>
-      </ul>
+      <h2>Your answers</h2>
+      <p>The four questions this plan ended on, as you answered them on 14 November, and what follows from each.</p>
+      <dl class="rules">
+        <div><dt>Which agents</dt><dd>Mostly Claude Code, with LM Studio second for when Claude usage runs out. The skill is where Claude Code looks for it, so N2 serves the first. LM Studio needs the MCP server, N5. It is small and builds on the checker that now exists, so it could come straight after N2, ahead of the design pass. That is your call.</dd></div>
+        <div><dt>Node</dt><dd>Fine on your machine. It is also the usual way: nearly every MCP server is a Node package started with <code>npx</code>, or a Python one started with <code>uvx</code>, and Claude Code, LM Studio and Cursor are all set up by giving them such a command. An app meant for people with no Node ships the tool inside itself instead, as a second small program beside the app, which Tauri calls a sidecar. The checker's core would not change for that, only its wrapping, so it can wait until someone other than you needs it.</dd></div>
+        <div><dt>Devices</dt><dd>Desktops only. Folder sync after N4 covers that in full. The hosted sync stays in Later, since its main reason was a phone.</dd></div>
+        <div><dt>The play screen</dt><dd>Stays as it is. The design pass is about everything around it.</dd></div>
+      </dl>
     </section>
   </main>
 </div>

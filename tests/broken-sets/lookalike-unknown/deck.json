@@ -1,0 +1,11 @@
+{
+  "id": "lookalike-unknown",
+  "name": "Lookalike unknown",
+  "source": "Made up for the checker's tests.",
+  "lookalikes": [
+    [
+      "He",
+      "Xe"
+    ]
+  ]
+}

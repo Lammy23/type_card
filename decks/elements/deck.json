@@ -1,5 +1,6 @@
 {
   "id": "elements",
   "name": "Element symbols",
-  "description": "Eight symbols that do not match their English names. A small set for trying text prompts."
+  "description": "Eight symbols that do not match their English names. A small set for trying text prompts.",
+  "source": "Symbols and names from the IUPAC periodic table of the elements. The Latin origins are the usual etymologies. Written by hand for the app."
 }

@@ -1,0 +1,18 @@
+{
+  "id": "record-no-card",
+  "name": "Record no card",
+  "source": "Made up for the checker's tests.",
+  "fields": {
+    "name": "text",
+    "capital": "text",
+    "abbr": "text"
+  },
+  "cards": [
+    {
+      "id": "capital",
+      "show": "name",
+      "type": "capital",
+      "ask": "Capital"
+    }
+  ]
+}

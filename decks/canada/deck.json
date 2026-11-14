@@ -1,0 +1,55 @@
+{
+  "id": "canada",
+  "name": "Provinces and territories of Canada",
+  "description": "The 13 provinces and territories, each asked 6 ways: on the map, by capital both ways round, by flag, postal abbreviation and coat of arms.",
+  "source": "Converted from the Anki deck \"Provinces and Territories of Canada\" by tools/build-canada-deck.mjs. The pictures are that deck's.",
+  "fields": {
+    "name": "text",
+    "capital": "text",
+    "abbr": "text",
+    "map": "image",
+    "flag": "image",
+    "arms": "image"
+  },
+  "cards": [
+    {
+      "id": "map",
+      "name": "On the map",
+      "show": "map",
+      "type": "name"
+    },
+    {
+      "id": "capital",
+      "name": "Capitals",
+      "show": "name",
+      "type": "capital",
+      "ask": "Capital"
+    },
+    {
+      "id": "of",
+      "name": "Capital of",
+      "show": "capital",
+      "type": "name",
+      "ask": "Is the capital of"
+    },
+    {
+      "id": "flag",
+      "name": "Flags",
+      "show": "flag",
+      "type": "name"
+    },
+    {
+      "id": "abbr",
+      "name": "Postal abbreviations",
+      "show": "name",
+      "type": "abbr",
+      "ask": "Postal abbreviation"
+    },
+    {
+      "id": "arms",
+      "name": "Coats of arms",
+      "show": "arms",
+      "type": "name"
+    }
+  ]
+}

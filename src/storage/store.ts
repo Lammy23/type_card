@@ -1,4 +1,5 @@
 import type { ItemEdit } from '../core/edit.ts'
+import type { Approved } from '../core/review.ts'
 import type { Attempt, NewOrder } from '../core/types.ts'
 
 /** Choices made for one set, kept in the vault beside its progress. Absent means the set's own default. */
@@ -11,6 +12,11 @@ export interface DeckOptions {
   turnedOff?: Record<string, string[]>
   /** Changes made to questions in the app, by item id, laid over the set's files. */
   edits?: Record<string, ItemEdit>
+  /**
+   * What each item said when the person approved it, by item id. Absent for a
+   * set that has never been approved, which is not the same as an empty one.
+   */
+  approved?: Approved
 }
 
 /**

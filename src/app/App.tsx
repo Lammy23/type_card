@@ -4,9 +4,23 @@ import { restorePlan, type SavedSession, type SessionPlan } from '../core/sessio
 import { bestRun, runsOf } from '../core/runs.ts'
 import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
+import type { Store } from '../storage/store.ts'
 import { openBrowserVault, removeBrowserDeck, restoreBrowserDecks } from '../vault/browser.ts'
 import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
-import { addExamples, declineExamples, exampleFolders, keepExamples, openVault, removeDeck, updateExamples } from '../vault/tauri.ts'
+import {
+  addAgentKit,
+  addExamples,
+  agentKitDeclined,
+  declineAgentKit,
+  declineExamples,
+  exampleFolders,
+  keepExamples,
+  onVaultChanged,
+  openVault,
+  removeDeck,
+  updateExamples,
+} from '../vault/tauri.ts'
+import { CheckScreen } from './CheckScreen.tsx'
 import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
 import { useHoldRepeat } from './hold.ts'
@@ -14,7 +28,20 @@ import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { changeOptions, defaultLessonSize, defaultNewOrder, itemState, keepPaused, openStudy, saveItem, type ItemEditor, type Study } from './study.ts'
+import {
+  approveDeck,
+  changeOptions,
+  checkingFor,
+  defaultLessonSize,
+  defaultNewOrder,
+  itemState,
+  keepPaused,
+  openStudy,
+  originalOf,
+  saveItem,
+  type ItemEditor,
+  type Study,
+} from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -38,6 +65,8 @@ type Route =
       restore: SavedSession | null
     }
   | { name: 'grid'; deckId: string }
+  /** A set laid out to be read through and approved before it is taught. */
+  | { name: 'check'; deckId: string }
   | { name: 'settings' }
 
 export function App() {
@@ -47,6 +76,7 @@ export function App() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
   const [staleClosed, setStaleClosed] = useState(false)
+  const [kitClosed, setKitClosed] = useState(false)
   useArrowNav()
   useHoldRepeat()
 
@@ -60,6 +90,7 @@ export function App() {
       if (!keep) {
         setOfferClosed(false)
         setStaleClosed(false)
+        setKitClosed(false)
         setRoute({ name: 'home' })
         setSelected(0)
       }
@@ -69,8 +100,9 @@ export function App() {
       setBoot({ status: 'choose', error: `${describe}: ${reason}` })
     }
   }
-  const openPath = (path: string, keep = false) =>
-    open(async () => openStudy(await openVault(path), setSaveError), 'That vault could not be opened', keep)
+  /** `reuse` is the store of this same vault, already open: its sets are read again and its progress is left alone. */
+  const openPath = (path: string, keep = false, reuse?: Store) =>
+    open(async () => openStudy(await openVault(path, reuse), setSaveError), 'That vault could not be opened', keep)
   const openPreview = (keep = false) =>
     open(async () => openStudy(await openBrowserVault(), setSaveError), 'Could not load the example sets', keep)
 
@@ -89,6 +121,33 @@ export function App() {
     if (last) void openPath(last)
     else setBoot({ status: 'choose', error: null })
   }, [])
+
+  // The vault's files can change under the app: an agent writes a set, or one
+  // is edited by hand. The shell says when, and the sets are read again. A
+  // session in play is never pulled out from under the person. The change
+  // waits until they are back on another screen.
+  const changed = useRef(false)
+  const rereading = useRef(false)
+  const catchUp = useRef<() => void>(() => {})
+  useEffect(() => {
+    if (!isDesktop) return
+    let stop = () => {}
+    let over = false
+    void onVaultChanged(() => {
+      changed.current = true
+      catchUp.current()
+    }).then((unlisten) => {
+      if (over) unlisten()
+      else stop = unlisten
+    })
+    return () => {
+      over = true
+      stop()
+    }
+  }, [])
+  useEffect(() => {
+    catchUp.current()
+  }, [route.name])
 
   if (boot.status === 'loading') {
     return (
@@ -109,11 +168,32 @@ export function App() {
   const offered = !offerClosed ? (vault.newExamples ?? []).filter((example) => example.fresh) : []
   const stale = !staleClosed ? (vault.staleExamples ?? []) : []
 
-  /** Read the vault again after its files or its log changed, staying where we are. */
+  /** Read the vault again after its files changed, staying where we are. Its progress stays open. */
   const reread = async () => {
-    await vault.store.close().catch(() => {})
-    if (vault.path === null) await openPreview(true)
-    else await openPath(vault.path, true)
+    if (vault.path === null) {
+      await vault.store.close().catch(() => {})
+      await openPreview(true)
+    } else await openPath(vault.path, true, vault.store)
+  }
+  catchUp.current = () => {
+    if (!changed.current || rereading.current || route.name === 'play' || vault.path === null) return
+    changed.current = false
+    rereading.current = true
+    void reread().finally(() => {
+      rereading.current = false
+      // Files that changed while this was reading are picked up by one more pass.
+      catchUp.current()
+    })
+  }
+  /** The sets with something waiting to be looked over. Nothing new from them is taught until it has been. */
+  const checking = new Map(
+    vault.decks.map((deck) => [deck.id, checkingFor(study, deck)] as const).filter(([, state]) => state.state !== 'approved'),
+  )
+  const offerKit = vault.agentKit === 'absent' && vault.path !== null && !kitClosed && !agentKitDeclined(vault.path)
+  const addKit = async () => {
+    if (vault.path === null) return
+    await addAgentKit(vault.path)
+    await reread()
   }
   /** Add example sets the vault does not have. In the preview this puts removed ones back. */
   const addSets = async (examples: readonly { folder: string }[]) => {
@@ -214,7 +294,35 @@ export function App() {
     )
   }
 
-  if (route.name === 'settings') return <SettingsScreen decks={vault.decks} onExit={home} />
+  if (route.name === 'settings') {
+    return (
+      <SettingsScreen
+        decks={vault.decks}
+        agentKit={vault.agentKit && vault.path !== null ? { state: vault.agentKit, onAdd: addKit } : null}
+        onExit={home}
+      />
+    )
+  }
+
+  if (route.name === 'check') {
+    const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
+    const state = deck ? checking.get(deck.id) : undefined
+    if (deck && state) {
+      return (
+        <CheckScreen
+          deck={deck}
+          checking={state}
+          original={originalOf}
+          onApprove={() => {
+            approveDeck(study, deck, setSaveError)
+            setBoot({ status: 'ready', study: { ...study } })
+            home()
+          }}
+          onExit={home}
+        />
+      )
+    }
+  }
 
   if (route.name === 'grid') {
     const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
@@ -275,6 +383,14 @@ export function App() {
         if (vault.path !== null) await keepExamples(vault.path, stale)
         setStaleClosed(true)
       }}
+      offerKit={offerKit}
+      onAddKit={() => addKit().catch((error: unknown) => setSaveError(message(error)))}
+      onDeclineKit={() => {
+        if (vault.path !== null) declineAgentKit(vault.path)
+        setKitClosed(true)
+      }}
+      checking={checking}
+      onCheck={(deck) => setRoute({ name: 'check', deckId: deck.id })}
       onSelect={setSelected}
       onReview={review}
       onLearn={learn}

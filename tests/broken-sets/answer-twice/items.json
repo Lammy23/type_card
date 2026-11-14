@@ -1,0 +1,4 @@
+[
+  {"id":"lc","answers":["Saint Lucia","St Lucia"],"prompt":{"type":"text","src":"LC"}},
+  {"id":"ci","answers":["Côte d'Ivoire","cote divoire","Ivory Coast"],"prompt":{"type":"text","src":"CI"}}
+]

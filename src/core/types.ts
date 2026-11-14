@@ -41,6 +41,47 @@ export interface ModelPrompt {
 
 export type Prompt = TextPrompt | LatexPrompt | ImagePrompt | ModelPrompt
 export type PromptType = Prompt['type']
+export const PROMPT_TYPES = ['text', 'latex', 'image', 'model3d'] as const satisfies readonly PromptType[]
+
+/** The values deck.json may give for each of its choices. The first is the default. */
+export const MIXUPS = ['instant', 'enter'] as const
+export const NEAR_MISS = ['hard', 'again'] as const
+export const NEW_ORDERS = ['set', 'random'] as const
+
+/** What a field of a set of records holds. Only a `text` field can be typed. */
+export const FIELD_KINDS = ['text', 'latex', 'image'] as const
+export type FieldKind = (typeof FIELD_KINDS)[number]
+
+/**
+ * One kind of card a set of records makes: show one field, type another.
+ * Each record that has both fields gives one item of this kind.
+ */
+export interface CardType {
+  id: string
+  /** What the kind is called in the app. The id, when the set gives no name. */
+  name: string
+  /** The field that is shown. */
+  show: string
+  /** The field that is typed. Always a `text` field. */
+  type: string
+  /** A few words shown with the prompt that say what is wanted, such as "Capital". */
+  ask?: string
+  /** The `text` fields that give this kind's clue and its line after a miss. */
+  clue?: string
+  explain?: string
+}
+
+/** One record of a set of records, as its file gives it: each field it has, by name. */
+export interface SetRecord {
+  id: string
+  values: Record<string, FieldValue>
+}
+
+/** A field's value: how it is shown, and for a `text` field, every answer it accepts. */
+export interface FieldValue {
+  prompt: Prompt
+  answers?: string[]
+}
 
 export interface Item {
   id: string
@@ -57,12 +98,22 @@ export interface Item {
    * shown beside this prompt, so the difference can be seen instead of guessed.
    */
   lookalikes?: string[]
+  /**
+   * For an item made from a record: the record's id and the card type's id.
+   * The item's own id is the two joined by a colon, such as `on:capital`.
+   */
+  record?: string
+  card?: string
+  /** A few words shown with the prompt that say what is wanted. From the card type. */
+  ask?: string
 }
 
 export interface Deck {
   id: string
   name: string
   description: string
+  /** Where the set's facts and files came from, in the words of whoever made it. */
+  source?: string
   /** Ignore case, accents, punctuation and spaces when comparing answers. */
   fold: boolean
   /**
@@ -70,9 +121,9 @@ export interface Deck {
    * `instant` ends the attempt at once. `enter` waits for Enter, which suits
    * numeric sets where a slip of one digit often lands on another answer.
    */
-  mixups: 'instant' | 'enter'
+  mixups: (typeof MIXUPS)[number]
   /** What a near-miss spelling is worth when graded. */
-  nearMiss: 'hard' | 'again'
+  nearMiss: (typeof NEAR_MISS)[number]
   lessonSize: number
   /**
    * Which new items a lesson takes: the next ones in the set's order, or any,
@@ -82,6 +133,14 @@ export interface Deck {
   newOrder: NewOrder
   /** The 3D scene that the set's `model3d` prompts point into. */
   scene?: SceneFile
+  /**
+   * For a set of records: the kinds of card it makes, in the order they are
+   * taught, and the records as the files give them. A set that is a plain
+   * list of items has neither.
+   */
+  cards?: CardType[]
+  records?: SetRecord[]
+  /** One item for each card of each record, one kind of card after another. */
   items: Item[]
 }
 
@@ -112,7 +171,7 @@ export interface SceneFile {
   frame?: string[]
 }
 
-export type NewOrder = 'set' | 'random'
+export type NewOrder = (typeof NEW_ORDERS)[number]
 
 /** The four FSRS grades. The app picks one from what was typed. */
 export type Rating = 'again' | 'hard' | 'good' | 'easy'

@@ -16,6 +16,19 @@ export interface Vault {
   store: Store
   /** The folder each set was read from, by set id. */
   folders: Record<string, string>
+  /**
+   * Ids of the sets that are the app's own example sets, with their files
+   * exactly as the app ships them. They need no checking by the person.
+   */
+  trusted?: ReadonlySet<string>
+  /**
+   * Ids of the sets that came from the app's examples, whether or not their
+   * files still match. One of these that has never been approved is an older
+   * copy from an earlier version of the app, not something new to look over.
+   */
+  examples?: ReadonlySet<string>
+  /** Whether the vault has the files that explain it to an agent. Absent where there is no folder to put them in. */
+  agentKit?: 'present' | 'absent'
   /** Example sets the app has and this vault does not. `fresh` ones have not been offered before. */
   newExamples?: { folder: string; name: string; fresh: boolean }[]
   /** Example sets in this vault whose files are older than the app's own copy. */

@@ -1,7 +1,13 @@
 mod vault;
+mod watch;
 
 use std::path::Path;
-use tauri::{AppHandle, Manager};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+/// The vault that is open, while it is being watched for changes made outside the app.
+#[derive(Default)]
+struct Watching(Mutex<Option<watch::VaultWatch>>);
 
 /// The folder offered as the place for a new vault.
 #[tauri::command]
@@ -15,15 +21,32 @@ fn vault_create(parent: String, name: String) -> Result<String, String> {
   vault::create(Path::new(&parent), &name).map(|path| path.to_string_lossy().into_owned())
 }
 
-/// Read a vault's sets, and let the window load images from its folder.
+/// Read a vault's sets, let the window load images from its folder, and
+/// start telling the window when its sets change on disk.
 #[tauri::command]
-fn vault_open(app: AppHandle, path: String) -> Result<vault::VaultContents, String> {
+fn vault_open(app: AppHandle, watching: State<Watching>, path: String) -> Result<vault::VaultContents, String> {
   let contents = vault::open(Path::new(&path))?;
   app
     .asset_protocol_scope()
     .allow_directory(&path, true)
     .map_err(|error| error.to_string())?;
+
+  let mut current = watching.0.lock().map_err(|error| error.to_string())?;
+  if current.as_ref().is_none_or(|watch| watch.path != Path::new(&path)) {
+    let window = app.clone();
+    // A vault that cannot be watched still opens. It is only read again when asked.
+    *current = watch::watch(Path::new(&path), move || {
+      let _ = window.emit("vault-changed", ());
+    })
+    .ok();
+  }
   Ok(contents)
+}
+
+/// Read one of the text files the app keeps in a vault for agents.
+#[tauri::command]
+fn vault_read_text(vault: String, relative: String) -> Result<Option<String>, String> {
+  vault::read_text(Path::new(&vault), &relative)
 }
 
 /// Write one file of an example set into a vault. The contents are the
@@ -44,6 +67,7 @@ pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_sql::Builder::default().build())
+    .manage(Watching::default())
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -58,6 +82,7 @@ pub fn run() {
       default_vault_parent,
       vault_create,
       vault_open,
+      vault_read_text,
       vault_write_file,
       vault_remove_deck
     ])

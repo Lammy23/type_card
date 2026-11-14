@@ -1,11 +1,12 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { cliBundle } from './tools/bundle-cli.ts'
 
 // Tauri sets this when the dev server has to be reachable from another device.
 const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cliBundle()],
 
   // Keep Rust compiler output visible when Vite starts under `tauri dev`.
   clearScreen: false,

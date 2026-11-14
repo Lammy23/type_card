@@ -49,6 +49,39 @@ export function shuffled<T>(list: readonly T[], rng: Rng): T[] {
   return out
 }
 
+/** Cards made from one record are kept at least this many places apart, where the session is long enough. */
+export const RECORD_GAP = 4
+
+/** Whether two cards were made from the same record of the same set. */
+function sameRecord(a: Card, b: Card): boolean {
+  return a.item.record !== undefined && a.item.record === b.item.record && a.deck.id === b.deck.id
+}
+
+/**
+ * The same cards with those made from one record moved apart. A card that
+ * shows "Ontario" and asks for its capital gives away the one that shows
+ * "Toronto" and asks for its province, and any two of a record's cards prime
+ * each other. Anki holds every such card back until the next day. Here they
+ * stay in the session, with other cards between them. The order is otherwise
+ * kept, and a list with no records in it comes back as it was.
+ */
+export function spreadRecords(cards: readonly Card[], gap = RECORD_GAP): Card[] {
+  const waiting = [...cards]
+  const out: Card[] = []
+  while (waiting.length > 0) {
+    const recent = out.slice(-gap)
+    const clear = (card: Card) => !recent.some((placed) => sameRecord(placed, card))
+    let pick = waiting.findIndex(clear)
+    if (pick === -1) {
+      // Nothing left is clear of the last few. Take the one whose record was placed longest ago.
+      const lastSeen = (card: Card) => out.findLastIndex((placed) => sameRecord(placed, card))
+      pick = waiting.reduce((best, card, index) => (lastSeen(card) < lastSeen(waiting[best]) ? index : best), 0)
+    }
+    out.push(...waiting.splice(pick, 1))
+  }
+  return out
+}
+
 /**
  * The three rounds of a lesson: every item in Copy, then in Cue, then in
  * Recall. Copy keeps the set's order. Cue and Recall are shuffled.

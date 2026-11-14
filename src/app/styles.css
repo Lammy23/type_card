@@ -821,15 +821,17 @@ kbd {
 .pad {
   --slide-w: 300px;
   --slide-h: 184px;
-  /* The most room a picture gets. It takes the largest box of its own shape that fits. */
-  --image-w: min(400px, 50vw);
-  --image-h: min(256px, 36vh);
-  /* A 3D model's box: the picture box times the size chosen in Settings, but
-     never wider than most of the window, nor taller than the window can spare
-     once the header, the answer line and the hint have their room. */
+  /* The most room a picture gets at Medium. It takes the largest box of its own shape that fits. */
+  --base-h: min(256px, 36vh);
+  /* A picture's box and a 3D model's box: that room times the size chosen for
+     each in Settings, but never wider than most of the window, nor taller
+     than the window can spare once the header, the answer line and the hint
+     have their room. */
   --spare-h: calc(100vh - 390px);
+  --image-w: min(calc(400px * var(--image-scale, 1)), calc(50vw * var(--image-scale, 1)), 86vw);
+  --image-h: max(min(160px, var(--base-h)), min(calc(256px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), var(--spare-h)));
   --model-w: min(calc(400px * var(--model-scale, 1)), calc(50vw * var(--model-scale, 1)), 86vw);
-  --model-h: max(min(160px, var(--image-h)), min(calc(256px * var(--model-scale, 1)), calc(36vh * var(--model-scale, 1)), var(--spare-h)));
+  --model-h: max(min(160px, var(--base-h)), min(calc(256px * var(--model-scale, 1)), calc(36vh * var(--model-scale, 1)), var(--spare-h)));
   position: relative;
   margin: 0;
   display: grid;
@@ -1059,6 +1061,25 @@ kbd {
 .slide .prompt-twin {
   --box-w: 104px;
   --box-h: 70px;
+}
+
+/* What the card asks for, along its foot. It takes no room of its own, so the
+   prompt sits where it would on a card that asks nothing. */
+.slide-ask {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* A picture has no card to carry it, so it goes just beneath. */
+.slide[data-bare] .slide-ask {
+  bottom: auto;
+  top: calc(100% + 6px);
 }
 
 .slide-answer {
@@ -1342,6 +1363,12 @@ td[data-tone='again'] {
   gap: 2px;
 }
 
+/* One kind of card of a set of records: its name on a line of its own, above its cells. */
+.cell-kind {
+  flex: 0 0 100%;
+  margin: 6px 0 2px;
+}
+
 .cell,
 .cell-swatch {
   position: relative;
@@ -1553,8 +1580,8 @@ td[data-tone='again'] {
   .pad {
     --slide-w: 210px;
     --slide-h: 124px;
-    --image-w: min(300px, 62vw);
-    --image-h: min(170px, 36vh);
+    --image-w: min(calc(300px * var(--image-scale, 1)), calc(62vw * var(--image-scale, 1)), 86vw);
+    --image-h: min(calc(170px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), 46vh);
     --model-w: min(calc(300px * var(--model-scale, 1)), 86vw);
     --model-h: min(calc(170px * var(--model-scale, 1)), 46vh);
     gap: 8px;
@@ -2035,4 +2062,84 @@ td[data-tone='again'] {
   .keycap {
     transition: none;
   }
+}
+
+/* ---- checking a set before it is taught ---------------------------------- */
+
+.check-screen {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.check-about {
+  display: grid;
+  gap: 8px;
+  max-width: 72ch;
+}
+
+.check-source {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+}
+
+.check-source dd {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.check-source dd[data-missing] {
+  color: var(--again);
+}
+
+/* The kinds of card a set of records makes, listed above its table. */
+.check-cards {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  max-width: 72ch;
+}
+
+.check-cards dd {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+/* A record's pictures are facts to be checked, so they are drawn large enough to tell apart. */
+.check-table td .prompt-image {
+  height: 64px;
+}
+
+.check-screen .toggle {
+  justify-self: start;
+}
+
+.check-table td {
+  font-size: 0.9rem;
+}
+
+/* The answer is the thing being checked, so it is the strongest text in the row. */
+.check-table td .num {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.check-also,
+.check-parts {
+  display: block;
+  color: var(--ink-soft);
+  font: 0.82rem var(--font-mono);
+}
+
+.check-table tr[data-waiting] th {
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: 12px;
+}
+
+/* A set on the home screen that is waiting to be checked. */
+.deck-waiting {
+  font-size: 0.9rem;
+  color: var(--accent);
 }

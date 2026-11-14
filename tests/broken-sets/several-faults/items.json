@@ -1,0 +1,6 @@
+[
+  {"id":"He","answers":["helium"],"prompt":{"type":"text","src":"He"}},
+  {"id":"Ne","prompt":{"type":"text","src":"Ne"}},
+  {"id":"Ar","answers":["argon"],"prompt":{"type":"picture","src":"Ar"}},
+  {"answers":["krypton"],"prompt":{"type":"text","src":"Kr"}}
+]

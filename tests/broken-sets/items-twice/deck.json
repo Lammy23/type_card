@@ -1,0 +1,37 @@
+{
+  "id": "items-twice",
+  "name": "Items twice",
+  "source": "Made up for the checker's tests.",
+  "items": [
+    {
+      "id": "He",
+      "answers": [
+        "helium"
+      ],
+      "prompt": {
+        "type": "text",
+        "src": "He"
+      }
+    },
+    {
+      "id": "Ne",
+      "answers": [
+        "neon"
+      ],
+      "prompt": {
+        "type": "text",
+        "src": "Ne"
+      }
+    },
+    {
+      "id": "Ar",
+      "answers": [
+        "argon"
+      ],
+      "prompt": {
+        "type": "text",
+        "src": "Ar"
+      }
+    }
+  ]
+}

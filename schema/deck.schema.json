@@ -1,0 +1,457 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Type Card set",
+  "description": "deck.json: what a set is called and how it behaves. Its items are here, in items.json beside it, or built by a rule.",
+  "type": "object",
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "description": "What the set is called in the progress log. Progress is kept under this id, so it must be unlike every other set in the vault and must not change once the set has been studied. Use lower-case words joined by hyphens, the same as the folder name.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "description": "The name shown in the app, such as \"Flags of the world\".",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "description": {
+      "description": "One or two sentences shown under the name: how many items, and what order they come in.",
+      "type": "string"
+    },
+    "source": {
+      "description": "Where the facts and files came from, and under what licence if they are someone else's. It is shown at the top of the table the set is checked in before it can be studied, so write it for a person who wants to verify the set.",
+      "type": "string"
+    },
+    "fold": {
+      "description": "Whether case, accents, punctuation and spaces are ignored when an answer is compared. Leave it on unless they carry meaning, as in a set of chemical formulas where CO and Co differ.",
+      "type": "boolean"
+    },
+    "mixups": {
+      "description": "What happens when the text typed is another item's answer. \"instant\" ends the attempt at once as a mix-up. \"enter\" waits for Enter, which suits sets of numbers, where a slip of one digit often lands on another answer.",
+      "enum": [
+        "instant",
+        "enter"
+      ]
+    },
+    "nearMiss": {
+      "description": "What an answer that is one or two letters off is graded as. \"again\" is stricter: use it when spelling is the point of the set.",
+      "enum": [
+        "hard",
+        "again"
+      ]
+    },
+    "lessonSize": {
+      "description": "How many new items one lesson teaches. The person can change it in the app.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "newOrder": {
+      "description": "Which new items a lesson takes. \"set\" takes the next ones in the order the items are written, so put the items in the order they are best learned. \"random\" suits a set with no such order.",
+      "enum": [
+        "set",
+        "random"
+      ]
+    },
+    "lookalikes": {
+      "description": "Groups of items whose pictures are near twins, such as the flags of Chad and Romania. Each is shown with the others beside it, smaller and unnamed, so the difference can be seen. Each group lists at least two ids of items in this set. Only image prompts are shown this way.",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "scene": {
+      "description": "The one GLB file that the set's model3d prompts point into, as a path inside the set's folder such as \"scene.glb\". Written as an object it can also say how the scene is shown: see the scene fields.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+(?:/(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+)*$"
+        },
+        {
+          "$ref": "#/definitions/scene"
+        }
+      ]
+    },
+    "items": {
+      "description": "The items, for a set small enough to keep in one file. A set of more than a handful should put them in items.json instead, which holds the same list by itself. When items.json exists it is the one that is read. In a set with cards the list holds records instead.",
+      "type": "array",
+      "minItems": 1
+    },
+    "fields": {
+      "description": "For a set of records: every field a record can have, and what it holds. Only a \"text\" field can be typed. Needs cards. See sets of records.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "\\S",
+        "not": {
+          "const": "id"
+        }
+      },
+      "additionalProperties": {
+        "enum": [
+          "text",
+          "latex",
+          "image"
+        ]
+      }
+    },
+    "cards": {
+      "description": "For a set of records: the kinds of card made from each record, in the order they are taught. Needs fields. See sets of records.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/card"
+      }
+    },
+    "generate": {
+      "description": "Builds the items from a rule instead of a list. When it is given, any list of items is ignored. See the generate fields.",
+      "$ref": "#/definitions/generate"
+    },
+    "$schema": {
+      "description": "Where an editor can find the schema for this file. The app does not read it. In a vault, \"../.typecard/schema/deck.schema.json\" points at the copy the app keeps there.",
+      "type": "string"
+    }
+  },
+  "dependencies": {
+    "fields": [
+      "cards"
+    ],
+    "cards": [
+      "fields"
+    ]
+  },
+  "if": {
+    "required": [
+      "cards"
+    ]
+  },
+  "then": {
+    "not": {
+      "required": [
+        "generate"
+      ]
+    },
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/record"
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/item"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "item": {
+      "type": "object",
+      "description": "One thing to learn: what is shown, and what must be typed.",
+      "required": [
+        "id",
+        "answers",
+        "prompt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "What the item is called in the progress log. It must be unlike every other id in the set and must not change once the item has been studied. Short and plain: \"jp\", \"Au\", \"frontal\".",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "answers": {
+          "description": "Every answer that is accepted. The first is the one that is taught and shown; the rest are other names for the same thing. Each must have at least one letter or digit in it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "prompt": {
+          "description": "What is shown on the card. See the prompt types.",
+          "$ref": "#/definitions/prompt"
+        },
+        "clue": {
+          "description": "A few words shown beside the first letter of the answer in the Cue round, the middle of a lesson. It should help recall without giving the answer away: where a word comes from, what a shape has, where a bone sits.",
+          "type": "string"
+        },
+        "explain": {
+          "description": "One sentence shown with the answer after a miss. It may state the answer.",
+          "type": "string"
+        },
+        "group": {
+          "description": "Items with the same number are drawn as one block on the Mastery screen, in order of the number. Use it when the set has parts worth seeing apart, such as countries (1) and territories (2).",
+          "type": "number"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "description": "One record of a set with cards: an id, and a value for each field the record has.",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        ]
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "One kind of card made from each record: show one field, type another.",
+      "required": [
+        "id",
+        "show",
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "What this kind of card is called in the progress log. Each item's id is the record's id and this one joined by a colon, such as \"on:capital\", so it must not change once the set has been studied.",
+          "type": "string",
+          "pattern": "^[^:]*[^:\\s][^:]*$"
+        },
+        "name": {
+          "description": "What this kind of card is called in the app, such as \"Capitals\".",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "show": {
+          "description": "The field that is shown on the card.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "type": {
+          "description": "The field that is typed. It cannot be the field that is shown.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ask": {
+          "description": "A few words shown with the prompt that say what is wanted, such as \"Capital\". Two kinds of card that show the same field need one each, or nothing on the card says which is being asked.",
+          "type": "string"
+        },
+        "clue": {
+          "description": "The field that holds this kind of card's clue. A record without it gets no clue.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "explain": {
+          "description": "The field that holds the sentence shown with the answer after a miss.",
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "prompt": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Words or symbols, drawn large on a card. The size is chosen from the length, so keep it to a few words.",
+          "required": [
+            "type",
+            "src"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "Which kind of prompt this is.",
+              "const": "text"
+            },
+            "src": {
+              "description": "The text to show.",
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "A formula, drawn with KaTeX on a card. Remember that a backslash is written twice inside a JSON string: \\\\times, \\\\frac{1}{2}.",
+          "required": [
+            "type",
+            "src"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "Which kind of prompt this is.",
+              "const": "latex"
+            },
+            "src": {
+              "description": "The LaTeX source, in math mode, without $ around it.",
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "A picture from the set's folder, shown without a card around it. SVG, PNG, JPEG and WebP all work. An SVG must have width, height and viewBox on its <svg> tag: one with only a viewBox has proportions but no size, and is drawn at nothing by nothing.",
+          "required": [
+            "type",
+            "src"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "Which kind of prompt this is.",
+              "const": "image"
+            },
+            "src": {
+              "description": "The picture, as a path inside the set's folder with forward slashes, such as \"img/jp.svg\". Capitals must match the file's name exactly.",
+              "allOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+(?:/(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+)*$"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "description": "One or more parts of the set's 3D scene, lit up while the rest is shown faintly. The set needs scene in deck.json. Each target is the name of a mesh in that GLB file.",
+          "required": [
+            "type",
+            "targets"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "Which kind of prompt this is.",
+              "const": "model3d"
+            },
+            "targets": {
+              "description": "The meshes to light up. A paired bone names both sides: [\"parietal-l\", \"parietal-r\"].",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "views": {
+              "description": "Where to look from: the first while studying, the second in Recall. Named as an anatomy atlas names them.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "enum": [
+                  "anterior",
+                  "posterior",
+                  "left",
+                  "right",
+                  "superior",
+                  "inferior"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "src"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "description": "The GLB file, as a path inside the set's folder.",
+          "type": "string",
+          "pattern": "^(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+(?:/(?!\\.{1,2}(?:/|$))(?=[^/]*[^/\\s])[^/\\\\:]+)*$"
+        },
+        "closest": {
+          "description": "How near the view may come to a small part, as a share of the distance that shows the whole scene. 1 never moves in. A hand wants most of itself in view to place a wrist bone (0.72); a whole skeleton has to come in a long way to show a kneecap (0.22).",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "alone": {
+          "description": "Show each prompt's parts by themselves and nothing else of the scene. For a set of separate objects, such as solid shapes.",
+          "type": "boolean"
+        },
+        "frame": {
+          "description": "The meshes the view is fitted to, when the scene holds more than the set asks about. \"targets\" means every mesh an item points at.",
+          "oneOf": [
+            {
+              "const": "targets"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    "generate": {
+      "type": "object",
+      "required": [
+        "rule"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "description": "\"times-tables\" makes one item for every product from from × from to to × to.",
+          "enum": [
+            "times-tables"
+          ]
+        },
+        "from": {
+          "description": "The smallest number multiplied.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "to": {
+          "description": "The largest number multiplied.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

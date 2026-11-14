@@ -3,6 +3,7 @@ import { Progress } from '../core/progress.ts'
 import { createScheduler, type Scheduler } from '../core/scheduler.ts'
 import type { SavedSession } from '../core/session.ts'
 import { fieldsOf, withEdit, type ItemEdit, type ItemFields } from '../core/edit.ts'
+import { checkingOf, stampsOf, type Approved, type Checking } from '../core/review.ts'
 import type { Attempt, Deck, Item, NewOrder } from '../core/types.ts'
 import type { DeckOptions } from '../storage/store.ts'
 import type { Vault } from '../vault/index.ts'
@@ -36,6 +37,7 @@ export async function openStudy(vault: Vault, onSaveError: (message: string) => 
   const paused = new Map<string, SavedSession>()
   for (const [deckId, state] of Object.entries(saved)) if (isSavedLesson(state)) paused.set(deckId, state)
   for (const deck of vault.decks) applyOptions(deck, options[deck.id] ?? {})
+  approveKnown(vault, options, new Set(attempts.map((attempt) => attempt.deckId)), onSaveError)
   const memory = Memory.replay(rules, vault.decks, attempts)
   const log = [...attempts]
   const progress = new Progress(memory, (attempt) => {
@@ -45,6 +47,43 @@ export async function openStudy(vault: Vault, onSaveError: (message: string) => 
     })
   })
   return { vault, progress, log, paused, options }
+}
+
+/**
+ * Approve the sets that need no looking over, without asking. The app's own
+ * example sets, while their files are as the app ships them, are approved
+ * however often those files are updated. A set that was in the vault before
+ * sets had to be approved is taken as approved the first time it is seen:
+ * one that has been studied, or an older copy of an example.
+ */
+function approveKnown(vault: Vault, options: Record<string, DeckOptions>, studied: ReadonlySet<string>, onSaveError: (message: string) => void): void {
+  for (const deck of vault.decks) {
+    const before = options[deck.id]?.approved
+    const trusted = vault.trusted?.has(deck.id) ?? false
+    const wasHere = studied.has(deck.id) || (vault.examples?.has(deck.id) ?? false)
+    if (!trusted && (before !== undefined || !wasHere)) continue
+    const stamps = stampsOf(deck.items, originalOf)
+    if (before !== undefined && sameStamps(before, stamps)) continue
+    options[deck.id] = { ...options[deck.id], approved: stamps }
+    vault.store.saveOptions(deck.id, options[deck.id]).catch((error: unknown) => {
+      onSaveError(error instanceof Error ? error.message : String(error))
+    })
+  }
+}
+
+function sameStamps(a: Approved, b: Approved): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
+/** Whether a set is waiting to be looked over, and which of its items are. */
+export function checkingFor(study: Study, deck: Deck): Checking {
+  return checkingOf(deck.items, originalOf, study.options[deck.id]?.approved)
+}
+
+/** Approve every item of a set as its files have it now. */
+export function approveDeck(study: Study, deck: Deck, onSaveError: (message: string) => void): void {
+  changeOptions(study, deck, { approved: stampsOf(deck.items, originalOf) }, onSaveError)
 }
 
 /**

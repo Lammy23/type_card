@@ -21,7 +21,14 @@ export type Verdict =
 
 const NONE: Live = { kind: 'none' }
 
-/** Compares typed text with the accepted answers of every item in a set. */
+/**
+ * Compares typed text with the accepted answers of every item in a set.
+ *
+ * In a set of records an item is only ever compared with the items of its own
+ * kind of card. "Quebec" answers four kinds of card about Quebec, and none of
+ * those is a mix-up with another. Nor should the capital "Quebec City" make
+ * the province wait for a pause on a card that asks for provinces.
+ */
 export class Matcher {
   readonly normalize: Normalize
   /** False for sets where case, accents and punctuation carry meaning. */
@@ -59,7 +66,7 @@ export class Matcher {
       // Niger must not be accepted the instant it is typed if Nigeria is in
       // the set: the person may be on their way to the wrong answer.
       const beginsSibling = this.entries.some(
-        (e) => e.item.id !== item.id && isProperPrefix(typed, e.key) && !own.includes(e.key),
+        (e) => e.item.id !== item.id && e.item.card === item.card && isProperPrefix(typed, e.key) && !own.includes(e.key),
       )
       // Nor must Bosnia cut off someone typing Bosnia and Herzegovina: a short
       // answer that begins a longer one of the same item waits as well.
@@ -73,7 +80,7 @@ export class Matcher {
     // Still on the way to the right answer: `niger` while the card is Nigeria.
     if (own.some((key) => key.startsWith(typed))) return NONE
     const beginsAnother = this.entries.some(
-      (e) => e.item.id !== other.id && isProperPrefix(typed, e.key),
+      (e) => e.item.id !== other.id && e.item.card === item.card && isProperPrefix(typed, e.key),
     )
     return { kind: 'confusion', other, settle: beginsAnother ? 'pause' : 'now' }
   }
@@ -93,7 +100,7 @@ export class Matcher {
   }
 
   private ownerOf(key: string, except: Item): Item | null {
-    return this.entries.find((e) => e.key === key && e.item.id !== except.id)?.item ?? null
+    return this.entries.find((e) => e.key === key && e.item.id !== except.id && e.item.card === except.card)?.item ?? null
   }
 }
 

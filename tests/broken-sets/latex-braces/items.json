@@ -1,0 +1,4 @@
+[
+  {"id":"half","answers":["one half"],"prompt":{"type":"latex","src":"\\frac{1}{2"}},
+  {"id":"set","answers":["empty set"],"prompt":{"type":"latex","src":"\\{\\}"}}
+]

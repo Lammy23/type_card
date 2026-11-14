@@ -287,3 +287,18 @@ describe('order of new items', () => {
     rmSync(dir, { recursive: true, force: true })
   })
 })
+
+describe('approvals', () => {
+  it('are kept with the other options, and an empty one is not the same as none', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'typecard-approved-'))
+    const file = join(dir, 'progress.db')
+    const store = await SqliteStore.open(nodeDriver(file))
+    await store.saveOptions('gases', { approved: { He: '0abc', Ne: '0def' }, lessonSize: 4 })
+    await store.saveOptions('empty', { approved: {} })
+    await store.close()
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.loadOptions()).toEqual({ gases: { approved: { He: '0abc', Ne: '0def' }, lessonSize: 4 }, empty: { approved: {} } })
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})

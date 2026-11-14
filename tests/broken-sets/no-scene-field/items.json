@@ -1,0 +1,3 @@
+[
+  {"id":"cube","answers":["cube"],"prompt":{"type":"model3d","targets":["cube"]}}
+]

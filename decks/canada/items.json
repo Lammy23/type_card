@@ -1,0 +1,15 @@
+[
+  {"id":"on","name":"Ontario","capital":"Toronto","abbr":"ON","map":"img/on-map.png","flag":"img/on-flag.png","arms":"img/on-arms.png"},
+  {"id":"qc","name":"Quebec","capital":["Quebec City","Quebec"],"abbr":"QC","map":"img/qc-map.png","flag":"img/qc-flag.png","arms":"img/qc-arms.png"},
+  {"id":"ns","name":"Nova Scotia","capital":"Halifax","abbr":"NS","map":"img/ns-map.png","flag":"img/ns-flag.png","arms":"img/ns-arms.png"},
+  {"id":"nb","name":"New Brunswick","capital":"Fredericton","abbr":"NB","map":"img/nb-map.png","flag":"img/nb-flag.png","arms":"img/nb-arms.png"},
+  {"id":"mb","name":"Manitoba","capital":"Winnipeg","abbr":"MB","map":"img/mb-map.png","flag":"img/mb-flag.png","arms":"img/mb-arms.png"},
+  {"id":"bc","name":"British Columbia","capital":"Victoria","abbr":"BC","map":"img/bc-map.png","flag":"img/bc-flag.png","arms":"img/bc-arms.png"},
+  {"id":"pe","name":["Prince Edward Island","PEI"],"capital":"Charlottetown","abbr":"PE","map":"img/pe-map.png","flag":"img/pe-flag.png","arms":"img/pe-arms.png"},
+  {"id":"sk","name":"Saskatchewan","capital":"Regina","abbr":"SK","map":"img/sk-map.png","flag":"img/sk-flag.png","arms":"img/sk-arms.png"},
+  {"id":"ab","name":"Alberta","capital":"Edmonton","abbr":"AB","map":"img/ab-map.png","flag":"img/ab-flag.png","arms":"img/ab-arms.png"},
+  {"id":"nl","name":["Newfoundland and Labrador","Newfoundland"],"capital":"St. John's","abbr":"NL","map":"img/nl-map.png","flag":"img/nl-flag.png","arms":"img/nl-arms.png"},
+  {"id":"nt","name":["Northwest Territories","NWT"],"capital":"Yellowknife","abbr":"NT","map":"img/nt-map.png","flag":"img/nt-flag.png","arms":"img/nt-arms.png"},
+  {"id":"yt","name":["Yukon","Yukon Territory"],"capital":"Whitehorse","abbr":"YT","map":"img/yt-map.png","flag":"img/yt-flag.png","arms":"img/yt-arms.png"},
+  {"id":"nu","name":"Nunavut","capital":"Iqaluit","abbr":"NU","map":"img/nu-map.png","flag":"img/nu-flag.png","arms":"img/nu-arms.png"}
+]

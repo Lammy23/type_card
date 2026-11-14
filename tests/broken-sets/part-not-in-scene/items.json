@@ -1,0 +1,5 @@
+[
+  {"id":"cube","answers":["cube"],"prompt":{"type":"model3d","targets":["cube"]}},
+  {"id":"sphere","answers":["sphere"],"prompt":{"type":"model3d","targets":["sphere-l","sphere-r"]}},
+  {"id":"cone","answers":["cone"],"prompt":{"type":"model3d","targets":["cones"]}}
+]

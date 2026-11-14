@@ -103,6 +103,16 @@ pub fn write_file(vault: &Path, relative: &str, contents: impl AsRef<[u8]>) -> R
   fs::write(&target, contents).map_err(describe)
 }
 
+/// Read a text file inside the vault. `None` when there is no such file.
+/// Used for the files the app keeps up to date there for agents.
+pub fn read_text(vault: &Path, relative: &str) -> Result<Option<String>, String> {
+  let target = resolve_inside(vault, relative)?;
+  if !target.is_file() {
+    return Ok(None);
+  }
+  fs::read_to_string(&target).map(Some).map_err(describe)
+}
+
 /// The folder of one set, checked: a single folder name directly inside the
 /// vault, not the app's own folder, and holding a deck.json. Anything else is
 /// refused, so a mistake can never point a removal at the wrong folder.
@@ -235,6 +245,17 @@ mod tests {
     scene.extend(0..=255u8);
     write_file(vault.path(), "skull/scene.glb", &scene).unwrap();
     assert_eq!(fs::read(vault.path().join("skull").join("scene.glb")).unwrap(), scene);
+  }
+
+  #[test]
+  fn reads_text_it_wrote_and_nothing_outside_the_vault() {
+    let vault = tempdir().unwrap();
+    write_file(vault.path(), ".claude/skills/typecard-set/SKILL.md", "How to make a set.\n").unwrap();
+    assert_eq!(read_text(vault.path(), ".claude/skills/typecard-set/SKILL.md").unwrap().as_deref(), Some("How to make a set.\n"));
+    assert_eq!(read_text(vault.path(), "AGENTS.md").unwrap(), None);
+    // A folder is not a file.
+    assert_eq!(read_text(vault.path(), ".claude").unwrap(), None);
+    assert!(read_text(vault.path(), "../secrets.txt").is_err());
   }
 
   #[test]
