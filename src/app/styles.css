@@ -25,7 +25,9 @@
   /* 3D prompts: the lit part and the ghost of everything around it. */
   --bone: #cdb98f;
   --ghost: #5c6b80;
-  /* The edges of a model shown on its own. Dark in both themes, as an ink line. */
+  /* A model shown on its own, such as a solid shape: its faces and its edges.
+     On paper the edges are an ink line. */
+  --model-fill: #cdb98f;
   --model-edge: #17202b;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
@@ -57,7 +59,10 @@
     --recall-5: #b7d3f6;
     --bone: #efe2c4;
     --ghost: #aab8cc;
-    --model-edge: #0b0e13;
+    /* On a dark ground a dark line sinks into the background, so the edges are
+       drawn light, and the faces a shade deeper so the edges show on them too. */
+    --model-fill: #c9b994;
+    --model-edge: #e5eaf1;
     color-scheme: dark;
   }
 }
@@ -1586,4 +1591,109 @@ td[data-tone='again'] {
   .pad:focus-within .caret {
     animation: none;
   }
+}
+
+/* ---- managing a set ------------------------------------------------------ */
+
+.set-manage {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  margin-top: 8px;
+}
+
+.set-manage h2 {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.set-manage-actions,
+.more-sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-danger {
+  background: var(--again);
+  border-color: var(--again);
+  color: var(--card);
+  font-weight: 600;
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.confirm {
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 22px 24px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--margin);
+  border-radius: 10px;
+  box-shadow: 0 24px 60px -24px var(--shadow);
+}
+
+.confirm::backdrop {
+  background: rgba(10, 13, 18, 0.45);
+}
+
+.confirm h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.confirm-body {
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.confirm .problem {
+  margin-top: 12px;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.set-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding-bottom: 6px;
+}
+
+.set-option .setting-text span {
+  font-weight: 600;
+}
+
+.set-option .setting-text p {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-value {
+  min-width: 2.5ch;
+  text-align: center;
+  font: 600 1.1rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

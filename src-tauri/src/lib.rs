@@ -33,6 +33,12 @@ fn vault_write_file(vault: String, relative: String, contents: Vec<u8>) -> Resul
   vault::write_file(Path::new(&vault), &relative, contents)
 }
 
+/// Move one set's folder to the Recycle Bin.
+#[tauri::command]
+fn vault_remove_deck(vault: String, folder: String) -> Result<(), String> {
+  vault::remove_deck(Path::new(&vault), &folder)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -52,7 +58,8 @@ pub fn run() {
       default_vault_parent,
       vault_create,
       vault_open,
-      vault_write_file
+      vault_write_file,
+      vault_remove_deck
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

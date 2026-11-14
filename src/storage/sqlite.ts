@@ -1,5 +1,5 @@
 import type { Attempt } from '../core/types.ts'
-import type { Store } from './store.ts'
+import type { DeckOptions, Store } from './store.ts'
 
 /**
  * The few calls this store needs from a SQLite connection. The Tauri SQL
@@ -32,6 +32,10 @@ const SCHEMA = [
     view TEXT
   )`,
   'CREATE INDEX IF NOT EXISTS attempts_by_item ON attempts (deck_id, item_id)',
+  `CREATE TABLE IF NOT EXISTS deck_options (
+    deck_id TEXT PRIMARY KEY,
+    lesson_size INTEGER
+  )`,
 ]
 
 interface Row {
@@ -123,6 +127,38 @@ export class SqliteStore implements Store {
             attempt.run == null ? null : Math.round(attempt.run),
           ],
         ),
+      )
+    this.last = write
+    return write.then(() => {})
+  }
+
+  removeDeck(deckId: string): Promise<void> {
+    const write = this.last.catch(() => {}).then(() => this.db.execute('DELETE FROM attempts WHERE deck_id = ?', [deckId]))
+    this.last = write
+    return write.then(() => {})
+  }
+
+  async loadOptions(): Promise<Record<string, DeckOptions>> {
+    await this.last.catch(() => {})
+    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null }>('SELECT deck_id, lesson_size FROM deck_options')
+    const options: Record<string, DeckOptions> = {}
+    for (const row of rows) {
+      if (row.lesson_size !== null) options[row.deck_id] = { lessonSize: row.lesson_size }
+    }
+    return options
+  }
+
+  saveOptions(deckId: string, options: DeckOptions): Promise<void> {
+    const write = this.last
+      .catch(() => {})
+      .then(() =>
+        options.lessonSize === undefined
+          ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
+          : this.db.execute(
+              `INSERT INTO deck_options (deck_id, lesson_size) VALUES (?, ?)
+               ON CONFLICT(deck_id) DO UPDATE SET lesson_size = excluded.lesson_size`,
+              [deckId, options.lessonSize],
+            ),
       )
     this.last = write
     return write.then(() => {})

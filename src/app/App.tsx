@@ -4,16 +4,16 @@ import type { SessionPlan } from '../core/session.ts'
 import { bestRun, runsOf } from '../core/runs.ts'
 import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
-import { openBrowserVault } from '../vault/browser.ts'
+import { openBrowserVault, removeBrowserDeck, restoreBrowserDecks } from '../vault/browser.ts'
 import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
-import { addExamples, declineExamples, openVault } from '../vault/tauri.ts'
+import { addExamples, declineExamples, exampleFolders, keepExamples, openVault, removeDeck, updateExamples } from '../vault/tauri.ts'
 import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
 import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { openStudy, type Study } from './study.ts'
+import { applyOptions, defaultLessonSize, openStudy, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -36,24 +36,32 @@ export function App() {
   const [selected, setSelected] = useState(0)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
+  const [staleClosed, setStaleClosed] = useState(false)
   useArrowNav()
 
-  const open = async (load: () => Promise<Study>, describe: string) => {
-    setBoot({ status: 'loading' })
+  /** `keep` leaves the screen and the chosen set as they are: the same vault is being read again. */
+  const open = async (load: () => Promise<Study>, describe: string, keep = false) => {
+    if (!keep) setBoot({ status: 'loading' })
     try {
       const study = await load()
       rememberVault(study.vault.path)
       setSaveError(null)
-      setOfferClosed(false)
-      setRoute({ name: 'home' })
-      setSelected(0)
+      if (!keep) {
+        setOfferClosed(false)
+        setStaleClosed(false)
+        setRoute({ name: 'home' })
+        setSelected(0)
+      }
       setBoot({ status: 'ready', study })
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error)
       setBoot({ status: 'choose', error: `${describe}: ${reason}` })
     }
   }
-  const openPath = (path: string) => open(async () => openStudy(await openVault(path), setSaveError), 'That vault could not be opened')
+  const openPath = (path: string, keep = false) =>
+    open(async () => openStudy(await openVault(path), setSaveError), 'That vault could not be opened', keep)
+  const openPreview = (keep = false) =>
+    open(async () => openStudy(await openBrowserVault(), setSaveError), 'Could not load the example sets', keep)
 
   // Open the last vault once, at startup. The ref keeps React's development
   // double-run of effects from opening it twice.
@@ -63,7 +71,7 @@ export function App() {
     started.current = true
     void restoreCompact().catch(() => {})
     if (!isDesktop) {
-      void open(async () => openStudy(await openBrowserVault(), setSaveError), 'Could not load the example sets')
+      void openPreview()
       return
     }
     const last = rememberedVault()
@@ -87,7 +95,36 @@ export function App() {
   const memory = progress.memory
   const today = dayOf(Date.now())
   const home = () => setRoute({ name: 'home' })
-  const offered = vault.path !== null && !offerClosed ? (vault.newExamples ?? []) : []
+  const offered = !offerClosed ? (vault.newExamples ?? []).filter((example) => example.fresh) : []
+  const stale = !staleClosed ? (vault.staleExamples ?? []) : []
+
+  /** Read the vault again after its files or its log changed, staying where we are. */
+  const reread = async () => {
+    await vault.store.close().catch(() => {})
+    if (vault.path === null) await openPreview(true)
+    else await openPath(vault.path, true)
+  }
+  /** Add example sets the vault does not have. In the preview this puts removed ones back. */
+  const addSets = async (examples: readonly { folder: string }[]) => {
+    if (vault.path === null) restoreBrowserDecks(examples.map((example) => example.folder))
+    else await addExamples(vault.path, examples)
+    await reread()
+  }
+  /** Erase every attempt on a set. Its items become new again. */
+  const resetDeck = async (deck: Deck) => {
+    await vault.store.removeDeck(deck.id)
+    await open(async () => openStudy(vault, setSaveError), 'Progress could not be read again', true)
+  }
+  /** Take a set out of the vault. Its folder goes to the Recycle Bin; its progress stays in the log. */
+  const removeSet = async (deck: Deck) => {
+    const folder = vault.folders[deck.id]
+    if (!folder) throw new Error(`could not tell which folder ${deck.name} is in`)
+    if (vault.path === null) removeBrowserDeck(folder)
+    else await removeDeck(vault.path, folder)
+    setRoute({ name: 'home' })
+    setSelected((index) => Math.max(0, Math.min(index, vault.decks.length - 2)))
+    await reread()
+  }
   const bestOf = (deck: Deck) => bestRun(runsOf(study.log, deck))?.timeMs ?? null
   const play = (plan: SessionPlan, title: string, deck: Deck | null) => {
     if (plan.segments.every((segment) => segment.cards.length === 0)) return
@@ -140,7 +177,28 @@ export function App() {
 
   if (route.name === 'grid') {
     const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
-    if (deck) return <GridScreen deck={deck} memory={memory} attempts={study.log} today={today} onExit={home} />
+    if (deck) {
+      return (
+        <GridScreen
+          deck={deck}
+          memory={memory}
+          attempts={study.log}
+          today={today}
+          isExample={exampleFolders().includes(vault.folders[deck.id] ?? '')}
+          inBrowser={vault.path === null}
+          onReset={() => resetDeck(deck)}
+          onRemove={() => removeSet(deck)}
+          defaultLessonSize={defaultLessonSize(deck)}
+          onLessonSize={async (size) => {
+            const options = size === null || size === defaultLessonSize(deck) ? {} : { lessonSize: size }
+            applyOptions(deck, options)
+            setBoot({ status: 'ready', study: { ...study } })
+            await vault.store.saveOptions(deck.id, options).catch((error: unknown) => setSaveError(message(error)))
+          }}
+          onExit={home}
+        />
+      )
+    }
   }
 
   return (
@@ -151,20 +209,21 @@ export function App() {
       selected={Math.min(selected, Math.max(0, vault.decks.length - 1))}
       saveError={saveError}
       newExamples={offered.map((example) => example.name)}
-      onAddExamples={async () => {
-        const path = vault.path
-        if (path === null) return
-        await addExamples(path, offered).then(
-          async () => {
-            await vault.store.close().catch(() => {})
-            await openPath(path)
-          },
-          (error: unknown) => setSaveError(error instanceof Error ? error.message : String(error)),
-        )
-      }}
+      onAddExamples={() => addSets(offered).catch((error: unknown) => setSaveError(message(error)))}
       onDeclineExamples={() => {
         if (vault.path !== null) declineExamples(vault.path, offered)
         setOfferClosed(true)
+      }}
+      missingExamples={(vault.newExamples ?? []).filter((example) => !offered.includes(example))}
+      onAddExample={(example) => addSets([example]).catch((error: unknown) => setSaveError(message(error)))}
+      staleExamples={stale.map((example) => example.name)}
+      onUpdateExamples={async () => {
+        if (vault.path === null) return
+        await updateExamples(vault.path, stale).then(reread, (error: unknown) => setSaveError(message(error)))
+      }}
+      onKeepExamples={async () => {
+        if (vault.path !== null) await keepExamples(vault.path, stale)
+        setStaleClosed(true)
       }}
       onSelect={setSelected}
       onReview={review}
@@ -184,4 +243,8 @@ export function App() {
       }
     />
   )
+}
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }

@@ -20,6 +20,13 @@ interface Props {
   newExamples: string[]
   onAddExamples: () => Promise<void>
   onDeclineExamples: () => void
+  /** Example sets not in this vault that are not being pushed forward: removed or turned down before. */
+  missingExamples: { folder: string; name: string }[]
+  onAddExample: (example: { folder: string; name: string }) => Promise<void>
+  /** Names of example sets in this vault that the app has a newer copy of. */
+  staleExamples: string[]
+  onUpdateExamples: () => Promise<void>
+  onKeepExamples: () => Promise<void>
   onSelect: (index: number) => void
   onReview: () => void
   onLearn: (deck: Deck) => void
@@ -36,6 +43,7 @@ interface Props {
 /** Today's work and the sets in the vault. Everything here works from the keyboard. */
 export function HomeScreen(props: Props) {
   const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, onSettings, bests } = props
+  const { missingExamples, onAddExample, staleExamples, onUpdateExamples, onKeepExamples } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const muted = useMuted()
   const compact = useCompact()
@@ -47,9 +55,12 @@ export function HomeScreen(props: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+      // Held down, the keys that choose a set repeat, the way a held arrow
+      // runs down a list of files. A held key never starts anything twice.
+      if (event.repeat && !['ArrowDown', 'ArrowUp', 'j', 'k'].includes(key)) return
       // A focused button answers Enter and Space itself. Every other key still
       // works, so clicking a button does not switch the keyboard off.
       if (event.target instanceof HTMLButtonElement && (key === 'Enter' || key === ' ')) return
@@ -139,6 +150,22 @@ export function HomeScreen(props: Props) {
             <button type="button" className="btn" onClick={onDeclineExamples}>
               Not now
             </button>
+          </span>
+        </div>
+      )}
+      {staleExamples.length > 0 && (
+        <div className="offer">
+          <p>
+            This version of the app has a newer copy of <b>{staleExamples.join(', ')}</b>. Updating replaces the set's files
+            with the app's copy and keeps your progress. The old files go to the Recycle Bin.
+          </p>
+          <span className="offer-actions">
+            <BusyButton className="btn btn-primary" busyLabel="Updating…" onClick={onUpdateExamples}>
+              Update
+            </BusyButton>
+            <BusyButton className="btn" onClick={onKeepExamples}>
+              Keep mine
+            </BusyButton>
           </span>
         </div>
       )}
@@ -239,10 +266,21 @@ export function HomeScreen(props: Props) {
         </ul>
       )}
 
+      {missingExamples.length > 0 && (
+        <div className="more-sets">
+          <span className="note">Example sets not in this vault:</span>
+          {missingExamples.map((example) => (
+            <BusyButton key={example.folder} className="btn btn-quiet" busyLabel="Adding…" onClick={() => onAddExample(example)}>
+              Add {example.name}
+            </BusyButton>
+          ))}
+        </div>
+      )}
+
       <p className="keys">
         <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>J</kbd> <kbd>K</kbd> choose a set
         <span className="keys-gap" />
-        Pre-test asks new items cold. What you already know skips its lesson. Speedrun is the whole set against the clock.
+        Pre-test asks new items cold. What you already know skips its lesson. Speedrun is the whole set against the clock. Mastery is where a set is reset or removed.
       </p>
     </main>
   )

@@ -103,6 +103,24 @@ pub fn write_file(vault: &Path, relative: &str, contents: impl AsRef<[u8]>) -> R
   fs::write(&target, contents).map_err(describe)
 }
 
+/// The folder of one set, checked: a single folder name directly inside the
+/// vault, not the app's own folder, and holding a deck.json. Anything else is
+/// refused, so a mistake can never point a removal at the wrong folder.
+pub fn deck_folder(vault: &Path, folder: &str) -> Result<PathBuf, String> {
+  let single = Path::new(folder).components().count() == 1 && !folder.starts_with('.');
+  let target = if single { resolve_inside(vault, folder)? } else { PathBuf::new() };
+  if !single || !target.join("deck.json").is_file() {
+    return Err(format!("\"{folder}\" is not a set in this vault."));
+  }
+  Ok(target)
+}
+
+/// Move a set's folder to the Recycle Bin, from where it can be put back.
+pub fn remove_deck(vault: &Path, folder: &str) -> Result<(), String> {
+  let target = deck_folder(vault, folder)?;
+  trash::delete(&target).map_err(|error| error.to_string())
+}
+
 /// Join `relative` onto the vault, refusing anything that could land outside it.
 pub fn resolve_inside(vault: &Path, relative: &str) -> Result<PathBuf, String> {
   let path = Path::new(relative);
@@ -217,6 +235,17 @@ mod tests {
     scene.extend(0..=255u8);
     write_file(vault.path(), "skull/scene.glb", &scene).unwrap();
     assert_eq!(fs::read(vault.path().join("skull").join("scene.glb")).unwrap(), scene);
+  }
+
+  #[test]
+  fn only_names_a_set_folder_for_removal() {
+    let vault = tempdir().unwrap();
+    write_file(vault.path(), "flags/deck.json", "{}").unwrap();
+    write_file(vault.path(), "notes/readme.txt", "mine").unwrap();
+    assert_eq!(deck_folder(vault.path(), "flags").unwrap(), vault.path().join("flags"));
+    for bad in ["notes", "missing", "", ".", "..", ".typecard", "flags/..", "../flags", "flags/deck.json", r"C:\flags"] {
+      assert!(deck_folder(vault.path(), bad).is_err(), "{bad:?} should be refused");
+    }
   }
 
   #[test]

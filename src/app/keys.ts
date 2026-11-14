@@ -9,7 +9,14 @@ import { useEffect } from 'react'
  * move a slider, and flip a switch. Typing in a text field is never taken.
  */
 
-const CONTROLS = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
+/**
+ * What Up and Down step through. A control taken out of the tab order is left
+ * out too: the mastery grid keeps one cell in it and walks the rest with the
+ * arrows, so its 249 cells are one stop and not 249.
+ */
+const CONTROLS = ['button:not(:disabled)', 'input:not(:disabled)', 'select:not(:disabled)', 'a[href]', '[tabindex]']
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(', ')
 
 function isTextField(target: EventTarget | null): boolean {
   if (target instanceof HTMLTextAreaElement) return true

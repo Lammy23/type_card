@@ -268,3 +268,53 @@ describe('Timing', () => {
     }
   })
 })
+
+describe('Auto-check off: every card waits for Enter', () => {
+  function manual(target: Item, stage: Stage): CardInput {
+    return new CardInput(new Matcher(flags), target, stage, 0, { autoCheck: false })
+  }
+
+  it('does not move on when the text matches', () => {
+    const input = manual(mali, 'recall')
+    expect(type(input, 'mali')).toEqual({ type: 'none' })
+    expect(input.buffer).toBe('mali')
+    const result = input.enter(500)
+    expect(result.type).toBe('done')
+    if (result.type === 'done') expect(result.attempt).toMatchObject({ outcome: 'clean', totalMs: 500 })
+  })
+
+  it('does not call a mix-up or wait out a pause until Enter', () => {
+    const input = manual(mali, 'recall')
+    expect(type(input, 'nigeria')).toEqual({ type: 'none' })
+    expect(input.pendingUntil).toBeNull()
+    const result = input.enter(0)
+    expect(result.type === 'missed' && result.attempt.confusedWith).toBe('ng')
+
+    const niger = manual(item('ne', 'Niger'), 'recall')
+    type(niger, 'niger')
+    expect(niger.pendingUntil).toBeNull()
+    expect(niger.tick(10_000)).toEqual({ type: 'none' })
+  })
+
+  it('still blocks wrong keys in Copy, and waits for Enter at the end', () => {
+    const input = manual(mali, 'copy')
+    expect(type(input, 'x')).toEqual({ type: 'rejected' })
+    expect(type(input, 'mali')).toEqual({ type: 'none' })
+    expect(input.buffer).toBe('Mali')
+    expect(input.enter(0).type).toBe('done')
+  })
+
+  it('ignores Enter on a copy that is not finished', () => {
+    const input = manual(mali, 'copy')
+    type(input, 'ma')
+    expect(input.enter(0)).toEqual({ type: 'none' })
+  })
+
+  it('waits for Enter after retyping a missed answer', () => {
+    const input = manual(mali, 'recall')
+    input.enter(0)
+    expect(input.mode).toBe('fix')
+    expect(type(input, 'mali')).toEqual({ type: 'none' })
+    expect(input.enter(0)).toEqual({ type: 'fixed' })
+  })
+})
