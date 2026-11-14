@@ -4,6 +4,7 @@ import { readDecks, type DeckSource, type Vault } from './vault.ts'
 
 const PROGRESS_KEY = 'typecard.preview.attempts'
 const HIDDEN_KEY = 'typecard.preview.hidden'
+const OPTIONS_KEY = 'typecard.preview.options'
 
 /** Example folders removed from the preview. They stay out until added again. */
 function hidden(): string[] {
@@ -57,10 +58,16 @@ export async function openBrowserVault(): Promise<Vault> {
     })
   }
 
-  const store = new MemoryStore({
-    read: () => localStorage.getItem(PROGRESS_KEY),
-    write: (value) => localStorage.setItem(PROGRESS_KEY, value),
-  })
+  const store = new MemoryStore(
+    {
+      read: () => localStorage.getItem(PROGRESS_KEY),
+      write: (value) => localStorage.setItem(PROGRESS_KEY, value),
+    },
+    {
+      read: () => localStorage.getItem(OPTIONS_KEY),
+      write: (value) => localStorage.setItem(OPTIONS_KEY, value),
+    },
+  )
   return { name: 'Browser preview', path: null, ...readDecks(sources), store, newExamples: missing, staleExamples: [] }
 }
 

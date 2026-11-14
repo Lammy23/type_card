@@ -13,7 +13,7 @@ import { useArrowNav } from './keys.ts'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
-import { openStudy, type Study } from './study.ts'
+import { applyOptions, defaultLessonSize, openStudy, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
@@ -188,6 +188,13 @@ export function App() {
           inBrowser={vault.path === null}
           onReset={() => resetDeck(deck)}
           onRemove={() => removeSet(deck)}
+          defaultLessonSize={defaultLessonSize(deck)}
+          onLessonSize={async (size) => {
+            const options = size === null || size === defaultLessonSize(deck) ? {} : { lessonSize: size }
+            applyOptions(deck, options)
+            setBoot({ status: 'ready', study: { ...study } })
+            await vault.store.saveOptions(deck.id, options).catch((error: unknown) => setSaveError(message(error)))
+          }}
           onExit={home}
         />
       )

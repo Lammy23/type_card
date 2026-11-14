@@ -1666,3 +1666,34 @@ td[data-tone='again'] {
   gap: 8px;
   margin-top: 20px;
 }
+
+.set-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding-bottom: 6px;
+}
+
+.set-option .setting-text span {
+  font-weight: 600;
+}
+
+.set-option .setting-text p {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-value {
+  min-width: 2.5ch;
+  text-align: center;
+  font: 600 1.1rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

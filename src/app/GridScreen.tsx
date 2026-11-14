@@ -4,6 +4,7 @@ import { MASTERED_INTERVAL } from '../core/today.ts'
 import { mixupsOf } from '../core/mixups.ts'
 import type { Attempt, Deck, Item } from '../core/types.ts'
 import { Confirm } from './Confirm.tsx'
+import { LESSON_SIZES } from './study.ts'
 import { PromptView } from './PromptView.tsx'
 import { formatAgo, formatDue, formatPercent, plural } from './format.ts'
 
@@ -21,6 +22,10 @@ interface Props {
   onReset: () => Promise<void>
   /** Take the set out of the vault. */
   onRemove: () => Promise<void>
+  /** What the set's own files ask a lesson to take. */
+  defaultLessonSize: number
+  /** Choose how many new items a lesson takes. Null goes back to the set's default. */
+  onLessonSize: (size: number | null) => Promise<void>
   onExit: () => void
 }
 
@@ -54,7 +59,9 @@ function stepOf(recall: number): number {
 }
 
 /** Every item in a set, coloured by how likely it is to be recalled today. */
-export function GridScreen({ deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit }: Props) {
+export function GridScreen(props: Props) {
+  const { deck, memory, attempts, today, isExample, inBrowser, onReset, onRemove, onExit } = props
+  const { defaultLessonSize, onLessonSize } = props
   const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
   const tried = attempts.some((attempt) => attempt.deckId === deck.id)
   const [view, setView] = useState<'grid' | 'list' | 'mixups'>('grid')
@@ -144,7 +151,7 @@ export function GridScreen({ deck, memory, attempts, today, isExample, inBrowser
   }
 
   return (
-    <main className="screen grid-screen">
+    <main className="screen grid-screen" data-arrow-nav>
       <header className="play-head">
         <button type="button" className="btn" onClick={onExit}>
           <kbd>Esc</kbd> Home
@@ -313,6 +320,43 @@ export function GridScreen({ deck, memory, attempts, today, isExample, inBrowser
 
       <section className="set-manage" aria-labelledby="set-manage-title">
         <h2 id="set-manage-title">This set</h2>
+        <div className="set-option">
+          <div className="setting-text">
+            <span id="lesson-size-label">New items per lesson</span>
+            <p>
+              How many new items Learn takes at a time.{' '}
+              {deck.lessonSize === defaultLessonSize ? "This is the set's default." : `The set's default is ${defaultLessonSize}.`}
+            </p>
+          </div>
+          <div className="stepper" role="group" aria-labelledby="lesson-size-label">
+            <button
+              type="button"
+              className="btn btn-square"
+              aria-label="Fewer"
+              disabled={deck.lessonSize <= LESSON_SIZES.min}
+              onClick={() => void onLessonSize(deck.lessonSize - 1)}
+            >
+              −
+            </button>
+            <output className="stepper-value" aria-live="polite">
+              {deck.lessonSize}
+            </output>
+            <button
+              type="button"
+              className="btn btn-square"
+              aria-label="More"
+              disabled={deck.lessonSize >= Math.min(LESSON_SIZES.max, deck.items.length)}
+              onClick={() => void onLessonSize(deck.lessonSize + 1)}
+            >
+              +
+            </button>
+            {deck.lessonSize !== defaultLessonSize && (
+              <button type="button" className="btn btn-quiet" onClick={() => void onLessonSize(null)}>
+                Use default
+              </button>
+            )}
+          </div>
+        </div>
         <div className="set-manage-actions">
           <button type="button" className="btn" disabled={!tried} onClick={() => setAsking('reset')}>
             Reset progress

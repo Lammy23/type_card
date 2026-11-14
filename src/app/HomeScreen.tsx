@@ -55,9 +55,12 @@ export function HomeScreen(props: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+      // Held down, the keys that choose a set repeat, the way a held arrow
+      // runs down a list of files. A held key never starts anything twice.
+      if (event.repeat && !['ArrowDown', 'ArrowUp', 'j', 'k'].includes(key)) return
       // A focused button answers Enter and Space itself. Every other key still
       // works, so clicking a button does not switch the keyboard off.
       if (event.target instanceof HTMLButtonElement && (key === 'Enter' || key === ' ')) return
