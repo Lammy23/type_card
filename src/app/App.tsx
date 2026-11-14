@@ -7,6 +7,7 @@ import type { Deck } from '../core/types.ts'
 import { openBrowserVault } from '../vault/browser.ts'
 import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
 import { addExamples, declineExamples, openVault } from '../vault/tauri.ts'
+import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
@@ -56,6 +57,7 @@ export function App() {
   useEffect(() => {
     if (started.current) return
     started.current = true
+    void restoreCompact().catch(() => {})
     if (!isDesktop) {
       void open(async () => openStudy(await openBrowserVault(), setSaveError), 'Could not load the example sets')
       return

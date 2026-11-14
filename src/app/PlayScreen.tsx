@@ -6,6 +6,7 @@ import type { Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
 import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
+import { canCompact, setCompact, useCompact } from './compact.ts'
 import { play, setMuted, useMuted } from './sound.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
@@ -54,6 +55,7 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
   // The sounds follow what the session reports, so they cannot disagree with
   // it: a key that changed the line, a key that was blocked, a card done, a miss.
   const muted = useMuted()
+  const compact = useCompact()
   const heard = useRef({ length: 0, rejections: 0, cards: 0, misses: 0, fixing: false })
   useEffect(() => {
     const before = heard.current
@@ -99,6 +101,11 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
     if (event.key === 'F2') {
       event.preventDefault()
       setMuted(!muted)
+      return
+    }
+    if (event.key === 'F3' && canCompact) {
+      event.preventDefault()
+      void setCompact(!compact)
       return
     }
     if (!next) {

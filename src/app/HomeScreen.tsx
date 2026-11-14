@@ -1,4 +1,5 @@
 import { formatClock } from './format.ts'
+import { canCompact, setCompact, useCompact } from './compact.ts'
 import { setMuted, useMuted } from './sound.ts'
 import { useEffect } from 'react'
 import type { Memory } from '../core/memory.ts'
@@ -35,6 +36,7 @@ export function HomeScreen(props: Props) {
   const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, bests } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const muted = useMuted()
+  const compact = useCompact()
   const statuses = vault.decks.map((deck) => statusOf(deck, memory, today))
   const due = statuses.reduce((sum, status) => sum + status.due.length, 0)
   const dueSets = statuses.filter((status) => status.due.length > 0).length
@@ -49,6 +51,7 @@ export function HomeScreen(props: Props) {
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 
       if (key === 'F2') setMuted(!muted)
+      else if (key === 'F3' && canCompact) void setCompact(!compact)
       else if (key === 'ArrowDown') onSelect(Math.min(selected + 1, statuses.length - 1))
       else if (key === 'ArrowUp') onSelect(Math.max(selected - 1, 0))
       else if (key === 'r' && due > 0) onReview()
@@ -85,6 +88,17 @@ export function HomeScreen(props: Props) {
           <button type="button" className="btn btn-quiet" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
             Sound {muted ? 'off' : 'on'} <kbd>F2</kbd>
           </button>
+          {canCompact && (
+            <button
+              type="button"
+              className="btn btn-quiet"
+              aria-pressed={compact}
+              title="A small window that stays above the others"
+              onClick={() => void setCompact(!compact)}
+            >
+              {compact ? 'Full window' : 'Compact window'} <kbd>F3</kbd>
+            </button>
+          )}
         </p>
       </header>
 

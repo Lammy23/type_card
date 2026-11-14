@@ -303,9 +303,15 @@ kbd {
 
 .vault-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
+  min-width: 0;
   font-weight: 500;
+}
+
+.vault-name .btn {
+  white-space: nowrap;
 }
 
 .lede {
@@ -1296,6 +1302,111 @@ td[data-tone='again'] {
 
   .slide .prompt[data-prompt='latex'] {
     font-size: 2.4rem;
+  }
+}
+
+/*
+ * A short or narrow window, which is what the compact window is. Everything
+ * that is not the card and the answer steps back: less padding, smaller
+ * cards, no title, and the rounds as bars alone.
+ */
+@media (max-height: 600px), (max-width: 560px) {
+  .screen {
+    padding: 12px 14px 14px;
+  }
+
+  .play {
+    gap: 8px;
+  }
+
+  /* The home screen keeps its controls and gives up its title. */
+  .home {
+    gap: 12px;
+  }
+
+  .home-head > div:first-child {
+    display: none;
+  }
+
+  .masthead {
+    padding-top: 10px;
+  }
+
+  .deck-list {
+    gap: 10px;
+  }
+
+  .play-head {
+    gap: 6px 12px;
+  }
+
+  .play-title,
+  .play-head .btn-quiet {
+    display: none;
+  }
+
+  .stats {
+    gap: 16px;
+    margin-left: auto;
+  }
+
+  .round-name,
+  .round-count {
+    display: none;
+  }
+
+  .rounds {
+    gap: 6px;
+  }
+
+  .pad {
+    --slide-w: 210px;
+    --slide-h: 124px;
+    --image-w: min(300px, 62vw);
+    --image-h: min(170px, 36vh);
+    gap: 8px;
+    padding: 2px 0 30px;
+  }
+
+  .carousel {
+    height: calc(var(--carousel-h) + 22px);
+  }
+
+  /* A picture's neighbours come in closer and smaller, so they are still in
+     the window, and their name is set larger to stay readable. */
+  .slide[data-bare][data-slot='prev'] {
+    transform: translateX(calc(-60% - 12px)) scale(0.28);
+  }
+
+  .slide[data-bare][data-slot='next'] {
+    transform: translateX(calc(60% + 12px)) scale(0.28);
+  }
+
+  .slide[data-bare] .slide-answer {
+    font-size: 3.3rem;
+  }
+
+  .slide .prompt[data-size='short'] {
+    font-size: 3rem;
+  }
+
+  .slide .prompt[data-prompt='latex'] {
+    font-size: 2.1rem;
+  }
+
+  .answer {
+    font-size: 1.6rem;
+  }
+
+  .message {
+    min-height: 2.6em;
+    font-size: 0.86rem;
+    line-height: 1.3;
+  }
+
+  .pad-hint {
+    bottom: 2px;
+    font-size: 0.76rem;
   }
 }
 
