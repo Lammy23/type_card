@@ -84,6 +84,13 @@ export interface SceneFile {
   src: string
   /** Where it can be loaded from. Filled in when the set is loaded. */
   url?: string
+  /**
+   * How near the view may come to a small part, as a share of the distance
+   * that shows the whole scene: 1 never moves in, 0.25 comes in to a quarter.
+   * A hand wants most of itself in view to place a wrist bone; a whole
+   * skeleton has to come in a long way to show a kneecap. Half when left out.
+   */
+  closest?: number
 }
 
 /** The four FSRS grades. The app picks one from what was typed. */

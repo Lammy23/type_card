@@ -1,0 +1,11 @@
+{
+  "id": "skeleton",
+  "name": "Bones of the body",
+  "description": "The skeleton by its main bones and groups of bones: 24 names from skull to toes.",
+  "lessonSize": 8,
+  "scene": {
+    "src": "scene.glb",
+    "closest": 0.22
+  },
+  "source": "Models: \"Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0\", derived from \"BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan\". Exported by tools/build-anatomy-decks.mjs. This set is shared under CC BY-SA 4.0."
+}

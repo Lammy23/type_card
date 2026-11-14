@@ -1,0 +1,141 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import type { Deck } from '../core/types.ts'
+import { canCompact, setCompact, useCompact } from './compact.ts'
+import { PromptView } from './PromptView.tsx'
+
+/** The settings, kept up to date wherever they are shown. */
+export function useSettings(): Settings {
+  return useSyncExternalStore(onSettingsChange, getSettings)
+}
+
+interface Props {
+  /** The vault's sets. One with a 3D scene is borrowed to show the sway as it is set. */
+  decks: readonly Deck[]
+  onExit: () => void
+}
+
+/** Every choice about how the app behaves, on one screen. Each takes effect at once. */
+export function SettingsScreen({ decks, onExit }: Props) {
+  const settings = useSettings()
+  const compact = useCompact()
+  const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
+  const sampleItem = sample?.items.find((item) => item.prompt.type === 'model3d')
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      onExit()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onExit])
+
+  return (
+    <main className="screen settings">
+      <header className="play-head">
+        <button type="button" className="btn" onClick={onExit}>
+          <kbd>Esc</kbd> Home
+        </button>
+        <h1 className="play-title">Settings</h1>
+      </header>
+
+      <section className="setting-group" aria-labelledby="settings-sound">
+        <h2 id="settings-sound">Sound</h2>
+        <Switch
+          id="setting-sound"
+          label="Key sounds"
+          about="A click for each key, and a note when a card is done or missed. F2 switches this from anywhere."
+          on={settings.sound}
+          onChange={(sound) => updateSettings({ sound })}
+        />
+        <Switch
+          id="setting-streak"
+          label="Streak sounds"
+          about="Each clean answer in a row sounds a step higher than the last. A miss starts the climb again."
+          on={settings.streakSound}
+          disabled={!settings.sound}
+          onChange={(streakSound) => updateSettings({ streakSound })}
+        />
+      </section>
+
+      <section className="setting-group" aria-labelledby="settings-models">
+        <h2 id="settings-models">3D models</h2>
+        <div className="setting">
+          <div className="setting-text">
+            <label htmlFor="setting-sway">Sway speed</label>
+            <p>A model turns a little from side to side so its depth shows without dragging it. Still stops it.</p>
+          </div>
+          <div className="setting-control setting-range">
+            <input
+              id="setting-sway"
+              type="range"
+              min={0}
+              max={SWAY_SPEEDS.length - 1}
+              step={1}
+              value={settings.sway}
+              aria-valuetext={SWAY_SPEEDS[settings.sway].label}
+              onChange={(event) => updateSettings({ sway: Number(event.target.value) })}
+            />
+            <span className="setting-value">{SWAY_SPEEDS[settings.sway].label}</span>
+          </div>
+        </div>
+        {sample && sampleItem && (
+          <div className="setting-preview" aria-hidden="true">
+            {/* Remounted when the sway is switched on or off, so the picture starts or stops. */}
+            <PromptView key={settings.sway === 0 ? 'still' : 'moving'} deck={sample} item={sampleItem} slot="current" stage="copy" />
+          </div>
+        )}
+      </section>
+
+      {canCompact && (
+        <section className="setting-group" aria-labelledby="settings-window">
+          <h2 id="settings-window">Window</h2>
+          <Switch
+            id="setting-compact"
+            label="Compact window"
+            about="A small window that stays above the others, for typing beside a video. F3 switches this from anywhere."
+            on={compact}
+            onChange={(next) => void setCompact(next)}
+          />
+        </section>
+      )}
+    </main>
+  )
+}
+
+interface SwitchProps {
+  id: string
+  label: string
+  about: string
+  on: boolean
+  disabled?: boolean
+  onChange: (on: boolean) => void
+}
+
+/** One on-or-off setting: its name, what it does, and the switch. */
+function Switch({ id, label, about, on, disabled = false, onChange }: SwitchProps) {
+  return (
+    <div className="setting" data-disabled={disabled || undefined}>
+      <div className="setting-text">
+        <label htmlFor={id}>{label}</label>
+        <p>{about}</p>
+      </div>
+      <div className="setting-control">
+        <button
+          id={id}
+          type="button"
+          className="switch"
+          role="switch"
+          aria-checked={on}
+          disabled={disabled}
+          onClick={() => onChange(!on)}
+        >
+          <span className="switch-knob" />
+          <span className="switch-label">{on ? 'On' : 'Off'}</span>
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -11,6 +11,7 @@ import { restoreCompact } from './compact.ts'
 import { GridScreen } from './GridScreen.tsx'
 import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
+import { SettingsScreen } from './SettingsScreen.tsx'
 import { openStudy, type Study } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
@@ -26,6 +27,7 @@ type Route =
   /** `run` changes on every start, so each session gets a fresh screen. */
   | { name: 'play'; run: number; plan: SessionPlan; title: string; deckId: string | null; bestMs: number | null }
   | { name: 'grid'; deckId: string }
+  | { name: 'settings' }
 
 export function App() {
   const [boot, setBoot] = useState<Boot>({ status: 'loading' })
@@ -132,6 +134,8 @@ export function App() {
     )
   }
 
+  if (route.name === 'settings') return <SettingsScreen decks={vault.decks} onExit={home} />
+
   if (route.name === 'grid') {
     const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
     if (deck) return <GridScreen deck={deck} memory={memory} attempts={study.log} today={today} onExit={home} />
@@ -165,6 +169,7 @@ export function App() {
       onLearn={learn}
       onPretest={pretest}
       onSpeedrun={speedrun}
+      onSettings={() => setRoute({ name: 'settings' })}
       bests={new Map(vault.decks.flatMap((deck) => (bestOf(deck) === null ? [] : [[deck.id, bestOf(deck) ?? 0] as const])))}
       onGrid={(deck) => setRoute({ name: 'grid', deckId: deck.id })}
       onSwitchVault={

@@ -86,11 +86,21 @@ function readScene(raw: unknown, items: Item[], where: string, options: ParseOpt
     if (needed) throw new DeckError(`${where}: item "${needed.id}" is a 3D prompt, so deck.json needs "scene", such as "scene.glb"`)
     return undefined
   }
-  if (typeof raw !== 'string' || !isPathInsideSet(raw)) {
+  // Either the path alone, or the path with how near the view may come.
+  const src = isObject(raw) ? raw.src : raw
+  if (typeof src !== 'string' || !isPathInsideSet(src)) {
     throw new DeckError(`${where}: "scene" must be a path inside the set's folder, such as scene.glb`)
   }
-  const url = options.asset?.(raw)
-  return url === undefined ? { src: raw } : { src: raw, url }
+  const scene: SceneFile = { src }
+  const url = options.asset?.(src)
+  if (url !== undefined) scene.url = url
+  if (isObject(raw) && raw.closest !== undefined) {
+    if (typeof raw.closest !== 'number' || !(raw.closest > 0) || raw.closest > 1) {
+      throw new DeckError(`${where}: "scene.closest" must be a number above 0 and no more than 1`)
+    }
+    scene.closest = raw.closest
+  }
+  return scene
 }
 
 /**

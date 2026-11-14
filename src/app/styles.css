@@ -172,6 +172,139 @@ kbd {
   padding: 0 5px;
 }
 
+/* ---- settings ------------------------------------------------------------ */
+
+.settings {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+  max-width: 760px;
+}
+
+.setting-group {
+  display: grid;
+}
+
+.setting-group h2 {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.setting[data-disabled] {
+  opacity: 0.5;
+}
+
+.setting-text {
+  min-width: 0;
+}
+
+.setting-text label {
+  font-weight: 500;
+}
+
+.setting-text p {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  max-width: 56ch;
+}
+
+.setting-control {
+  flex: none;
+}
+
+.setting-range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.setting-range input {
+  width: 150px;
+  accent-color: var(--accent);
+}
+
+.setting-value {
+  min-width: 5.2em;
+  font: 0.84rem var(--font-mono);
+}
+
+.setting-preview {
+  display: grid;
+  place-items: center;
+  padding: 10px 0 0;
+}
+
+.setting-preview .prompt-model {
+  width: 280px;
+  height: 190px;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 0.84rem var(--font-mono);
+  cursor: pointer;
+}
+
+.switch-knob {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--rule-strong);
+  transition: background 0.12s;
+}
+
+.switch-knob::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--card);
+  transition: translate 0.12s;
+}
+
+.switch[aria-checked='true'] .switch-knob {
+  background: var(--accent);
+}
+
+.switch[aria-checked='true'] .switch-knob::after {
+  translate: 16px 0;
+}
+
+.switch-label {
+  min-width: 2.2em;
+  text-align: left;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 /* A control that should not draw the eye: the sound switch. */
 .btn-quiet {
   background: transparent;

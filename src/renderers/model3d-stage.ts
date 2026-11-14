@@ -32,6 +32,8 @@ export interface Shot {
   which: 'study' | 'recall'
   /** Views named by the set. Missing ones are worked out from the model. */
   views?: readonly ModelView[]
+  /** The nearest the view may come to a small part, as a share of the whole-scene distance. Half when left out. */
+  closest?: number
   /** How far the viewer has turned the model away from the view, in radians. */
   turn?: { yaw: number; pitch: number }
   /** CSS colours for the lit parts and for the ghost. */
@@ -211,14 +213,15 @@ export async function loadStage(url: string): Promise<Stage3D> {
 
       // The whole scene fits in the picture, with a little air. A small part
       // would be a speck at that distance, so the eye comes in towards it: as
-      // near as leaves the part a third of the frame, and never nearer than half way.
+      // near as leaves the part about two fifths of the frame, and never nearer
+      // than the set allows, so the part keeps enough around it to be placed.
       const lit = shot.targets.flatMap((name) => pointsOf.get(name) ?? [])
       const far = reach(outline, whole.center) * 1.07
       let distance = far
       const aim = whole.center.clone()
       if (lit.length > 0) {
         const middle = new Box3().setFromPoints(lit).getCenter(new Vector3())
-        distance = Math.min(far, Math.max(far * 0.5, reach(lit, middle) * 3))
+        distance = Math.min(far, Math.max(far * (shot.closest ?? 0.5), reach(lit, middle) * 2.4))
         aim.lerp(middle, Math.min(1, (1 - distance / far) * 2))
       }
       camera.position.copy(aim).addScaledVector(eye, distance)

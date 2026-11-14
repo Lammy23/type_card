@@ -127,6 +127,13 @@ describe('3D prompts', () => {
     expect(deck.items[1].prompt).toEqual({ type: 'model3d', targets: ['vomer'] })
   })
 
+  it('takes the scene with how near the view may come', () => {
+    const deck = parseDeck(skull([bone('vomer', ['vomer'])], { src: 'scene.glb', closest: 0.25 }))
+    expect(deck.scene).toEqual({ src: 'scene.glb', closest: 0.25 })
+    expect(() => parseDeck(skull([bone('vomer', ['vomer'])], { src: 'scene.glb', closest: 0 }))).toThrow(/"scene.closest" must be a number above 0/)
+    expect(() => parseDeck(skull([bone('vomer', ['vomer'])], { src: '../scene.glb' }))).toThrow(/"scene" must be a path inside the set/)
+  })
+
   it('leaves the scene off a set that has none', () => {
     expect('scene' in parseDeck({ id: 'x', name: 'X', items: [{ id: 'a', answers: ['a'], prompt: { type: 'text', src: 'A' } }] })).toBe(false)
   })

@@ -1,50 +1,31 @@
 import { useSyncExternalStore } from 'react'
+import { getSettings, onSettingsChange, updateSettings } from '../settings.ts'
 
 /**
  * The sounds of typing: a soft click for each key, a duller one for a key
  * that was blocked, a small rising note when a card is done and a low one
  * for a miss. They are made on the spot from short bursts of noise and plain
- * tones, so there are no sound files to ship. One switch mutes them all, and
- * the choice is remembered.
+ * tones, so there are no sound files to ship. One switch in the settings
+ * mutes them all. Another makes the note for a clean answer climb for as long
+ * as a streak of them holds.
  */
 export type Sound = 'key' | 'blocked' | 'hit' | 'miss'
 
-const MUTE_KEY = 'typecard.sound'
-const listeners = new Set<() => void>()
-let muted = read()
-
-function read(): boolean {
-  try {
-    return localStorage.getItem(MUTE_KEY) === 'off'
-  } catch {
-    return false
-  }
-}
-
-export function isMuted(): boolean {
-  return muted
-}
-
 export function setMuted(next: boolean): void {
-  muted = next
-  try {
-    localStorage.setItem(MUTE_KEY, next ? 'off' : 'on')
-  } catch {
-    // Without storage the choice lasts until the app is closed.
-  }
-  for (const listener of listeners) listener()
+  updateSettings({ sound: !next })
 }
 
 /** Whether sound is muted, kept up to date wherever it is shown. */
 export function useMuted(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    () => muted,
-  )
+  return useSyncExternalStore(onSettingsChange, () => !getSettings().sound)
 }
+
+/**
+ * How many semitones the note for a clean answer is raised at each length of
+ * streak. It climbs a five-note scale, which sounds like a tune going up
+ * rather than a siren, and stops a little over an octave up, before it gets shrill.
+ */
+const CLIMB = [0, 2, 4, 7, 9, 12, 14]
 
 let context: AudioContext | null = null
 let noise: AudioBuffer | null = null
@@ -96,8 +77,13 @@ function note(ctx: AudioContext, from: number, to: number, level: number, length
   tone.stop(ctx.currentTime + length + 0.02)
 }
 
-export function play(sound: Sound): void {
-  if (muted) return
+/**
+ * `streak` is how many clean answers in a row this one makes, for a hit. The
+ * first sounds as it always did, and each one after it a step higher. Every
+ * fifth in a row gets a second, brighter note on top.
+ */
+export function play(sound: Sound, streak = 0): void {
+  if (!getSettings().sound) return
   const ctx = audio()
   if (!ctx) return
   switch (sound) {
@@ -108,9 +94,13 @@ export function play(sound: Sound): void {
     case 'blocked':
       click(ctx, 420, 0.22, 0.06)
       break
-    case 'hit':
-      note(ctx, 660, 990, 0.07, 0.14)
+    case 'hit': {
+      const steps = getSettings().streakSound ? CLIMB[Math.min(Math.max(streak, 1), CLIMB.length) - 1] : 0
+      const lift = 2 ** (steps / 12)
+      note(ctx, 660 * lift, 990 * lift, 0.07, 0.14)
+      if (getSettings().streakSound && streak > 0 && streak % 5 === 0) note(ctx, 1320 * lift, 1980 * lift, 0.035, 0.3)
       break
+    }
     case 'miss':
       note(ctx, 220, 165, 0.09, 0.26)
       break

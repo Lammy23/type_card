@@ -56,7 +56,9 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
   // it: a key that changed the line, a key that was blocked, a card done, a miss.
   const muted = useMuted()
   const compact = useCompact()
-  const heard = useRef({ length: 0, rejections: 0, cards: 0, misses: 0, fixing: false })
+  const heard = useRef({ length: 0, rejections: 0, cards: 0, hits: 0, misses: 0, fixing: false })
+  // Clean Cue and Recall answers in a row. Copy does not count: the answer is on screen.
+  const streak = useRef(0)
   useEffect(() => {
     const before = heard.current
     const playing = snapshot.status === 'playing'
@@ -64,11 +66,18 @@ export function PlayScreen({ plan, title, recorder, today, bestMs = null, action
       length: playing ? snapshot.buffer.length : 0,
       rejections: playing ? snapshot.rejections : before.rejections,
       cards: snapshot.stats.cards,
+      hits: snapshot.stats.hits,
       misses: snapshot.stats.misses,
       fixing: playing && snapshot.mode === 'fix',
     }
     heard.current = now
-    if (now.misses > before.misses) play('miss')
+    if (now.misses > before.misses) {
+      streak.current = 0
+      play('miss')
+    } else if (now.hits > before.hits) {
+      streak.current++
+      play('hit', streak.current)
+    }
     // A card that leaves after its answer was retyped has had its sound already.
     else if (now.cards > before.cards) play(before.fixing ? 'key' : 'hit')
     else if (now.rejections > before.rejections) play('blocked')

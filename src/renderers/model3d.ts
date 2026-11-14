@@ -1,5 +1,6 @@
 import type { Deck, Item } from '../core/types.ts'
 import type { Stage3D } from './model3d-stage.ts'
+import { swaySeconds } from '../settings.ts'
 import type { PromptRenderer, RenderSlot } from './types.ts'
 
 /**
@@ -10,7 +11,8 @@ import type { PromptRenderer, RenderSlot } from './types.ts'
  * A model on a card is never quite still. It sways slowly about its view, a
  * little differently each time, so its depth shows without the viewer having
  * to turn it. The sway is small enough that the view still reads as the side
- * it is. It stops for anyone who has asked their system for less motion.
+ * it is. Its speed is a setting, and it stops for anyone who has asked their
+ * system for less motion.
  *
  * The scene is loaded once for the whole set. Each card is a 2D canvas that
  * the scene is drawn onto, so any number of cards share one WebGL context.
@@ -129,18 +131,22 @@ const SWAY_ROUND = 0.3
 const SWAY_TIP = 0.085
 
 /**
- * How far the model has swung at `now`. Two slow waves that never line up
- * the same way twice, so it reads as idle movement and not as a pendulum.
- * It eases in on a new card, and holds off for a moment after a drag.
+ * How far the model has swung at `now`. A slow swing with a slower, smaller
+ * one laid over it, so it reads as idle movement and not as a pendulum. How
+ * long a swing takes is the person's choice in the settings. It eases in on
+ * a new card, and holds off for a moment after a drag.
  */
 function swayOf(picture: Picture, now: number): { yaw: number; pitch: number } {
-  const t = ((now - picture.born) / 1000) * picture.pace
+  const seconds = swaySeconds()
+  if (seconds <= 0) return { yaw: 0, pitch: 0 }
+  // How far round the swing the card is, in radians. Each card goes at its own pace.
+  const angle = (((now - picture.born) / 1000) * picture.pace * Math.PI * 2) / seconds
   const ease = (ms: number, over: number) => Math.max(0, Math.min(1, ms / over))
   const strength = ease(now - picture.born, 900) * ease(now - picture.heldAt - 1200, 1500)
   const p = picture.phase
   return {
-    yaw: strength * SWAY_ROUND * (0.72 * Math.sin(t / 1.15 + p) + 0.28 * Math.sin(t / 0.43 + p * 2.3)),
-    pitch: strength * SWAY_TIP * (0.7 * Math.sin(t / 1.7 + p * 1.6) + 0.3 * Math.sin(t / 0.61 + p)),
+    yaw: strength * SWAY_ROUND * (0.8 * Math.sin(angle + p) + 0.2 * Math.sin(angle * 0.37 + p * 2.3)),
+    pitch: strength * SWAY_TIP * (0.75 * Math.sin(angle * 0.61 + p * 1.6) + 0.25 * Math.sin(angle * 0.23 + p)),
   }
 }
 
@@ -150,7 +156,7 @@ const stillness = window.matchMedia('(prefers-reduced-motion: reduce)')
 let frame = 0
 
 function animate(canvas: HTMLCanvasElement): void {
-  if (stillness.matches) return
+  if (stillness.matches || swaySeconds() <= 0) return
   moving.add(canvas)
   if (moving.size === 1) requestAnimationFrame(tick)
 }
@@ -162,6 +168,12 @@ function tick(now: number): void {
     const picture = pictures.get(canvas)
     if (!picture || !canvas.isConnected || stillness.matches) {
       moving.delete(canvas)
+      continue
+    }
+    // Switched to Still in the settings: come to rest on the plain view.
+    if (swaySeconds() <= 0) {
+      moving.delete(canvas)
+      paint(canvas, true, now)
       continue
     }
     // The current card moves on every frame. Its neighbours are small and
@@ -208,6 +220,7 @@ function paint(canvas: HTMLCanvasElement, again = false, now = performance.now()
     targets: picture.item.prompt.targets,
     views: picture.item.prompt.views,
     which: picture.which,
+    closest: picture.deck.scene?.closest,
     turn: moving.has(canvas) ? add(picture.turn, swayOf(picture, now)) : picture.turn,
     solid: style.getPropertyValue('--bone').trim() || '#e9dcc3',
     ghost: style.getPropertyValue('--ghost').trim() || '#8a97aa',

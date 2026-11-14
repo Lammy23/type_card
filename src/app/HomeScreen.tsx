@@ -24,6 +24,7 @@ interface Props {
   onLearn: (deck: Deck) => void
   onPretest: (deck: Deck) => void
   onSpeedrun: (deck: Deck) => void
+  onSettings: () => void
   /** Each set's best speedrun time in ms, by set id. A set with no complete run is absent. */
   bests: ReadonlyMap<string, number>
   onGrid: (deck: Deck) => void
@@ -33,7 +34,7 @@ interface Props {
 
 /** Today's work and the sets in the vault. Everything here works from the keyboard. */
 export function HomeScreen(props: Props) {
-  const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, bests } = props
+  const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, onSettings, bests } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const muted = useMuted()
   const compact = useCompact()
@@ -51,6 +52,7 @@ export function HomeScreen(props: Props) {
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 
       if (key === 'F2') setMuted(!muted)
+      else if (key === ',') onSettings()
       else if (key === 'F3' && canCompact) void setCompact(!compact)
       else if (key === 'ArrowDown') onSelect(Math.min(selected + 1, statuses.length - 1))
       else if (key === 'ArrowUp') onSelect(Math.max(selected - 1, 0))
@@ -87,6 +89,9 @@ export function HomeScreen(props: Props) {
           )}
           <button type="button" className="btn btn-quiet" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
             Sound {muted ? 'off' : 'on'} <kbd>F2</kbd>
+          </button>
+          <button type="button" className="btn btn-quiet" onClick={onSettings}>
+            Settings <kbd>,</kbd>
           </button>
           {canCompact && (
             <button

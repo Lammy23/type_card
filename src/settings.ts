@@ -1,0 +1,74 @@
+/**
+ * The choices a person makes about how the app behaves, kept on this
+ * computer. They are about taste and not about what has been learned, so
+ * they live beside the app and not in the vault.
+ */
+export interface Settings {
+  /** Key clicks and the notes for a card done or missed. */
+  sound: boolean
+  /** Whether the note for a clean answer climbs while a streak holds. */
+  streakSound: boolean
+  /** How fast 3D models sway: an index into `SWAY_SPEEDS`. */
+  sway: number
+}
+
+/**
+ * The speeds on offer, slowest first. `seconds` is how long one swing from
+ * side to side and back takes. Zero means the model keeps still.
+ */
+export const SWAY_SPEEDS = [
+  { label: 'Still', seconds: 0 },
+  { label: 'Very slow', seconds: 36 },
+  { label: 'Slow', seconds: 24 },
+  { label: 'Medium', seconds: 15 },
+  { label: 'Fast', seconds: 9 },
+] as const
+
+const KEY = 'typecard.settings'
+const DEFAULTS: Settings = { sound: true, streakSound: true, sway: 2 }
+
+const listeners = new Set<() => void>()
+let current = load()
+
+function load(): Settings {
+  const settings = { ...DEFAULTS }
+  try {
+    // The sound switch had a key of its own before there were settings.
+    if (localStorage.getItem('typecard.sound') === 'off') settings.sound = false
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof Settings, unknown>>
+    if (typeof saved.sound === 'boolean') settings.sound = saved.sound
+    if (typeof saved.streakSound === 'boolean') settings.streakSound = saved.streakSound
+    if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
+      settings.sway = saved.sway
+    }
+  } catch {
+    // No storage, or a damaged copy: the defaults will do.
+  }
+  return settings
+}
+
+export function getSettings(): Settings {
+  return current
+}
+
+export function updateSettings(change: Partial<Settings>): void {
+  current = { ...current, ...change }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current))
+    localStorage.removeItem('typecard.sound')
+  } catch {
+    // Without storage the choice lasts until the app is closed.
+  }
+  for (const listener of listeners) listener()
+}
+
+/** Be told when a setting changes. Returns the way to stop being told. */
+export function onSettingsChange(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** Seconds for one full sway of a 3D model, or 0 when models are to keep still. */
+export function swaySeconds(): number {
+  return SWAY_SPEEDS[current.sway]?.seconds ?? 0
+}
