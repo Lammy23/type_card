@@ -36,8 +36,19 @@ describe('Matcher.live: text still being typed', () => {
     expect(flags.live(nigeria, 'nigeria')).toEqual({ kind: 'match', settle: 'now' })
   })
 
-  it('does not wait when the longer name is the item\'s own alias', () => {
-    expect(flags.live(usa, 'united states')).toEqual({ kind: 'match', settle: 'now' })
+  it('waits when the answer begins a longer answer of the same item, so the longer one is not cut off', () => {
+    // "United States" begins "United States of America".
+    expect(flags.live(usa, 'united states')).toEqual({ kind: 'match', settle: 'pause' })
+    expect(flags.live(usa, 'usa')).toEqual({ kind: 'match', settle: 'now' })
+    expect(flags.live(usa, 'united states of america')).toEqual({ kind: 'match', settle: 'now' })
+  })
+
+  it('accepts a short form after the pause, and the full name when typed on', () => {
+    const bosnia = item('ba', 'Bosnia and Herzegovina', 'Bosnia')
+    const m = new Matcher(deck([bosnia]))
+    expect(m.live(bosnia, 'bosnia')).toEqual({ kind: 'match', settle: 'pause' })
+    expect(m.live(bosnia, 'bosnia and')).toEqual({ kind: 'none' })
+    expect(m.live(bosnia, 'bosnia and herzegovina')).toEqual({ kind: 'match', settle: 'now' })
   })
 
   it('ends the attempt when another item\'s full name is typed', () => {

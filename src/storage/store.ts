@@ -1,9 +1,14 @@
+import type { ItemEdit } from '../core/edit.ts'
 import type { Attempt } from '../core/types.ts'
 
 /** Choices made for one set, kept in the vault beside its progress. Absent means the set's own default. */
 export interface DeckOptions {
   /** How many new items a lesson takes. */
   lessonSize?: number
+  /** Other answers this set no longer accepts, by item id. The first answer of an item is always accepted. */
+  turnedOff?: Record<string, string[]>
+  /** Changes made to questions in the app, by item id, laid over the set's files. */
+  edits?: Record<string, ItemEdit>
 }
 
 /**
@@ -21,5 +26,9 @@ export interface Store {
   loadOptions(): Promise<Record<string, DeckOptions>>
   /** Replace the options for one set. Empty options go back to the set's defaults. */
   saveOptions(deckId: string, options: DeckOptions): Promise<void>
+  /** Each set's unfinished lesson, as it was saved, by set id. */
+  loadPaused(): Promise<Record<string, unknown>>
+  /** Keep a set's unfinished lesson, replacing any before it. Null forgets it. */
+  savePaused(deckId: string, state: unknown): Promise<void>
   close(): Promise<void>
 }

@@ -16,10 +16,19 @@ export class MemoryStore implements Store {
   private readonly slot: TextSlot | null
   private readonly optionsSlot: TextSlot | null
   private options: Record<string, DeckOptions> = {}
+  private readonly pausedSlot: TextSlot | null
+  private paused: Record<string, unknown> = {}
 
-  constructor(slot: TextSlot | null = null, optionsSlot: TextSlot | null = null) {
+  constructor(slot: TextSlot | null = null, optionsSlot: TextSlot | null = null, pausedSlot: TextSlot | null = null) {
     this.slot = slot
     this.optionsSlot = optionsSlot
+    this.pausedSlot = pausedSlot
+    try {
+      const parsed: unknown = JSON.parse(pausedSlot?.read() ?? '{}')
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) this.paused = parsed as Record<string, unknown>
+    } catch {
+      // A damaged copy means no lesson is waiting.
+    }
     try {
       const parsed: unknown = JSON.parse(optionsSlot?.read() ?? '{}')
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) this.options = parsed as Record<string, DeckOptions>
@@ -61,6 +70,16 @@ export class MemoryStore implements Store {
     if (Object.keys(options).length === 0) delete this.options[deckId]
     else this.options[deckId] = { ...options }
     this.optionsSlot?.write(JSON.stringify(this.options))
+  }
+
+  async loadPaused(): Promise<Record<string, unknown>> {
+    return structuredClone(this.paused)
+  }
+
+  async savePaused(deckId: string, state: unknown): Promise<void> {
+    if (state === null || state === undefined) delete this.paused[deckId]
+    else this.paused[deckId] = structuredClone(state)
+    this.pausedSlot?.write(JSON.stringify(this.paused))
   }
 
   async close(): Promise<void> {}

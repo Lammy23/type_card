@@ -46,3 +46,33 @@ describe('keyboard navigation on every screen', () => {
     for (const name of Object.keys(EXEMPT)) expect(screens.map((screen) => screen.name)).toContain(name)
   })
 })
+
+/**
+ * Small-step buttons repeat while held (see hold.ts). A stepper's buttons are
+ * the square ones beside a number, so each of those must opt in. A button that
+ * starts, opens, deletes or switches something must not.
+ */
+describe('press and hold on step buttons', () => {
+  const buttons = readdirSync(dir)
+    .filter((file) => file.endsWith('.tsx'))
+    .flatMap((file) =>
+      [...readFileSync(join(dir, file), 'utf8').matchAll(/<button\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
+    )
+  const steppers = buttons.filter((button) => /\bbtn-square\b/.test(button.attributes))
+
+  it('finds the step buttons', () => {
+    expect(steppers.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('has every step button repeat while held', () => {
+    for (const button of steppers) {
+      expect(button.attributes, `a step button in ${button.file} needs data-repeat`).toMatch(/\bdata-repeat\b/)
+    }
+  })
+
+  it('never repeats a button that does more than take a small step', () => {
+    for (const button of buttons.filter((candidate) => /\bdata-repeat\b/.test(candidate.attributes))) {
+      expect(button.attributes, `only step buttons may repeat (${button.file})`).toMatch(/\bbtn-square\b/)
+    }
+  })
+})

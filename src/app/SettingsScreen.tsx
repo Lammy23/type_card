@@ -1,8 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import { SPELLING_RULES } from '../core/spelling.ts'
 import type { Deck } from '../core/types.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { PromptView } from './PromptView.tsx'
+import { ShortcutsTable } from './ShortcutsTable.tsx'
 import { play } from './sound.ts'
 
 /** The settings, kept up to date wherever they are shown. */
@@ -30,7 +32,7 @@ export function SettingsScreen({ decks, onExit }: Props) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
       event.preventDefault()
       onExit()
     }
@@ -56,6 +58,24 @@ export function SettingsScreen({ decks, onExit }: Props) {
           on={settings.autoCheck}
           onChange={(autoCheck) => updateSettings({ autoCheck })}
         />
+      </section>
+
+      <section className="setting-group" aria-labelledby="settings-spelling">
+        <h2 id="settings-spelling">Short spellings</h2>
+        <p className="setting-group-about">
+          Shortenings every set accepts. Other names a set accepts, such as Bosnia for Bosnia and Herzegovina, are chosen
+          for each set on its Mastery screen.
+        </p>
+        {SPELLING_RULES.map((rule) => (
+          <Switch
+            key={rule.id}
+            id={`setting-spelling-${rule.id}`}
+            label={rule.label}
+            about={`${rule.example[1]} is accepted for ${rule.example[0]}.`}
+            on={settings.spelling[rule.id]}
+            onChange={(on) => updateSettings({ spelling: { ...settings.spelling, [rule.id]: on } })}
+          />
+        ))}
       </section>
 
       <section className="setting-group" aria-labelledby="settings-sound">
@@ -128,6 +148,15 @@ export function SettingsScreen({ decks, onExit }: Props) {
             <PromptView key={settings.sway === 0 ? 'still' : 'moving'} deck={sample} item={sampleItem} slot="current" stage="copy" />
           </div>
         )}
+      </section>
+
+      <section className="setting-group" aria-labelledby="settings-shortcuts">
+        <h2 id="settings-shortcuts">Shortcuts</h2>
+        <p className="setting-group-about">
+          Keys you can change. During play every letter is part of an answer, so a shortcut needs Ctrl or Alt with a
+          letter, or a key that types nothing, such as an arrow or End.
+        </p>
+        <ShortcutsTable />
       </section>
 
       {canCompact && (

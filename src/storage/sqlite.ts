@@ -1,4 +1,5 @@
 import type { Attempt } from '../core/types.ts'
+import type { ItemEdit } from '../core/edit.ts'
 import type { DeckOptions, Store } from './store.ts'
 
 /**
@@ -36,6 +37,10 @@ const SCHEMA = [
     deck_id TEXT PRIMARY KEY,
     lesson_size INTEGER
   )`,
+  `CREATE TABLE IF NOT EXISTS paused_lessons (
+    deck_id TEXT PRIMARY KEY,
+    state TEXT NOT NULL
+  )`,
 ]
 
 interface Row {
@@ -56,6 +61,47 @@ interface Row {
   run: number | null
 }
 
+/** Turned-off answers as stored: a JSON object of item id to a list of answers. Anything else is none. */
+function parseTurnedOff(text: string | null): Record<string, string[]> | null {
+  if (!text) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const out: Record<string, string[]> = {}
+    for (const [itemId, answers] of Object.entries(parsed)) {
+      if (Array.isArray(answers)) out[itemId] = answers.filter((answer): answer is string => typeof answer === 'string')
+    }
+    return Object.keys(out).length > 0 ? out : null
+  } catch {
+    return null
+  }
+}
+
+/** Question edits as stored: a JSON object of item id to the fields changed. Anything unreadable is left out. */
+function parseEdits(text: string | null): Record<string, ItemEdit> | null {
+  if (!text) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const out: Record<string, ItemEdit> = {}
+    for (const [itemId, raw] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!raw || typeof raw !== 'object') continue
+      const fields = raw as Record<string, unknown>
+      const edit: ItemEdit = {}
+      if (Array.isArray(fields.answers) && fields.answers.every((answer) => typeof answer === 'string') && fields.answers.length > 0) {
+        edit.answers = fields.answers as string[]
+      }
+      if (typeof fields.clue === 'string' || fields.clue === null) edit.clue = fields.clue
+      if (typeof fields.explain === 'string' || fields.explain === null) edit.explain = fields.explain
+      if (typeof fields.src === 'string') edit.src = fields.src
+      if (Object.keys(edit).length > 0) out[itemId] = edit
+    }
+    return Object.keys(out).length > 0 ? out : null
+  } catch {
+    return null
+  }
+}
+
 /** The attempt log in a SQLite file. */
 export class SqliteStore implements Store {
   private readonly db: SqlDriver
@@ -72,6 +118,10 @@ export class SqliteStore implements Store {
     // A log made before speedruns has no column for the run an attempt was in.
     const columns = await db.select<{ name: string }>('PRAGMA table_info(attempts)')
     if (!columns.some((column) => column.name === 'run')) await db.execute('ALTER TABLE attempts ADD COLUMN run INTEGER')
+    // Nor do options saved before other answers could be turned off.
+    const optionColumns = await db.select<{ name: string }>('PRAGMA table_info(deck_options)')
+    if (!optionColumns.some((column) => column.name === 'turned_off')) await db.execute('ALTER TABLE deck_options ADD COLUMN turned_off TEXT')
+    if (!optionColumns.some((column) => column.name === 'edits')) await db.execute('ALTER TABLE deck_options ADD COLUMN edits TEXT')
     return new SqliteStore(db)
   }
 
@@ -140,10 +190,18 @@ export class SqliteStore implements Store {
 
   async loadOptions(): Promise<Record<string, DeckOptions>> {
     await this.last.catch(() => {})
-    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null }>('SELECT deck_id, lesson_size FROM deck_options')
+    const rows = await this.db.select<{ deck_id: string; lesson_size: number | null; turned_off: string | null; edits: string | null }>(
+      'SELECT deck_id, lesson_size, turned_off, edits FROM deck_options',
+    )
     const options: Record<string, DeckOptions> = {}
     for (const row of rows) {
-      if (row.lesson_size !== null) options[row.deck_id] = { lessonSize: row.lesson_size }
+      const chosen: DeckOptions = {}
+      if (row.lesson_size !== null) chosen.lessonSize = row.lesson_size
+      const turnedOff = parseTurnedOff(row.turned_off)
+      if (turnedOff) chosen.turnedOff = turnedOff
+      const edits = parseEdits(row.edits)
+      if (edits) chosen.edits = edits
+      if (Object.keys(chosen).length > 0) options[row.deck_id] = chosen
     }
     return options
   }
@@ -152,12 +210,48 @@ export class SqliteStore implements Store {
     const write = this.last
       .catch(() => {})
       .then(() =>
-        options.lessonSize === undefined
+        options.lessonSize === undefined && !options.turnedOff && !options.edits
           ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
           : this.db.execute(
-              `INSERT INTO deck_options (deck_id, lesson_size) VALUES (?, ?)
-               ON CONFLICT(deck_id) DO UPDATE SET lesson_size = excluded.lesson_size`,
-              [deckId, options.lessonSize],
+              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits) VALUES (?, ?, ?, ?)
+               ON CONFLICT(deck_id) DO UPDATE SET
+                 lesson_size = excluded.lesson_size, turned_off = excluded.turned_off, edits = excluded.edits`,
+              [
+                deckId,
+                options.lessonSize ?? null,
+                options.turnedOff ? JSON.stringify(options.turnedOff) : null,
+                options.edits ? JSON.stringify(options.edits) : null,
+              ],
+            ),
+      )
+    this.last = write
+    return write.then(() => {})
+  }
+
+  async loadPaused(): Promise<Record<string, unknown>> {
+    await this.last.catch(() => {})
+    const rows = await this.db.select<{ deck_id: string; state: string }>('SELECT deck_id, state FROM paused_lessons')
+    const paused: Record<string, unknown> = {}
+    for (const row of rows) {
+      try {
+        paused[row.deck_id] = JSON.parse(row.state)
+      } catch {
+        // A damaged row is a lesson that cannot be taken up. It is left out.
+      }
+    }
+    return paused
+  }
+
+  savePaused(deckId: string, state: unknown): Promise<void> {
+    const write = this.last
+      .catch(() => {})
+      .then(() =>
+        state === null || state === undefined
+          ? this.db.execute('DELETE FROM paused_lessons WHERE deck_id = ?', [deckId])
+          : this.db.execute(
+              `INSERT INTO paused_lessons (deck_id, state) VALUES (?, ?)
+               ON CONFLICT(deck_id) DO UPDATE SET state = excluded.state`,
+              [deckId, JSON.stringify(state)],
             ),
       )
     this.last = write

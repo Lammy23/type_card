@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Type Card Build Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -180,7 +185,8 @@ tbody th { font-weight: 600; }
 .sources { font-size: 0.86rem; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 18px; display: grid; gap: 8px; }
 .sources ul { gap: 4px; max-width: none; }
 </style>
-
+</head>
+<body>
 <div class="page">
   <nav class="rail" aria-label="On this page">
     <p class="rail-label">On this page</p>
@@ -194,15 +200,16 @@ tbody th { font-weight: 600; }
       <li><a href="#models">3D pipeline</a></li>
       <li><a href="#architecture">Architecture</a></li>
       <li><a href="#milestones">Milestones</a></li>
+      <li><a href="#built">What was built</a></li>
       <li><a href="#risks">Risks</a></li>
-      <li><a href="#defaults">Defaults to confirm</a></li>
+      <li><a href="#defaults">Defaults, settled</a></li>
       <li><a href="#setup">Before starting</a></li>
     </ul>
   </nav>
 
   <main class="main">
     <header class="masthead" id="decisions">
-      <p class="eyebrow">Build plan · 14 November 2026</p>
+      <p class="eyebrow">Build plan · 14 November 2026 · updated with what was built</p>
       <h1>Type Card</h1>
       <p class="lede">Spaced repetition where every answer is typed. A prompt appears, you type its name, and the next card slides in the moment your text matches. It is built for complete sets: every flag, the times tables, all the bones of the skull.</p>
       <dl class="decisions">
@@ -219,7 +226,7 @@ tbody th { font-weight: 600; }
         <div>
           <dt>First version</dt>
           <dd class="pick">Text, image and LaTeX prompts, then 3D models</dd>
-          <dd class="why">Image occlusion and Anki import are parked under Later.</dd>
+          <dd class="why">Image occlusion and Anki import were parked under Later, which now lives in the plan for what comes next.</dd>
         </div>
         <div>
           <dt>Typing</dt>
@@ -310,6 +317,7 @@ tbody th { font-weight: 600; }
         <li>Text is compared after folding: case, accents, punctuation and extra spaces are ignored, so <code>cote d ivoire</code> matches Côte d'Ivoire.</li>
         <li>Each item lists its accepted answers and the first one is displayed. USA, United States and United States of America can all pass.</li>
         <li>A set can switch folding off where it carries meaning, such as chemical symbols (Co and CO) or vocabulary with accents.</li>
+        <li><b>As built:</b> short spellings are rules for every set rather than answers written out in each one: Saint as St, Mount as Mt, and as &amp;, and a leading The left out. Each can be switched off in Settings. A set's other answers can also be turned off one by one, on its Mastery screen, sorted into short forms (Bosnia, UK) and other names (Burma, Holland).</li>
       </ul>
 
       <h3>From what happened to a rating</h3>
@@ -328,7 +336,7 @@ tbody th { font-weight: 600; }
 
       <h3>Rules for the awkward cases</h3>
       <dl class="rules">
-        <div><dt>Names that start other names</dt><dd>If the flag is Niger and you meant Nigeria, instant advance would reward the wrong answer at <code>niger</code>. Items whose answer begins a sibling's answer wait for Enter, or a 600 ms pause, before accepting.</dd></div>
+        <div><dt>Names that start other names</dt><dd>If the flag is Niger and you meant Nigeria, instant advance would reward the wrong answer at <code>niger</code>. Items whose answer begins a sibling's answer wait for Enter, or a 600 ms pause, before accepting. As built, the same wait applies when a short answer begins a longer answer of the same item, so Bosnia does not cut off Bosnia and Herzegovina.</dd></div>
         <div><dt>Mix-ups</dt><dd>Typing another item's full name ends the attempt at once and shows which one you typed. The pair is logged, so the app can later drill the two together.</dd></div>
         <div><dt>One grade a day</dt><dd>The first Recall attempt of the day sets the rating. Later attempts that day are practice and leave the schedule alone. The day rolls over at 04:00.</dd></div>
         <div><dt>After a miss</dt><dd>The answer and its explanation appear, you type the answer once, and the card returns after two others. It leaves the session only after a clean Recall.</dd></div>
@@ -413,7 +421,7 @@ tbody th { font-weight: 600; }
       <p>A set is a folder you can edit by hand. Each item has its accepted answers, one prompt, and an optional clue and explanation.</p>
 <pre><code>decks/
   times-tables/   deck.json                          items generated from a rule
-  flags/          deck.json   items.csv   img/*.svg
+  flags/          deck.json   items.json  img/*.svg
   skull/          deck.json   items.json  scene.glb</code></pre>
 <pre><code>{ "id": "7x8", "answers": ["56"],
   "prompt": { "type": "latex", "src": "7 \\times 8" } }
@@ -440,6 +448,7 @@ tbody th { font-weight: 600; }
         <li><b>Flags</b>: 195 countries from openly licensed SVGs. Proves images, aliases, the Niger rule and the pre-test.</li>
         <li><b>Skull</b>: the 8 names from Speed Anatomy's first level, then all 14 (22 bones, with pairs counted once). Proves 3D.</li>
       </ul>
+      <p class="note">As built, seven sets ship with the app: Times tables (121), Flags of the world (249, from your own Anki deck: 195 countries, then 54 territories), Element symbols (8, for text prompts), Bones of the skull (14), Bones of the hand (12), Bones of the body (24) and Solid shapes (12).</p>
     </section>
 
     <section id="models">
@@ -491,7 +500,7 @@ tbody th { font-weight: 600; }
 
             <rect class="box" x="686" y="70" width="144" height="52" rx="5"/>
             <text class="t" x="758" y="92" text-anchor="middle">SQLite file</text>
-            <text class="sub" x="758" y="108" text-anchor="middle">attempts, cards</text>
+            <text class="sub" x="758" y="108" text-anchor="middle">attempts, options</text>
 
             <line class="ln" x1="156" y1="96" x2="202" y2="96" marker-end="url(#ar-a)"/>
             <text class="sub" x="180" y="88" text-anchor="middle">attempt</text>
@@ -543,28 +552,34 @@ tbody th { font-weight: 600; }
           <tbody>
             <tr><th scope="row">Shell</th><td>Tauri</td><td class="num">2.12</td><td>Native window, file access, SQLite</td></tr>
             <tr><th scope="row">Language</th><td>TypeScript</td><td class="num">7.0</td><td>Everything outside the shell</td></tr>
-            <tr><th scope="row">UI</th><td>React with Vite</td><td class="num">19.3 / 8.3</td><td>Play, Sets and Stats screens</td></tr>
+            <tr><th scope="row">UI</th><td>React with Vite</td><td class="num">19.3 / 8.3</td><td>Vault, Home, Play, Mastery, Settings and Edit screens</td></tr>
             <tr><th scope="row">Scheduler</th><td>ts-fsrs</td><td class="num">6.0</td><td>FSRS intervals</td></tr>
             <tr><th scope="row">3D</th><td>three.js</td><td class="num">0.187</td><td>Model prompts</td></tr>
             <tr><th scope="row">Maths</th><td>KaTeX</td><td class="num">0.19</td><td>LaTeX prompts</td></tr>
-            <tr><th scope="row">Storage</th><td>SQLite through tauri-plugin-sql</td><td class="num">2.6</td><td>Attempt log and card state</td></tr>
-            <tr><th scope="row">Model tools</th><td>gltf-transform, Blender</td><td class="num">4.5 / 4.5</td><td>Export and slim the meshes</td></tr>
-            <tr><th scope="row">Tests</th><td>Vitest, Playwright</td><td class="num">5.1 / 1.65</td><td>Core rules, the play loop</td></tr>
+            <tr><th scope="row">Storage</th><td>SQLite through tauri-plugin-sql</td><td class="num">2.6</td><td>Attempt log, set options, unfinished lessons</td></tr>
+            <tr><th scope="row">Model tools</th><td>Blender</td><td class="num">4.5</td><td>Export the meshes. Slimming was not needed.</td></tr>
+            <tr><th scope="row">Tests</th><td>Vitest, cargo test</td><td class="num">5.1</td><td>Core rules, storage, screens; the Rust vault commands</td></tr>
           </tbody>
         </table>
       </div>
 
-<pre><code>src/core/        answer matching, input, session, grading, schedule, deck   (no DOM)
+<pre><code>src/core/        answer matching, input, session, grading, schedule, deck,
+                 spelling rules, question edits                            (no DOM)
 src/renderers/   text, image, latex, model3d
-src/storage/     one interface: tauri-sqlite, in-memory
-src/app/         React screens: Play, Sets, Stats
-src-tauri/       Rust shell and permissions
+src/storage/     one interface: SQLite, in-memory
+src/vault/       opening, creating and changing a vault; example sets
+src/app/         React screens: Vault, Home, Play, Mastery, Settings, Edit
+src-tauri/       Rust shell: vault commands and permissions
 decks/           starter sets
-tools/           model pipeline scripts</code></pre>
-<pre><code>attempts(id, item_id, ts, day, mode, stage, outcome, rating, typed, confused_with,
-         first_key_ms, total_ms, keystrokes, backspaces, view)   -- source of truth
-cards(item_id, due, state_json, last_graded_day)                 -- rebuilt from attempts
-runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and speedruns</code></pre>
+tools/           scripts that build the sets and export the models</code></pre>
+<pre><code>-- As built, in the vault at .typecard/progress.db
+attempts(id, deck_id, item_id, ts, day, mode, stage, outcome, rating, typed,
+         confused_with, first_key_ms, total_ms, keystrokes, backspaces, view, run)
+                                     -- the source of truth; run marks a speedrun
+deck_options(deck_id, lesson_size, turned_off, edits)
+                                     -- per set: lesson size, answers turned off, question edits
+paused_lessons(deck_id, state)       -- a lesson left part-way, to resume on the same card</code></pre>
+      <p class="note">The planned <code>cards</code> and <code>runs</code> tables were not needed. Card state, due dates, speedrun times and mix-ups are all replayed from the attempt log when a vault opens.</p>
     </section>
 
     <section id="milestones">
@@ -577,6 +592,7 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
             <h3>Setup</h3>
             <p>Install Rust and Node 24. Scaffold Tauri, React, Vite and Vitest. Start a git repository.</p>
             <p class="done"><b>Done when</b> <code>npm run tauri dev</code> opens a window and <code>npm test</code> passes one test.</p>
+            <p class="note">Status: built. Rust and Node 26 turned out to be installed already, so nothing needed installing.</p>
           </div>
         </div>
         <div class="ms">
@@ -585,6 +601,7 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
             <h3>The loop</h3>
             <p>Answer matching with folding, aliases, names that start other names, and near misses. The input engine for the three stages. The session queue with return-after-two. The Play screen with the carousel, speed, accuracy and progress. Text and LaTeX renderers and the times-tables set. Nothing is saved yet.</p>
             <p class="done"><b>Done when</b> a lesson of 8 plays start to finish on the keyboard alone, and the matching and input rules are covered by unit tests.</p>
+            <p class="note">Status: built. Added on the way: a per-set choice to make mix-ups wait for Enter, which the times tables use because one slipped digit often lands on another product.</p>
           </div>
         </div>
         <div class="ms">
@@ -593,6 +610,7 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
             <h3>Memory</h3>
             <p>The grading map. The ts-fsrs adapter with the one-grade-a-day rule. SQLite storage and replay. Today's queue. The image renderer and the flags set. Pre-test, a session summary and the mastery grid.</p>
             <p class="done"><b>Done when</b> progress survives a restart, a fake-clock test shows items returning on their due day, and all 195 flags can be pre-tested in one sitting.</p>
+            <p class="note">Status: built, with one change of plan. Sets and progress live together in a vault, a folder you choose, rather than in Documents and the app's data folder. The flags came from your own Anki deck, and near-twin flags are shown side by side.</p>
           </div>
         </div>
         <div class="ms">
@@ -616,9 +634,30 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
           <div><span class="ms-id">Later</span></div>
           <div class="ms-body">
             <p>Image occlusion with a mask editor. Anki import for cards with short answers. Audio prompts. A hint key. Fitting the scheduler to your own log once it holds about a thousand graded reviews. Backup to a folder you choose.</p>
+            <p class="note">None of these is started. They have moved to the Later section of the plan for what comes next.</p>
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="built">
+      <h2>What was built</h2>
+      <p>Milestones 0 to 4 are built, and more since, from what you asked for after playing it. This is the record by area, including where the build differs from the plan above.</p>
+      <dl class="rules">
+        <div><dt>Vault</dt><dd>Sets and progress live in one folder you choose, called a vault, the way Obsidian keeps notes. A new vault gets the example sets. Example sets that arrive with a later version are offered to existing vaults, and any can be added again later. An example set older than the app's own copy is offered an update; the old folder goes to the Recycle Bin and progress is kept.</dd></div>
+        <div><dt>Progress</dt><dd>The attempt log is the only truth. Everything else is replayed from it when a vault opens. It lives in the vault, at <code>.typecard/progress.db</code>.</dd></div>
+        <div><dt>Lessons</dt><dd>Copy, Cue and Recall as planned. A lesson left part-way is kept and taken up on the same card, in the same round, even after a restart. The number of new items per lesson can be set for each set; it starts at 8.</dd></div>
+        <div><dt>Matching</dt><dd>Folding, aliases, near misses and mix-ups as planned. Short answers wait for a pause when they begin a longer one. Short spellings are global rules, and each set's other answers can be switched off one by one.</dd></div>
+        <div><dt>Checking</dt><dd>Auto-check can be turned off in Settings, so every card waits for Enter, copied answers included.</dd></div>
+        <div><dt>Flags</dt><dd>249 flags from your Anki deck, drawn from local files: 195 countries, then 54 territories. Chad and Romania, Indonesia and Monaco, and the Netherlands and Luxembourg are shown beside their twin, unnamed. A flag several places share is one card that accepts each name.</dd></div>
+        <div><dt>3D</dt><dd>Skull, hand, whole skeleton and solid shapes. Models sway slowly so their depth shows, at a speed set in Settings, and turn when dragged. A set can show each part on its own with its edges drawn; the edges are ink on the light theme and light on the dark one.</dd></div>
+        <div><dt>Play</dt><dd>Speed, accuracy, round progress and a summary with each item's grade and next review. During play, the left arrow looks back at cards already done, read-only, and End or typing returns to the question.</dd></div>
+        <div><dt>Editing</dt><dd><code>Ctrl+M</code> opens a light edit page for the question on screen, one looked back at, or one in focus on the Mastery screen. It changes the prompt when it is words, the answers, the clue and the explanation. Edits are kept in the vault and laid over the set's files; writing them into your own sets' files is in the next plan.</dd></div>
+        <div><dt>Mastery screen</dt><dd>Grid, List, Mix-ups and Answers views, the number of new items per lesson, Reset progress and Remove set. A removed set goes to the Recycle Bin and its progress is kept.</dd></div>
+        <div><dt>Keyboard</dt><dd>Every screen works from the keyboard. J and K step through any screen's controls, and a test fails if a screen is added without that. Held keys and step buttons repeat. Settings has a table of shortcuts you can reassign.</dd></div>
+        <div><dt>Sound and window</dt><dd>Key sounds and a rising note for a streak, with a mute on F2. A compact window that stays on top, on F3.</dd></div>
+        <div><dt>Tests</dt><dd>331 Vitest tests over the core rules, storage, settings and screens, and 9 Rust tests for the vault commands. The play loop was checked by driving the app in a browser and in the desktop window, not with Playwright.</dd></div>
+      </dl>
     </section>
 
     <section id="risks">
@@ -631,18 +670,19 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
         <div><dt>A new toolchain</dt><dd>Rust is not on this PC yet. If Tauri builds become a time sink, Electron is a contained swap.</dd></div>
         <div><dt>Latin typing only</dt><dd>Scripts that need an input method, such as Japanese, Chinese or Korean, would change the input engine.</dd></div>
       </dl>
+      <p class="note">How they turned out: the model pipeline worked, since the atlas separates every bone under a clean name. Rust was installed already. ts-fsrs 6 works behind its one adapter. Silent Recall, the scheduler defaults and Latin-only typing are still open.</p>
     </section>
 
     <section id="defaults">
-      <h2>Defaults to confirm</h2>
-      <p>You did not choose these. I picked them so the plan is complete, and each is cheap to change before M1.</p>
+      <h2>Defaults, settled</h2>
+      <p>You did not choose these at the start. I picked them so the plan was complete. This is how each one ended up.</p>
       <ul>
-        <li>React for the UI. Svelte would also work.</li>
-        <li>A near-miss spelling is Hard. A set can make it Again.</li>
-        <li>The first review is the next day, one grade per item per day, and the day rolls over at 04:00.</li>
-        <li>Lessons of 8, 16 new items a day, and a missed card returns after two others.</li>
-        <li>Speed never affects a grade.</li>
-        <li>Decks live in <code>Documents\TypeCard\decks</code> and the database in the app's data folder.</li>
+        <li>React for the UI. Kept.</li>
+        <li>A near-miss spelling is Hard, and a set can make it Again. Built as planned.</li>
+        <li>The first review is the next day, one grade per item per day, and the day rolls over at 04:00. Built as planned.</li>
+        <li>Lessons of 8, 16 new items a day, and a missed card returns after two others. Built, and the lesson size can now be set per set.</li>
+        <li>Speed never affects a grade. Kept.</li>
+        <li>Decks in <code>Documents\TypeCard\decks</code> and the database in the app's data folder. Changed: both live in a vault, a folder you choose.</li>
       </ul>
     </section>
 
@@ -652,6 +692,7 @@ runs(id, deck_id, kind, started_at, ms, items, misses)           -- sessions and
 <pre><code>winget install Rustlang.Rustup
 winget install OpenJS.NodeJS.LTS</code></pre>
       <p class="note">Use your own Node version manager instead of the second line if you have one.</p>
+      <p class="note">As it turned out, Rust 1.100 and Node 26 were installed already when the build began, so neither line was needed.</p>
     </section>
 
     <footer class="sources">
@@ -945,3 +986,5 @@ winget install OpenJS.NodeJS.LTS</code></pre>
   start(1);
 })();
 </script>
+</body>
+</html>
