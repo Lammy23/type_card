@@ -1,0 +1,460 @@
+<title>Type Card Next Steps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column with a section rail on wide screens. Index-card ruled
+   lines are the only ornament; the typing pad is the single raised object. */
+:root {
+  --paper: #F5F7FA;
+  --card: #FFFFFF;
+  --ink: #17202B;
+  --ink-soft: #4C596B;
+  --rule: #D3DDEB;
+  --rule-strong: #AEBDD4;
+  --accent: #2353C4;
+  --margin: #C7403A;
+  --again: #BC3832;
+  --hard: #96590A;
+  --good: #1C7A4B;
+  --easy: #1B6AA8;
+  --key: #EDF1F6;
+  --code: #EBEFF5;
+  --shadow: rgba(23, 32, 43, 0.22);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+    --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+    --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+    --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+  --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+  --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+  --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--font-body); }
+.page {
+  max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 48px;
+}
+.main { display: grid; gap: 56px; min-width: 0; }
+.main > section, .masthead { display: grid; gap: 16px; min-width: 0; }
+.main > section > *, .masthead > * { min-width: 0; }
+
+/* rail */
+.rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.rail a { color: var(--ink-soft); text-decoration: none; font-size: 0.85rem; }
+.rail a:hover { color: var(--accent); }
+.rail-label { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 170px minmax(0, 1fr); }
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; }
+  .rail ul { flex-direction: column; gap: 7px; }
+}
+
+/* type */
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; border-top: 1px solid var(--rule); padding-top: 20px; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 8px; }
+h4 { font-size: 0.72rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+ul, ol { margin: 0; padding-left: 1.25em; max-width: 68ch; display: grid; gap: 8px; }
+code { font: 0.86em var(--font-mono); background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { margin: 0; background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 0.8rem/1.55 var(--font-mono); }
+pre code { background: none; padding: 0; font-size: 1em; }
+.eyebrow { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.note { color: var(--ink-soft); font-size: 0.9rem; }
+
+/* masthead: index-card margin line */
+.masthead { border-top: 3px solid var(--margin); padding-top: 22px; }
+.lede { font-size: 1.15rem; line-height: 1.55; max-width: 60ch; }
+.decisions { margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0 28px; }
+.decisions > div { border-top: 1px solid var(--rule); padding: 14px 0 6px; display: grid; gap: 4px; align-content: start; }
+.decisions dt { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.decisions dd { margin: 0; }
+.decisions .pick { font: 600 1.05rem/1.3 var(--font-display); }
+.decisions .why { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5; }
+
+/* tables */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+.scroll table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); }
+th:last-child, td:last-child { padding-right: 0; }
+thead th { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); border-bottom-color: var(--rule-strong); white-space: nowrap; }
+tbody th { font-weight: 600; }
+.num { font-family: var(--font-mono); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.chip { display: inline-block; font: 600 0.74rem var(--font-body); letter-spacing: 0.03em; padding: 1px 9px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+.chip-again { color: var(--again); } .chip-hard { color: var(--hard); }
+.chip-good { color: var(--good); } .chip-easy { color: var(--easy); }
+
+/* rule list */
+.rules { margin: 0; display: grid; gap: 0; }
+.rules > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.rules dt { font-weight: 600; }
+.rules dd { margin: 0; max-width: 62ch; }
+@media (min-width: 720px) { .rules > div { grid-template-columns: 190px minmax(0, 1fr); } }
+
+/* demo */
+.demo { background: var(--card); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: 0 14px 34px -22px var(--shadow); overflow: hidden; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
+.demo-round { font: 500 0.84rem var(--font-mono); }
+.demo-count { font: 400 0.84rem var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.demo-spacer { flex: 1 1 auto; }
+.btn { font: 500 0.84rem var(--font-body); color: var(--ink); background: var(--key); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.pad { position: relative; margin: 0; padding: 30px 16px 34px; min-height: 268px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; place-items: center; }
+.pad:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pad-card { display: grid; justify-items: center; gap: 16px; min-width: 0; max-width: 100%; }
+.tile { position: relative; width: 92px; height: 92px; border: 1.5px solid var(--ink); border-radius: 4px; display: grid; place-items: center; }
+.tile-num { position: absolute; top: 6px; left: 8px; font: 500 0.7rem var(--font-mono); color: var(--ink-soft); }
+.tile-sym { font: 700 2.5rem/1 var(--font-display); }
+.answer { font: 500 clamp(1.5rem, 6vw, 2.3rem)/1.25 var(--font-mono); letter-spacing: 0.02em; min-height: 1.25em; white-space: pre; max-width: 100%; overflow: hidden; }
+.answer .typed { font-weight: 700; }
+.answer .ghost { color: var(--ink-soft); font-weight: 400; }
+.answer .ghost.small { font-size: 0.5em; letter-spacing: 0; vertical-align: 0.25em; color: var(--ink-soft); }
+.answer.is-fix .ghost { color: var(--again); }
+.caret { display: inline-block; width: 2px; height: 1em; margin: 0 1px; background: var(--accent); vertical-align: -0.14em; visibility: hidden; }
+.pad:focus-within .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
+.clue { margin: 0; min-height: 1.6em; text-align: center; color: var(--ink-soft); font-size: 0.94rem; }
+.answer.is-fix + .clue { color: var(--ink); }
+.pad-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; cursor: text; }
+.pad-hint { position: absolute; left: 0; right: 0; bottom: 9px; margin: 0; text-align: center; max-width: none; font: 500 0.8rem var(--font-body); color: var(--accent); pointer-events: none; }
+.pad:focus-within .pad-hint { visibility: hidden; }
+.summary { padding: 18px 16px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; gap: 12px; }
+.demo-log { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.demo-log ol { list-style: none; padding: 0; max-width: none; gap: 5px; min-height: 9.4em; align-content: start; }
+.demo-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 0.8rem/1.5 var(--font-mono); }
+.demo-log .tag { color: var(--ink-soft); }
+.demo-log .empty { font-family: var(--font-body); color: var(--ink-soft); }
+.pad-card.is-new { animation: slide 0.2s ease-out; }
+.answer.is-wrong { animation: shake 0.16s linear; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes slide { from { transform: translateX(26px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .pad-card.is-new, .answer.is-wrong, .pad:focus-within .caret { animation: none; } }
+
+/* figures */
+.fig { margin: 0; display: grid; gap: 10px; }
+.fig > *, .summary > * { min-width: 0; }
+.fig figcaption { color: var(--ink-soft); font-size: 0.9rem; max-width: 68ch; }
+.dg { display: block; width: 100%; min-width: 660px; height: auto; color: var(--ink); }
+.dg text { font-family: var(--font-body); font-size: 12px; fill: currentColor; }
+.dg .t { font-weight: 600; font-size: 12.5px; }
+.dg .sub { fill: var(--ink-soft); font-size: 11px; }
+.dg .cap { fill: var(--ink-soft); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; }
+.dg .box { fill: var(--card); stroke: currentColor; stroke-width: 1.2; }
+.dg .box-hot { fill: var(--card); stroke: var(--accent); stroke-width: 2.2; }
+.dg .frame { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.dg .ln { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.dg .ln-soft { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; }
+.dg .ln-hot { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.dg .ah { fill: currentColor; }
+.dg .ah-hot { fill: var(--accent); }
+.dg .hot-text { fill: var(--accent); font-weight: 600; }
+
+/* milestones */
+.ms { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.ms-id { font: 700 1.15rem/1.3 var(--font-display); color: var(--accent); }
+.ms-size { display: block; font: 600 0.68rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.ms-body { display: grid; gap: 6px; min-width: 0; }
+.ms-body h3 { margin: 0; }
+.ms-body p { max-width: 66ch; }
+.done { font-size: 0.92rem; }
+.done b { font-weight: 600; }
+.sources { font-size: 0.86rem; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 18px; display: grid; gap: 8px; }
+.sources ul { gap: 4px; max-width: none; }
+</style>
+
+<div class="page">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail-label">On this page</p>
+    <ul>
+      <li><a href="#answers">Short answers</a></li>
+      <li><a href="#agents">Agents that build sets</a></li>
+      <li><a href="#sync">Sync</a></li>
+      <li><a href="#design">Design pass</a></li>
+      <li><a href="#editor">Editor</a></li>
+      <li><a href="#order">Order of work</a></li>
+      <li><a href="#questions">Questions for you</a></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+    <header class="masthead" id="answers">
+      <p class="eyebrow">Plan · 14 November 2026</p>
+      <h1>Type Card, what comes next</h1>
+      <p class="lede">Milestones 0 to 4 are built. This covers the four things you raised: agents that build sets, sync, an editor, and a cleaner design. They share one foundation. A set is a folder of plain files, and every one of these gets easier once that format is written down and can be checked by a program.</p>
+      <dl class="decisions">
+        <div>
+          <dt>MCP server and a skill?</dt>
+          <dd class="pick">A skill first. A small MCP server later.</dd>
+          <dd class="why">An agent that can write files needs no server to make a set. It needs to know the format and a way to check its work. The server earns its place for what files cannot give: your progress, and agents with no file access.</dd>
+        </div>
+        <div>
+          <dt>Google Drive for sync?</dt>
+          <dd class="pick">Yes, after one change to how progress is saved</dd>
+          <dd class="why">Sets sync fine as they are. Progress is a single database file, and two devices writing one file is how folder sync loses data. Give each device its own log file and the problem goes away.</dd>
+        </div>
+        <div>
+          <dt>Editor</dt>
+          <dd class="pick">Last, and small</dd>
+          <dd class="why">Agents will do most authoring. The app needs a way to read and approve what they made before it needs a way to make it.</dd>
+        </div>
+        <div>
+          <dt>Design</dt>
+          <dd class="pick">One fixed frame, less on screen</dd>
+          <dd class="why">Sidebar, main pane, status bar and a command palette, as Obsidian does it. The typing card you liked stays as it is.</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section id="agents">
+      <h2>Agents that build sets</h2>
+      <p>You asked whether this needs an MCP server and a skill file. A skill, yes. The file is called <code>SKILL.md</code> and lives in a folder with whatever it refers to. An MCP server is worth having too, but it is the second step and a thin one.</p>
+      <p>The reason is the thing that sets Type Card apart from Anki. A set is a folder with <code>deck.json</code>, <code>items.json</code> and its pictures. Claude Code, Cursor, Codex and anything else that can write files can already produce one. What stops them today is that the format lives only in the app's code, and they cannot tell whether what they wrote will load.</p>
+
+      <h3>Step 1: make the format a contract</h3>
+      <ul>
+        <li><b>A format reference.</b> One page that states every field, every prompt type and every rule, with a short example of each. It is generated from the same code that loads sets, so it cannot drift.</li>
+        <li><b>A checker.</b> <code>typecard check &lt;folder&gt;</code> runs the app's own loader over a set and prints what is wrong in words: a missing picture, an SVG with no size, a 3D target that is not in the scene, two items with the same answer, an answer that begins another answer. It exits non-zero on a problem and takes <code>--json</code> for agents. The checks exist already as tests on the example sets. This turns them into a tool.</li>
+        <li><b>A JSON Schema</b> for <code>deck.json</code> and <code>items.json</code>, so editors and agents get completion and errors as they type.</li>
+      </ul>
+
+      <h3>Step 2: the skill, and a vault that explains itself</h3>
+      <ul>
+        <li><b>The skill.</b> <code>SKILL.md</code> with the workflow: settle what the complete set is, gather every member from a named source, pick the prompt type, write the files, run the checker, fix what it reports, and say what was not verified. It bundles the format reference and two worked examples.</li>
+        <li><b>Written into every vault.</b> A new vault gets <code>AGENTS.md</code> at its root and the skill under <code>.claude/skills/</code>. Any agent opened in the vault folder then knows what it is looking at without being told. Existing vaults are offered them the same way they are offered new example sets.</li>
+        <li><b>Live reload.</b> The app watches the vault folder and reloads a set when its files change, so a set an agent just wrote appears without a restart.</li>
+        <li><b>A review step.</b> An agent can state a wrong fact with confidence, and a typing app will then drill it into you. A set that the app has not seen before opens on a table of every item, marked unreviewed, with an Approve button. Its <code>source</code> line is shown at the top. This is also the first piece of the editor.</li>
+      </ul>
+
+      <h3>Step 3: the MCP server</h3>
+      <p>A small local server, started as <code>typecard mcp</code>, built on the same core as the checker. It is for what a folder cannot offer.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Tool</th><th scope="col">What it does</th><th scope="col">Why a file is not enough</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">list_sets, read_set</th><td>The sets in the open vault, as the app sees them</td><td>For chat apps with no file access</td></tr>
+            <tr><th scope="row">check_set</th><td>The checker's report</td><td>For agents that cannot run a command</td></tr>
+            <tr><th scope="row">write_set</th><td>Writes a set only if it passes the check</td><td>A half-written set never reaches the vault</td></tr>
+            <tr><th scope="row">progress, mixups</th><td>What is learned, what is due, which pairs you confuse</td><td>This is the part only the app knows. It makes requests like "build me a set from what I keep mixing up" possible.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The server reads progress and never writes it. Only typing changes the schedule.</p>
+    </section>
+
+    <section id="sync">
+      <h2>Sync</h2>
+      <p>Pointing Google Drive at the vault folder is the right first strategy, and it is close to working. The sets are plain files and will sync as they are. One thing has to change first.</p>
+      <p>Progress lives in <code>.typecard/progress.db</code>, a single SQLite file with two helper files beside it while the app is open. A folder-sync tool copies whole files and knows nothing about databases. If you study on the laptop and the desktop before either has synced, Drive keeps one copy and renames the other as a conflict, and one device's reviews are gone. If it copies the file in the middle of a write, the copy can be damaged.</p>
+
+      <h3>The fix: one log per device</h3>
+      <p>The app already treats progress as a log of attempts and rebuilds everything else from it. So store the log as text, and give each device its own files to append to.</p>
+      <figure class="fig">
+        <div class="scroll">
+          <svg class="dg" viewBox="0 0 860 190" role="img" aria-label="Two devices share a synced vault folder. Each appends only to its own log file and reads the other's. No file is written by both.">
+            <defs>
+              <marker id="sy-a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L8,4 L0,8 z"/></marker>
+              <marker id="sy-h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-hot" d="M0,0 L8,4 L0,8 z"/></marker>
+            </defs>
+            <rect class="frame" x="270" y="24" width="320" height="150" rx="8"/>
+            <text class="cap" x="284" y="44">VAULT FOLDER · SYNCED BY DRIVE</text>
+            <rect class="box" x="290" y="58" width="280" height="46" rx="5"/>
+            <text class="t" x="430" y="78" text-anchor="middle">.typecard/log/desktop-7f3a/2026-11.jsonl</text>
+            <text class="sub" x="430" y="94" text-anchor="middle">only the desktop writes here</text>
+            <rect class="box" x="290" y="116" width="280" height="46" rx="5"/>
+            <text class="t" x="430" y="136" text-anchor="middle">.typecard/log/laptop-c21e/2026-11.jsonl</text>
+            <text class="sub" x="430" y="152" text-anchor="middle">only the laptop writes here</text>
+
+            <rect class="box" x="20" y="62" width="170" height="96" rx="5"/>
+            <text class="t" x="105" y="104" text-anchor="middle">Desktop</text>
+            <text class="sub" x="105" y="122" text-anchor="middle">replays both logs</text>
+            <rect class="box" x="670" y="62" width="170" height="96" rx="5"/>
+            <text class="t" x="755" y="104" text-anchor="middle">Laptop</text>
+            <text class="sub" x="755" y="122" text-anchor="middle">replays both logs</text>
+
+            <line class="ln-hot" x1="190" y1="81" x2="288" y2="81" marker-end="url(#sy-h)"/>
+            <text class="hot-text" x="239" y="73" text-anchor="middle">appends</text>
+            <line class="ln" x1="290" y1="139" x2="192" y2="139" marker-end="url(#sy-a)"/>
+            <text class="sub" x="241" y="131" text-anchor="middle">reads</text>
+            <line class="ln-hot" x1="670" y1="139" x2="572" y2="139" marker-end="url(#sy-h)"/>
+            <text class="hot-text" x="621" y="131" text-anchor="middle">appends</text>
+            <line class="ln" x1="570" y1="81" x2="668" y2="81" marker-end="url(#sy-a)"/>
+            <text class="sub" x="619" y="73" text-anchor="middle">reads</text>
+          </svg>
+        </div>
+        <figcaption>No file is ever written by two devices, so the sync tool has nothing to conflict on. On opening a vault the app reads every log, puts the attempts in time order and replays them.</figcaption>
+      </figure>
+      <ul>
+        <li><b>Merging is already defined.</b> Replay decides the schedule from attempts in time order, with one grade per item per day. Two devices that reviewed the same item on the same day settle the same way on both: the earlier attempt is the grade, the later is practice.</li>
+        <li><b>The database becomes a cache.</b> It moves out of the vault into the app's own data folder, or goes away if replaying the text logs is fast enough. That needs measuring at 100,000 attempts.</li>
+        <li><b>A new file each month,</b> so the sync tool only ever re-uploads a small file.</li>
+        <li><b>Migration.</b> The existing <code>progress.db</code> is written out as this device's first log and kept as a backup.</li>
+      </ul>
+
+      <h3>Strategies, cheapest first</h3>
+      <dl class="rules">
+        <div><dt>Any folder-sync tool</dt><dd>Google Drive, OneDrive, Dropbox, iCloud Drive or Syncthing. The app adds a short guide, notices when a vault sits inside a synced folder, and shows when it last saw attempts from another device. One real trap to warn about: Drive's streaming mode and OneDrive's Files On-Demand keep files in the cloud until opened. The vault folder should be set to stay on the device.</dd></div>
+        <div><dt>Git</dt><dd>Free once the logs are text. Plain-text sets and logs diff and merge cleanly. For people who already live in git.</dd></div>
+        <div><dt>A hosted sync</dt><dd>Later, and cheap to run. Because log files only grow, a sync server is storage and nothing more: upload this device's new lines, download the others'. Any S3-style bucket or WebDAV share does it, and the files can be encrypted before they leave. A phone app would need this one, since a phone has no shared folder.</dd></div>
+      </dl>
+      <p class="note">How this differs from Anki: AnkiWeb holds one collection and, when two devices have both changed, asks you to pick one and overwrite the other. Per-device logs keep both.</p>
+    </section>
+
+    <section id="design">
+      <h2>Design pass</h2>
+      <p>Obsidian is a good model, and the comparison holds even though it is built on Electron and Type Card on Tauri: both are a web interface in a native window. What makes Obsidian feel tight is mostly restraint. One layout that never changes, small text, hairlines where others draw boxes, one accent colour, and a command palette so that few actions need a button.</p>
+
+      <h3>What is loose in the app today</h3>
+      <ul>
+        <li>The home screen is a stack of large cards, each with four buttons and a keycap on every button.</li>
+        <li>Sound, Settings and the compact window sit in the header as stray controls that wrap when the window narrows.</li>
+        <li>Sentences of explanation live on working screens.</li>
+        <li>Every screen builds its own header, so Home, Mastery, Settings and the summary do not line up.</li>
+        <li>Three typefaces, shadows on cards, and a red rule used as ornament outside the one place it means something.</li>
+      </ul>
+
+      <h3>The frame</h3>
+      <figure class="fig">
+        <div class="scroll">
+          <svg class="dg" viewBox="0 0 860 300" role="img" aria-label="Proposed window layout: a sidebar listing Today and each set with its due count, a main pane for the selected set with tabs, a status bar along the bottom, and a command palette that opens over the top.">
+            <rect class="box" x="20" y="16" width="820" height="268" rx="6"/>
+            <line class="ln-soft" x1="220" y1="16" x2="220" y2="258"/>
+            <line class="ln-soft" x1="20" y1="258" x2="840" y2="258"/>
+
+            <text class="cap" x="36" y="40">SETS</text>
+            <text class="t" x="36" y="64">Today</text><text class="sub" x="204" y="64" text-anchor="end">12 due</text>
+            <text x="36" y="88">Bones of the skull</text><text class="sub" x="204" y="88" text-anchor="end">3</text>
+            <rect class="box-hot" x="28" y="98" width="184" height="24" rx="4"/>
+            <text class="t" x="36" y="114">Flags of the world</text><text class="sub" x="204" y="114" text-anchor="end">9</text>
+            <text x="36" y="140">Solid shapes</text>
+            <text x="36" y="164">Times tables</text>
+
+            <text class="t" x="244" y="46" style="font-size:15px">Flags of the world</text>
+            <text class="sub" x="244" y="64">249 items · 61 learned · 18 mastered · best run 4:12.6</text>
+            <text class="hot-text" x="244" y="94">Overview</text><text class="sub" x="318" y="94">Mastery</text><text class="sub" x="384" y="94">Mix-ups</text><text class="sub" x="452" y="94">Items</text>
+            <line class="ln-soft" x1="244" y1="102" x2="820" y2="102"/>
+            <line class="ln-hot" x1="244" y1="102" x2="300" y2="102"/>
+            <rect class="frame" x="244" y="118" width="576" height="122" rx="4"/>
+            <text class="sub" x="532" y="184" text-anchor="middle">the selected set: what is due, what is new, its grid</text>
+
+            <text class="sub" x="36" y="276">Vault: Study</text>
+            <text class="sub" x="180" y="276">12 due</text>
+            <text class="sub" x="620" y="276">sound on</text>
+            <text class="sub" x="824" y="276" text-anchor="end">laptop synced 2 min ago</text>
+
+            <rect class="box" x="330" y="28" width="330" height="58" rx="6"/>
+            <text class="sub" x="344" y="48">Ctrl+P</text>
+            <text class="t" x="394" y="48">speedrun fl</text>
+            <line class="ln-soft" x1="330" y1="58" x2="660" y2="58"/>
+            <text x="344" y="76">Speedrun: Flags of the world</text>
+          </svg>
+        </div>
+        <figcaption>One frame for every screen. Sets on the left with what is due, the selected set in the middle, standing facts along the bottom. The palette holds every action, so buttons and keycap hints mostly leave the screen.</figcaption>
+      </figure>
+      <dl class="rules">
+        <div><dt>Stays</dt><dd>The play screen: the card, the answer line, pictures without a frame. You said the text and LaTeX cards were clean, and nothing here changes them. Its chrome shrinks to one thin bar.</dd></div>
+        <div><dt>Type</dt><dd>One face for the interface at 13 to 14 px. The mono face only where an answer is typed. The display face only on cards.</dd></div>
+        <div><dt>Surfaces</dt><dd>Hairlines and spacing separate things. No shadows. Cards only where something is an object you act on.</dd></div>
+        <div><dt>Words</dt><dd>No sentences of explanation on working screens. Help lives in the palette's descriptions and one help page.</dd></div>
+        <div><dt>Settings</dt><dd>A panel over the frame with sections down its left side, where Sound, 3D, Window and later Sync each have a home.</dd></div>
+        <div><dt>Tokens</dt><dd>One spacing scale, one radius, one border, one accent, written down once and used everywhere. This is what stops the drift from coming back.</dd></div>
+      </dl>
+      <p>I would start with a static mock of the frame with Home and one set open, in both themes, for you to react to before any screen is rebuilt.</p>
+    </section>
+
+    <section id="editor">
+      <h2>Editor</h2>
+      <p>Small on purpose. It edits the same files an agent writes and saves them in the same layout, one item per line, so a hand edit and an agent edit do not fight over formatting.</p>
+      <ul>
+        <li><b>The Items tab of a set.</b> A table: prompt, answers, clue, explanation. Edit a cell, add a row, delete a row, reorder. The checker runs as you type and marks the cell that is wrong.</li>
+        <li><b>Answers as a list,</b> with a warning when one begins another item's answer or equals it.</li>
+        <li><b>Pictures.</b> Pick a file and it is copied into the set's folder.</li>
+        <li><b>3D.</b> Click a part of the model to make it the target, turn the model, and press "use this view". This is the one thing an agent cannot do well, since it cannot see the model.</li>
+        <li><b>Left out.</b> Building a set from nothing in the app, bulk import, and image occlusion masks. Agents and the Later list cover those.</li>
+      </ul>
+    </section>
+
+    <section id="order">
+      <h2>Order of work</h2>
+      <p>Each step leaves something usable. Sizes are relative to each other.</p>
+      <div>
+        <div class="ms">
+          <div><span class="ms-id">N1</span><span class="ms-size">Small</span></div>
+          <div class="ms-body">
+            <h3>The format as a contract</h3>
+            <p>The format reference, the JSON Schema and <code>typecard check</code>.</p>
+            <p class="done"><b>Done when</b> the checker passes every example set and names the fault in each of a folder of deliberately broken ones.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N2</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>The agent kit</h3>
+            <p>The skill, <code>AGENTS.md</code> and the skill written into vaults, live reload, and the review step for a new set.</p>
+            <p class="done"><b>Done when</b> an agent opened in a vault with one sentence of instruction, such as "make a set of the noble gases", produces a set that passes the check, appears in the app and waits for approval.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N3</span><span class="ms-size">Large</span></div>
+          <div class="ms-body">
+            <h3>Design pass</h3>
+            <p>Mock, tokens, the frame and the palette, then each screen moved into it. It comes before sync because sync adds a status line and a settings section, and those should land in the new frame.</p>
+            <p class="done"><b>Done when</b> every screen sits in the one frame, every action is in the palette, and no screen carries a sentence of help.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N4</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Sync-safe progress</h3>
+            <p>Per-device logs, merge on open, migration from the database, the sync status line and the Drive guide.</p>
+            <p class="done"><b>Done when</b> a test has two devices study the same vault apart, then merges them, and both end with the same schedule and every attempt.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N5</span><span class="ms-size">Small</span></div>
+          <div class="ms-body">
+            <h3>MCP server</h3>
+            <p>The six tools above, over the same core as the checker.</p>
+            <p class="done"><b>Done when</b> a chat app with no file access can list sets, write a checked one and read your mix-ups.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">N6</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Editor</h3>
+            <p>The Items tab, with the 3D target and view picker.</p>
+            <p class="done"><b>Done when</b> a wrong answer in an agent-made set can be fixed without leaving the app, and a 3D item can be given a new view by turning the model.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="questions">
+      <h2>Questions for you</h2>
+      <ul>
+        <li><b>Which agents do you use to make sets?</b> If it is mostly Claude Code, the skill goes where Claude Code looks for it and N2 is quick. If it is a chat app, the MCP server moves up.</li>
+        <li><b>Is Node on the machine acceptable for the checker and the server?</b> They share the app's TypeScript core, so Node is the short path. Packing them into the app itself is possible and costs more.</li>
+        <li><b>How many devices, and is a phone one of them?</b> Two desktops are fully served by folder sync. A phone needs the hosted strategy and an app that does not exist yet.</li>
+        <li><b>Should the paper card stay on the play screen?</b> I have assumed yes, and that the design pass is about everything around it.</li>
+      </ul>
+    </section>
+  </main>
+</div>
