@@ -16,7 +16,8 @@ export interface Recorded {
 
 /** Something a session hands its attempts to. */
 export interface Recorder {
-  record(card: Card, mode: StudyMode, core: AttemptCore, ts: number): Recorded
+  /** `run` is the start time of the speedrun the attempt belongs to, if it is in one. */
+  record(card: Card, mode: StudyMode, core: AttemptCore, ts: number, run?: number | null): Recorded
 }
 
 /**
@@ -33,8 +34,8 @@ export class Progress implements Recorder {
     this.save = save
   }
 
-  record(card: Card, mode: StudyMode, core: AttemptCore, ts: number): Recorded {
-    const ungraded = { deckId: card.deck.id, itemId: card.item.id, ts, day: dayOf(ts), mode, ...core }
+  record(card: Card, mode: StudyMode, core: AttemptCore, ts: number, run: number | null = null): Recorded {
+    const ungraded = { deckId: card.deck.id, itemId: card.item.id, ts, day: dayOf(ts), mode, ...core, run }
     const rating = this.memory.apply(ungraded)
     const attempt: Attempt = { ...ungraded, rating }
     this.save(attempt)

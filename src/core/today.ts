@@ -63,6 +63,16 @@ export function pretestPlan(deck: Deck, memory: Memory, day: number, rng: Rng = 
   return { kind: 'pretest', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: false }
 }
 
+/**
+ * The whole set in Recall, once through, against the clock. A miss shows the
+ * answer and costs time, and the card does not come back. The first Recall of
+ * the day still sets each item's grade, so a speedrun doubles as its reviews.
+ */
+export function speedrunPlan(deck: Deck, rng: Rng = Math.random): SessionPlan {
+  const cards = deck.items.map((item) => ({ deck, item }))
+  return { kind: 'speedrun', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: false }
+}
+
 /** How many more new items today's limit allows. */
 export function newItemsLeft(memory: Memory, day: number): number {
   return Math.max(0, NEW_PER_DAY - memory.learnedOn(day))

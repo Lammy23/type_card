@@ -39,6 +39,7 @@ function attempt(overrides: Partial<Attempt> = {}): Attempt {
     totalMs: 2_250,
     keystrokes: 5,
     backspaces: 0,
+    run: null,
     ...overrides,
   }
 }
@@ -48,6 +49,7 @@ const log = [
   attempt({ ts: 1_794_000_001_000, stage: 'cue', outcome: 'blank', rating: null, typed: '', firstKeyMs: null }),
   attempt({ ts: 1_794_000_002_000, outcome: 'confusion', rating: 'again', typed: "côte d'ivoire", confusedWith: 'ci' }),
   attempt({ ts: 1_794_000_003_000, itemId: 'fr', mode: 'pretest', rating: 'easy' }),
+  attempt({ ts: 1_794_000_009_000, mode: 'speedrun', rating: null, run: 1_794_000_005_000 }),
 ]
 
 describe('SqliteStore', () => {
@@ -68,6 +70,34 @@ describe('SqliteStore', () => {
     await store.close()
   })
 
+  it('opens a log made before speedruns and gives it somewhere to keep the run', async () => {
+    const old = nodeDriver(file)
+    await old.execute(`CREATE TABLE attempts (
+      id INTEGER PRIMARY KEY, deck_id TEXT NOT NULL, item_id TEXT NOT NULL, ts INTEGER NOT NULL, day INTEGER NOT NULL,
+      mode TEXT NOT NULL, stage TEXT NOT NULL, outcome TEXT NOT NULL, rating TEXT, typed TEXT NOT NULL,
+      confused_with TEXT, first_key_ms INTEGER, total_ms INTEGER NOT NULL, keystrokes INTEGER NOT NULL,
+      backspaces INTEGER NOT NULL, view TEXT)`)
+    await old.execute(
+      `INSERT INTO attempts (deck_id, item_id, ts, day, mode, stage, outcome, rating, typed, total_ms, keystrokes, backspaces)
+       VALUES ('flags', 'jp', 1, 20771, 'review', 'recall', 'clean', 'good', 'japan', 900, 5, 0)`,
+    )
+    await old.close()
+
+    const store = await SqliteStore.open(nodeDriver(file))
+    const run = attempt({ ts: 2, mode: 'speedrun', rating: null, run: 1 })
+    await store.append(run)
+    const loaded = await store.load()
+    expect(loaded).toHaveLength(2)
+    expect(loaded[0]).toMatchObject({ itemId: 'jp', mode: 'review', run: null })
+    expect(loaded[1]).toEqual(run)
+    await store.close()
+
+    // Opening it a second time does not try to add the column again.
+    const again = await SqliteStore.open(nodeDriver(file))
+    expect(await again.load()).toHaveLength(2)
+    await again.close()
+  })
+
   it('keeps the log across a close and reopen', async () => {
     const first = await SqliteStore.open(nodeDriver(file))
     for (const entry of log) await first.append(entry)
@@ -76,7 +106,7 @@ describe('SqliteStore', () => {
     const second = await SqliteStore.open(nodeDriver(file))
     expect(await second.load()).toEqual(log)
     await second.append(attempt({ ts: 1_794_000_004_000, itemId: 'de' }))
-    expect(await second.load()).toHaveLength(5)
+    expect(await second.load()).toHaveLength(log.length + 1)
     await second.close()
   })
 
@@ -84,7 +114,7 @@ describe('SqliteStore', () => {
     const store = await SqliteStore.open(nodeDriver(file))
     const sameMoment = log.map((entry, index) => ({ ...entry, ts: 5, keystrokes: index }))
     await Promise.all(sameMoment.map((entry) => store.append(entry)))
-    expect((await store.load()).map((entry) => entry.keystrokes)).toEqual([0, 1, 2, 3])
+    expect((await store.load()).map((entry) => entry.keystrokes)).toEqual(log.map((_entry, index) => index))
     await store.close()
   })
 

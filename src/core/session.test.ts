@@ -184,6 +184,7 @@ describe('Session: a lesson', () => {
       totalMs: 2_000,
       keystrokes: 4,
       backspaces: 0,
+      run: null,
     })
     expect(playing(session).miss).toMatchObject({ outcome: 'confusion', other })
   })

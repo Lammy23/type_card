@@ -27,6 +27,29 @@ function attempt(overrides: Partial<UngradedAttempt>): UngradedAttempt {
 
 const fresh = () => new Memory(scheduler, [flags])
 
+describe('Memory: speedruns', () => {
+  it('leaves a missed item ungraded when it has never been graded, and grades it otherwise', () => {
+    const memory = fresh()
+    // New to the person: a miss only says it needs a lesson.
+    expect(memory.apply(attempt({ mode: 'speedrun', outcome: 'blank' }))).toBeNull()
+    expect(memory.get('flags', 'jp')?.card).toBeNull()
+
+    // Learned yesterday: today's speedrun is its review, hit or miss.
+    memory.apply(attempt({ itemId: 'fr', mode: 'lesson' }))
+    expect(memory.apply(attempt({ itemId: 'fr', mode: 'speedrun', outcome: 'wrong', day: DAY0 + 1 }))).toBe('again')
+  })
+
+  it('grades a clean answer on a new item Easy, as a pre-test would', () => {
+    expect(fresh().apply(attempt({ mode: 'speedrun' }))).toBe('easy')
+  })
+
+  it('is practice for an item already graded today', () => {
+    const memory = fresh()
+    memory.apply(attempt({ mode: 'review' }))
+    expect(memory.apply(attempt({ mode: 'speedrun', outcome: 'wrong' }))).toBeNull()
+  })
+})
+
 describe('Memory: what is graded', () => {
   it('knows nothing about an item with no attempts', () => {
     expect(fresh().get('flags', 'jp')).toBeUndefined()

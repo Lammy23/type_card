@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { dayOf } from '../core/day.ts'
 import type { SessionPlan } from '../core/session.ts'
-import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, statusOf } from '../core/today.ts'
+import { bestRun, runsOf } from '../core/runs.ts'
+import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
 import { openBrowserVault } from '../vault/browser.ts'
 import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
@@ -22,7 +23,7 @@ type Boot =
 type Route =
   | { name: 'home' }
   /** `run` changes on every start, so each session gets a fresh screen. */
-  | { name: 'play'; run: number; plan: SessionPlan; title: string; deckId: string | null }
+  | { name: 'play'; run: number; plan: SessionPlan; title: string; deckId: string | null; bestMs: number | null }
   | { name: 'grid'; deckId: string }
 
 export function App() {
@@ -81,6 +82,7 @@ export function App() {
   const today = dayOf(Date.now())
   const home = () => setRoute({ name: 'home' })
   const offered = vault.path !== null && !offerClosed ? (vault.newExamples ?? []) : []
+  const bestOf = (deck: Deck) => bestRun(runsOf(study.speedruns, deck))?.timeMs ?? null
   const play = (plan: SessionPlan, title: string, deck: Deck | null) => {
     if (plan.segments.every((segment) => segment.cards.length === 0)) return
     setRoute((current) => ({
@@ -89,17 +91,23 @@ export function App() {
       plan,
       title,
       deckId: deck?.id ?? null,
+      // The time to beat is the best as it stood when the run began.
+      bestMs: deck && plan.kind === 'speedrun' ? bestOf(deck) : null,
     }))
   }
   const review = () => play(reviewPlan(vault.decks, memory, dayOf(Date.now())), 'Review', null)
   const learn = (deck: Deck) => play(lessonPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Lesson`, deck)
   const pretest = (deck: Deck) => play(pretestPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Pre-test`, deck)
+  const speedrun = (deck: Deck) => play(speedrunPlan(deck), `${deck.name} · Speedrun`, deck)
 
   if (route.name === 'play') {
     const deck = vault.decks.find((candidate) => candidate.id === route.deckId) ?? null
     // What the summary offers next. Worked out when asked, so it sees the progress the session made.
     const actions = (): SummaryActions => {
       const day = dayOf(Date.now())
+      if (route.plan.kind === 'speedrun' && deck) {
+        return { primary: { label: 'Home', run: home }, secondary: { label: 'Run again', run: () => speedrun(deck) } }
+      }
       if (route.plan.kind !== 'lesson' || !deck) return { primary: { label: 'Home', run: home } }
       const hasMore = statusOf(deck, memory, day).fresh.length > 0
       if (!hasMore) return { primary: { label: 'Home', run: home } }
@@ -115,6 +123,7 @@ export function App() {
         title={route.title}
         recorder={progress}
         today={today}
+        bestMs={route.bestMs}
         actions={actions}
         onExit={home}
       />
@@ -153,6 +162,8 @@ export function App() {
       onReview={review}
       onLearn={learn}
       onPretest={pretest}
+      onSpeedrun={speedrun}
+      bests={new Map(vault.decks.flatMap((deck) => (bestOf(deck) === null ? [] : [[deck.id, bestOf(deck) ?? 0] as const])))}
       onGrid={(deck) => setRoute({ name: 'grid', deckId: deck.id })}
       onSwitchVault={
         isDesktop

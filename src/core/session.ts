@@ -67,6 +67,8 @@ export interface PlayingSnapshot extends SnapshotBase {
   pendingUntil: number | null
   /** Goes up each time a key is blocked, so the view can react. */
   rejections: number
+  /** When the current card appeared, in clock ms. A speedrun's clock runs from here. */
+  shownAt: number
 }
 
 export interface DoneSnapshot extends SnapshotBase {
@@ -113,6 +115,8 @@ export class Session {
 
   private input: CardInput | null = null
   private cardShownAt = 0
+  /** When the session began. A speedrun's attempts carry it, which is how the log tells runs apart. */
+  private readonly startedAt: number
   private rejections = 0
   private cards = 0
   private hits = 0
@@ -125,6 +129,7 @@ export class Session {
     this.now = options.now ?? Date.now
     this.recorder = options.recorder
     this.queue = new SessionQueue(plan.segments)
+    this.startedAt = this.now()
     for (const segment of plan.segments) {
       for (const card of segment.cards) {
         const key = resultKey(card)
@@ -187,7 +192,8 @@ export class Session {
   }
 
   private record(card: Card, core: AttemptCore): void {
-    const recorded: Recorded = this.recorder.record(card, this.plan.kind, core, this.now())
+    const run = this.plan.kind === 'speedrun' ? this.startedAt : null
+    const recorded: Recorded = this.recorder.record(card, this.plan.kind, core, this.now(), run)
     this.attempts.push(recorded.attempt)
     if (core.stage === 'copy') return
 
@@ -276,6 +282,7 @@ export class Session {
       deck: current.card.deck,
       item: input.item,
       mode: input.mode,
+      shownAt: this.cardShownAt,
       buffer: input.buffer,
       target: input.target,
       miss: input.miss,

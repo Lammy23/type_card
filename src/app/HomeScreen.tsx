@@ -1,3 +1,4 @@
+import { formatClock } from './format.ts'
 import { useEffect } from 'react'
 import type { Memory } from '../core/memory.ts'
 import { NEW_PER_DAY, newItemsLeft, statusOf, type DeckStatus } from '../core/today.ts'
@@ -20,6 +21,9 @@ interface Props {
   onReview: () => void
   onLearn: (deck: Deck) => void
   onPretest: (deck: Deck) => void
+  onSpeedrun: (deck: Deck) => void
+  /** Each set's best speedrun time in ms, by set id. A set with no complete run is absent. */
+  bests: ReadonlyMap<string, number>
   onGrid: (deck: Deck) => void
   /** Null in the browser preview, which has no vaults to switch between. */
   onSwitchVault: (() => void) | null
@@ -27,7 +31,7 @@ interface Props {
 
 /** Today's work and the sets in the vault. Everything here works from the keyboard. */
 export function HomeScreen(props: Props) {
-  const { newExamples, onAddExamples, onDeclineExamples } = props
+  const { newExamples, onAddExamples, onDeclineExamples, onSpeedrun, bests } = props
   const { vault, memory, today, selected, saveError, onSelect, onReview, onLearn, onPretest, onGrid, onSwitchVault } = props
   const statuses = vault.decks.map((deck) => statusOf(deck, memory, today))
   const due = statuses.reduce((sum, status) => sum + status.due.length, 0)
@@ -47,6 +51,7 @@ export function HomeScreen(props: Props) {
       else if (key === 'r' && due > 0) onReview()
       else if (key === 'l' && current) onLearn(current.deck)
       else if (key === 'p' && current) onPretest(current.deck)
+      else if (key === 's' && current) onSpeedrun(current.deck)
       else if (key === 'g' && current) onGrid(current.deck)
       else if (key === 'Enter') {
         // Enter is "the next thing to do": reviews first, then new items up to the day's limit.
@@ -165,6 +170,7 @@ export function HomeScreen(props: Props) {
                   <span>{status.mastered} mastered</span>
                   <span>{status.due.length} due</span>
                   <span>{status.fresh.length} new</span>
+                  {bests.has(deck.id) && <span>best run {formatClock(bests.get(deck.id) ?? 0)}</span>}
                 </p>
 
                 <div className="deck-actions">
@@ -181,6 +187,9 @@ export function HomeScreen(props: Props) {
                     Pre-test {status.untested.length > 0 && status.untested.length}
                     {isSelected && status.untested.length > 0 && <kbd>P</kbd>}
                   </button>
+                  <button type="button" className="btn" onClick={() => onSpeedrun(deck)}>
+                    Speedrun {isSelected && <kbd>S</kbd>}
+                  </button>
                   <button type="button" className="btn" onClick={() => onGrid(deck)}>
                     Mastery {isSelected && <kbd>G</kbd>}
                   </button>
@@ -194,7 +203,7 @@ export function HomeScreen(props: Props) {
       <p className="keys">
         <kbd>↑</kbd> <kbd>↓</kbd> choose a set
         <span className="keys-gap" />
-        Pre-test asks new items cold. What you already know skips its lesson.
+        Pre-test asks new items cold. What you already know skips its lesson. Speedrun is the whole set against the clock.
       </p>
     </main>
   )

@@ -90,10 +90,11 @@ export interface SceneFile {
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 
 /**
- * Why a card is being shown: a lesson on new items, a review of due ones, or
- * a pre-test that asks new items cold.
+ * Why a card is being shown: a lesson on new items, a review of due ones, a
+ * pre-test that asks new items cold, or a speedrun of a whole set against
+ * the clock.
  */
-export type StudyMode = 'lesson' | 'review' | 'pretest'
+export type StudyMode = 'lesson' | 'review' | 'pretest' | 'speedrun'
 
 /** One row of the attempt log, which is the source of truth for progress. */
 export interface Attempt {
@@ -118,4 +119,9 @@ export interface Attempt {
   totalMs: number
   keystrokes: number
   backspaces: number
+  /**
+   * The speedrun this attempt was part of, named by the time the run began.
+   * Null, or missing in a log written before speedruns, for everything else.
+   */
+  run?: number | null
 }

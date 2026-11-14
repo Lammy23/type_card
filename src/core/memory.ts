@@ -78,6 +78,9 @@ export class Memory {
     // A pre-test miss only says the item needs a lesson. It is not graded, so
     // the lesson's own Recall can still set the grade the same day.
     if (attempt.mode === 'pretest' && !clean) return null
+    // A speedrun covers the whole set, new items included. Missing one that has
+    // never been graded is treated the same way: it still needs its lesson.
+    if (attempt.mode === 'speedrun' && item.card === null && !clean) return null
 
     // Later attempts the same day are practice. So is anything logged out of
     // order, which a clock change could cause.

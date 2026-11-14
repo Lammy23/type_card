@@ -49,6 +49,7 @@ interface Row {
   total_ms: number
   keystrokes: number
   backspaces: number
+  run: number | null
 }
 
 /** The attempt log in a SQLite file. */
@@ -64,6 +65,9 @@ export class SqliteStore implements Store {
   /** Open the log, creating its table the first time. */
   static async open(db: SqlDriver): Promise<SqliteStore> {
     for (const statement of SCHEMA) await db.execute(statement)
+    // A log made before speedruns has no column for the run an attempt was in.
+    const columns = await db.select<{ name: string }>('PRAGMA table_info(attempts)')
+    if (!columns.some((column) => column.name === 'run')) await db.execute('ALTER TABLE attempts ADD COLUMN run INTEGER')
     return new SqliteStore(db)
   }
 
@@ -71,7 +75,7 @@ export class SqliteStore implements Store {
     await this.last.catch(() => {})
     const rows = await this.db.select<Row>(
       `SELECT deck_id, item_id, ts, day, mode, stage, outcome, rating, typed, confused_with,
-              first_key_ms, total_ms, keystrokes, backspaces
+              first_key_ms, total_ms, keystrokes, backspaces, run
        FROM attempts ORDER BY ts, id`,
     )
     return rows.map((row) => ({
@@ -89,6 +93,7 @@ export class SqliteStore implements Store {
       totalMs: row.total_ms,
       keystrokes: row.keystrokes,
       backspaces: row.backspaces,
+      run: row.run,
     }))
   }
 
@@ -98,8 +103,8 @@ export class SqliteStore implements Store {
       .then(() =>
         this.db.execute(
           `INSERT INTO attempts (deck_id, item_id, ts, day, mode, stage, outcome, rating, typed, confused_with,
-                                 first_key_ms, total_ms, keystrokes, backspaces)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                 first_key_ms, total_ms, keystrokes, backspaces, run)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             attempt.deckId,
             attempt.itemId,
@@ -115,6 +120,7 @@ export class SqliteStore implements Store {
             Math.round(attempt.totalMs),
             attempt.keystrokes,
             attempt.backspaces,
+            attempt.run == null ? null : Math.round(attempt.run),
           ],
         ),
       )

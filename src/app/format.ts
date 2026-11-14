@@ -14,6 +14,13 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** A stopwatch reading to the tenth of a second, as 1:05.3. */
+export function formatClock(ms: number): string {
+  const tenths = Math.floor(Math.max(0, ms) / 100)
+  const seconds = Math.floor(tenths / 10)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}.${tenths % 10}`
+}
+
 /** When a study day falls, seen from today: "tomorrow", "in 5 days". */
 export function formatDue(due: number | null, today: number): string {
   if (due === null) return NOTHING_YET

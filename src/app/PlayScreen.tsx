@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import type { Recorder } from '../core/progress.ts'
-import { Session, type PlayingSnapshot, type SessionPlan } from '../core/session.ts'
+import { runTime } from '../core/runs.ts'
+import { Session, type PlayingSnapshot, type SessionPlan, type Snapshot } from '../core/session.ts'
 import type { Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
 import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
-import { formatPercent, formatSpeed } from './format.ts'
+import { formatClock, formatPercent, formatSpeed } from './format.ts'
 
 interface Props {
   plan: SessionPlan
@@ -16,16 +17,18 @@ interface Props {
   recorder: Recorder
   /** The study day, for wording due dates in the summary. */
   today: number
+  /** For a speedrun: the set's best time before this run, or null if it has none. */
+  bestMs?: number | null
   /** What the summary offers next. Called once the session is over. */
   actions: () => SummaryActions
   onExit: () => void
 }
 
 const STAGE_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'Recall' }
-const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review: 'Review', pretest: 'Pre-test' }
+const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review: 'Review', pretest: 'Pre-test', speedrun: 'Speedrun' }
 
 /** One sitting, played on the keyboard alone. */
-export function PlayScreen({ plan, title, recorder, today, actions, onExit }: Props) {
+export function PlayScreen({ plan, title, recorder, today, bestMs = null, actions, onExit }: Props) {
   const [session] = useState(() => new Session(plan, { recorder }))
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -107,10 +110,19 @@ export function PlayScreen({ plan, title, recorder, today, actions, onExit }: Pr
         </button>
         <h1 className="play-title">{heading}</h1>
         <dl className="stats">
-          <div>
-            <dt>Speed</dt>
-            <dd>{formatSpeed(snapshot.stats.perMinute)}</dd>
-          </div>
+          {plan.kind === 'speedrun' ? (
+            <div>
+              <dt>Time</dt>
+              <dd>
+                <RunClock session={session} snapshot={snapshot} />
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt>Speed</dt>
+              <dd>{formatSpeed(snapshot.stats.perMinute)}</dd>
+            </div>
+          )}
           <div>
             <dt>Accuracy</dt>
             <dd>{formatPercent(snapshot.stats.accuracy)}</dd>
@@ -188,10 +200,43 @@ export function PlayScreen({ plan, title, recorder, today, actions, onExit }: Pr
           </p>
         </form>
       ) : (
-        next && <Summary snapshot={snapshot} title={title} today={today} actions={next} onExit={onExit} />
+        next && (
+          <Summary
+            snapshot={snapshot}
+            title={title}
+            today={today}
+            run={plan.kind === 'speedrun' ? { ...clockOf(session), best: bestMs } : undefined}
+            actions={next}
+            onExit={onExit}
+          />
+        )
       )}
     </main>
   )
+}
+
+/** A speedrun's clock so far: the cards answered, and a penalty for each miss. */
+function clockOf(session: Session): { timeMs: number; misses: number } {
+  const misses = session.attempts.filter((attempt) => attempt.outcome !== 'clean').length
+  const cardMs = session.attempts.reduce((sum, attempt) => sum + attempt.totalMs, 0)
+  return { timeMs: runTime(cardMs, misses), misses }
+}
+
+/**
+ * The running clock of a speedrun. It counts while a card waits for its
+ * answer and stands still while a missed answer is retyped, where the
+ * penalty has already been added.
+ */
+function RunClock({ session, snapshot }: { session: Session; snapshot: Snapshot }) {
+  const [, redraw] = useState(0)
+  const running = snapshot.status === 'playing' && snapshot.mode !== 'fix'
+  useEffect(() => {
+    if (!running) return
+    const timer = window.setInterval(() => redraw((count) => count + 1), 100)
+    return () => window.clearInterval(timer)
+  }, [running])
+  const onCard = snapshot.status === 'playing' && running ? Math.max(0, Date.now() - snapshot.shownAt) : 0
+  return <>{formatClock(clockOf(session).timeMs + onCard)}</>
 }
 
 function hintFor(snapshot: PlayingSnapshot): string {
