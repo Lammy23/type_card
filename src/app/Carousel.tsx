@@ -12,11 +12,12 @@ export function isPicture(prompt: Prompt): boolean {
  * moves, so a change of slot is a CSS transition and not a redraw.
  *
  * `pictures` says the sitting has pictures somewhere in it: images or 3D
- * models. Those are drawn without a card and need a taller stage.
+ * models. Those are drawn without a card and need a taller stage. `models`
+ * says some are 3D, which have a size of their own, set in Settings.
  */
-export function Carousel({ cards, pictures }: { cards: SlotCard[]; pictures: boolean }) {
+export function Carousel({ cards, pictures, models = false }: { cards: SlotCard[]; pictures: boolean; models?: boolean }) {
   return (
-    <div className="carousel" data-pictures={pictures || undefined}>
+    <div className="carousel" data-pictures={pictures || undefined} data-models={models || undefined}>
       {cards.map((card) => {
         const behind = card.slot === 'prev' || card.slot === 'gone'
         return (
@@ -25,6 +26,7 @@ export function Carousel({ cards, pictures }: { cards: SlotCard[]; pictures: boo
             className="slide"
             data-slot={card.slot}
             data-bare={isPicture(card.item.prompt) || undefined}
+            data-model={card.item.prompt.type === 'model3d' || undefined}
             aria-hidden={card.slot !== 'current'}
           >
             <PromptView

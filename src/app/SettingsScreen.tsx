@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import { MODEL_SIZES, STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
 import type { Deck } from '../core/types.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
@@ -57,6 +57,13 @@ export function SettingsScreen({ decks, onExit }: Props) {
           about="Move on the moment the answer is right. Off, every card waits for Enter, including copied answers."
           on={settings.autoCheck}
           onChange={(autoCheck) => updateSettings({ autoCheck })}
+        />
+        <Switch
+          id="setting-keyboard"
+          label="Show keyboard"
+          about="A keyboard under the answer that lights each key as you press it. While the answer is on screen, in Copy and when retyping after a miss, it also marks the next key. Hidden in the compact window."
+          on={settings.keyboard}
+          onChange={(keyboard) => updateSettings({ keyboard })}
         />
       </section>
 
@@ -123,6 +130,25 @@ export function SettingsScreen({ decks, onExit }: Props) {
 
       <section className="setting-group" aria-labelledby="settings-models">
         <h2 id="settings-models">3D models</h2>
+        <div className="setting">
+          <div className="setting-text">
+            <label htmlFor="setting-model-size">Model size</label>
+            <p>How large models are drawn during play. Larger sizes still leave room for the answer.</p>
+          </div>
+          <div className="setting-control setting-range">
+            <input
+              id="setting-model-size"
+              type="range"
+              min={0}
+              max={MODEL_SIZES.length - 1}
+              step={1}
+              value={settings.modelSize}
+              aria-valuetext={MODEL_SIZES[settings.modelSize].label}
+              onChange={(event) => updateSettings({ modelSize: Number(event.target.value) })}
+            />
+            <span className="setting-value">{MODEL_SIZES[settings.modelSize].label}</span>
+          </div>
+        </div>
         <div className="setting">
           <div className="setting-text">
             <label htmlFor="setting-sway">Sway speed</label>

@@ -423,8 +423,8 @@ kbd {
 /* A close-up of a small bone runs off the picture, so its edges fade out
    instead of ending in a straight cut. */
 .slide .prompt-model {
-  width: var(--image-w);
-  height: var(--image-h);
+  width: var(--model-w);
+  height: var(--model-h);
   mask-image:
     linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
     linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
@@ -824,6 +824,12 @@ kbd {
   /* The most room a picture gets. It takes the largest box of its own shape that fits. */
   --image-w: min(400px, 50vw);
   --image-h: min(256px, 36vh);
+  /* A 3D model's box: the picture box times the size chosen in Settings, but
+     never wider than most of the window, nor taller than the window can spare
+     once the header, the answer line and the hint have their room. */
+  --spare-h: calc(100vh - 390px);
+  --model-w: min(calc(400px * var(--model-scale, 1)), calc(50vw * var(--model-scale, 1)), 86vw);
+  --model-h: max(min(160px, var(--image-h)), min(calc(256px * var(--model-scale, 1)), calc(36vh * var(--model-scale, 1)), var(--spare-h)));
   position: relative;
   margin: 0;
   display: grid;
@@ -833,6 +839,11 @@ kbd {
   padding: 8px 0 44px;
   min-width: 0;
   user-select: none;
+}
+
+/* The on-screen keyboard takes some of that room. */
+.pad[data-keyboard] {
+  --spare-h: calc(100vh - 570px);
 }
 
 .pad-input {
@@ -879,6 +890,10 @@ kbd {
    answer line does not move when a review goes from a flag to a word. */
 .carousel[data-pictures] {
   --carousel-h: max(var(--slide-h), var(--image-h));
+}
+
+.carousel[data-models] {
+  --carousel-h: max(var(--slide-h), var(--image-h), var(--model-h));
 }
 
 .slide {
@@ -974,6 +989,11 @@ kbd {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+.slide[data-bare][data-model] {
+  --w: var(--model-w);
+  --h: var(--model-h);
 }
 
 /* Smaller neighbours than a card has, so they stay clear of the picture. */
@@ -1535,6 +1555,8 @@ td[data-tone='again'] {
     --slide-h: 124px;
     --image-w: min(300px, 62vw);
     --image-h: min(170px, 36vh);
+    --model-w: min(calc(300px * var(--model-scale, 1)), 86vw);
+    --model-h: min(calc(170px * var(--model-scale, 1)), 46vh);
     gap: 8px;
     padding: 2px 0 30px;
   }
@@ -1930,4 +1952,87 @@ td[data-tone='again'] {
   font: 400 0.9rem var(--font-body);
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* ---- on-screen keyboard -------------------------------------------------- */
+
+.keyboard {
+  --unit: 30px;
+  --gap: 4px;
+  display: grid;
+  gap: var(--gap);
+  justify-items: start;
+  margin-top: 4px;
+  pointer-events: none;
+}
+
+.keyboard-row {
+  display: flex;
+  gap: var(--gap);
+}
+
+/* The rows step to the right as they go down, as on a real board. */
+.keyboard-row[data-row='1'] {
+  padding-left: calc(var(--unit) * 0.5);
+}
+
+.keyboard-row[data-row='2'] {
+  padding-left: calc(var(--unit) * 0.75);
+}
+
+.keyboard-row[data-row='4'] {
+  padding-left: calc(var(--unit) * 3.3);
+}
+
+.keycap {
+  display: grid;
+  place-items: center;
+  width: calc(var(--unit) * var(--units, 1) + var(--gap) * (var(--units, 1) - 1));
+  height: 28px;
+  font: 500 0.72rem var(--font-mono);
+  color: var(--ink-soft);
+  background: var(--key);
+  border: 1px solid var(--rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  transition:
+    background-color 0.08s ease-out,
+    transform 0.08s ease-out;
+}
+
+.keycap[data-next] {
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.keycap[data-down] {
+  color: var(--card);
+  background: var(--accent);
+  border-color: var(--accent);
+  border-bottom-width: 1px;
+  transform: translateY(1px);
+}
+
+.keycap[data-wrong] {
+  color: var(--card);
+  background: var(--again);
+  border-color: var(--again);
+}
+
+@media (max-width: 520px) {
+  .keyboard {
+    --unit: 22px;
+    --gap: 3px;
+  }
+
+  .keycap {
+    height: 22px;
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keycap {
+    transition: none;
+  }
 }

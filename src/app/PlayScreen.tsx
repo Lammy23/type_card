@@ -14,6 +14,8 @@ import { formatClock, formatPercent, formatSpeed } from './format.ts'
 import { getSettings, shortcuts, spellingRules } from '../settings.ts'
 import { describe, pressed } from '../shortcuts.ts'
 import { EditScreen } from './EditScreen.tsx'
+import { Keyboard } from './Keyboard.tsx'
+import { nextKey } from './keyboard-layout.ts'
 import type { ItemEditor } from './study.ts'
 
 interface Props {
@@ -66,6 +68,9 @@ export function PlayScreen(props: Props) {
   const viewed: PastCard | null = viewIndex >= 0 ? history[viewIndex] : null
   const [pictures] = useState(() =>
     plan.segments.some((segment) => segment.cards.some((card) => isPicture(card.item.prompt))),
+  )
+  const [models] = useState(() =>
+    plan.segments.some((segment) => segment.cards.some((card) => card.item.prompt.type === 'model3d')),
   )
 
   // In development the session is reachable from the console, so a sitting
@@ -316,13 +321,14 @@ export function PlayScreen(props: Props) {
             if (prompt) rendererFor(snapshot.item.prompt.type).turn?.(prompt, event.movementX, event.movementY)
           }}
           data-looking-back={viewed ? true : undefined}
+          data-keyboard={(getSettings().keyboard && !compact) || undefined}
           onSubmit={(event) => {
             event.preventDefault()
             if (viewed) setViewKey(null)
             else session.enter()
           }}
         >
-          <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} />
+          <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} models={models} />
           {viewed ? (
             <PastLine past={viewed} />
           ) : (
@@ -330,6 +336,22 @@ export function PlayScreen(props: Props) {
               <AnswerLine snapshot={snapshot} />
               <Message snapshot={snapshot} />
             </>
+          )}
+          {getSettings().keyboard && !compact && (
+            <Keyboard
+              next={
+                viewed
+                  ? null
+                  : nextKey({
+                      mode: snapshot.mode,
+                      target: snapshot.target,
+                      buffer: snapshot.buffer,
+                      folding: snapshot.deck.fold,
+                      autoCheck: getSettings().autoCheck,
+                    })
+              }
+              rejections={snapshot.rejections}
+            />
           )}
           <input
             ref={inputRef}

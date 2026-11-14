@@ -15,6 +15,10 @@ export interface Settings {
   streakTop: number
   /** How fast 3D models sway: an index into `SWAY_SPEEDS`. */
   sway: number
+  /** How large 3D models are drawn during play: an index into `MODEL_SIZES`. */
+  modelSize: number
+  /** An on-screen keyboard under the answer line during play. */
+  keyboard: boolean
   /** Move on as soon as the typed answer is right. Off, every card waits for Enter. */
   autoCheck: boolean
   /** Which short spellings every set accepts, such as St for Saint. */
@@ -36,6 +40,19 @@ export const SWAY_SPEEDS = [
 ] as const
 
 /**
+ * The sizes on offer for 3D models during play, smallest first. `scale` is
+ * against the size models had before this was a setting, which is Medium.
+ * However large, a model never takes more than the window can spare.
+ */
+export const MODEL_SIZES = [
+  { label: 'Small', scale: 0.8 },
+  { label: 'Medium', scale: 1 },
+  { label: 'Large', scale: 1.25 },
+  { label: 'Larger', scale: 1.5 },
+  { label: 'Largest', scale: 1.8 },
+] as const
+
+/**
  * How many semitones the note for a clean answer is raised at each length of
  * streak. It climbs a five-note scale, which sounds like a tune going up
  * rather than a siren. The `streakTop` setting says how far up it goes.
@@ -43,7 +60,7 @@ export const SWAY_SPEEDS = [
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -74,6 +91,10 @@ function load(): Settings {
     if (typeof saved.streakSound === 'boolean') settings.streakSound = saved.streakSound
     if (typeof saved.streakTop === 'number' && Number.isInteger(saved.streakTop) && saved.streakTop >= 2 && saved.streakTop <= STREAK_CLIMB.length) {
       settings.streakTop = saved.streakTop
+    }
+    if (typeof saved.keyboard === 'boolean') settings.keyboard = saved.keyboard
+    if (typeof saved.modelSize === 'number' && Number.isInteger(saved.modelSize) && saved.modelSize >= 0 && saved.modelSize < MODEL_SIZES.length) {
+      settings.modelSize = saved.modelSize
     }
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway
@@ -113,6 +134,21 @@ export function shortcuts(): Record<ShortcutId, string> {
 /** The short spellings that are switched on, for the matcher. */
 export function spellingRules(): ReadonlySet<SpellingRule> {
   return new Set(SPELLING_RULES.filter((rule) => current.spelling[rule.id]).map((rule) => rule.id))
+}
+
+/** How much larger than Medium 3D models are drawn. */
+export function modelScale(): number {
+  return MODEL_SIZES[current.modelSize]?.scale ?? 1
+}
+
+/**
+ * Put the settings that are about how the page looks onto the page itself,
+ * as CSS variables, now and whenever they change.
+ */
+export function showSettingsOnPage(root: HTMLElement = document.documentElement): () => void {
+  const apply = () => root.style.setProperty('--model-scale', String(modelScale()))
+  apply()
+  return onSettingsChange(apply)
 }
 
 /** Seconds for one full sway of a 3D model, or 0 when models are to keep still. */
