@@ -1,17 +1,31 @@
-import type { Item, Stage } from './types.ts'
+import type { Deck, Item, Stage } from './types.ts'
 
-/** One showing of one item. The key is unique for the life of the queue. */
+/** An item together with the set it belongs to. A review session mixes sets. */
+export interface Card {
+  deck: Deck
+  item: Item
+}
+
+/** A run of cards all shown in the same stage. A lesson has three. */
+export interface Segment {
+  stage: Stage
+  cards: Card[]
+}
+
+/** One showing of one card. The key is unique for the life of the queue. */
 export interface Entry {
   key: number
-  item: Item
+  card: Card
   stage: Stage
+  /** Index of the segment this showing belongs to. */
+  segment: number
 }
 
 export interface RoundProgress {
   stage: Stage
   /** Showings finished in this round. */
   done: number
-  /** Showings in this round so far. Grows by one for each miss. */
+  /** Showings in this round so far. Grows by one for each returned card. */
   total: number
 }
 
@@ -21,6 +35,10 @@ export const STAGES: readonly Stage[] = ['copy', 'cue', 'recall']
 
 /** A missed card comes back after this many other cards. */
 export const RETURN_GAP = 2
+
+export function sameCard(a: Card, b: Card): boolean {
+  return a.deck.id === b.deck.id && a.item.id === b.item.id
+}
 
 export function shuffled<T>(list: readonly T[], rng: Rng): T[] {
   const out = [...list]
@@ -32,25 +50,39 @@ export function shuffled<T>(list: readonly T[], rng: Rng): T[] {
 }
 
 /**
- * A lesson as one line of showings: every item in Copy, then in Cue, then in
+ * The three rounds of a lesson: every item in Copy, then in Cue, then in
  * Recall. Copy keeps the set's order. Cue and Recall are shuffled.
  */
-export class LessonQueue {
+export function lessonSegments(deck: Deck, items: readonly Item[], rng: Rng = Math.random): Segment[] {
+  const cards = items.map((item) => ({ deck, item }))
+  let last: Card | null = null
+  return STAGES.map((stage) => {
+    const order = stage === 'copy' ? [...cards] : shuffled(cards, rng)
+    // Do not open a round with the card that closed the one before.
+    if (last && order.length > 1 && sameCard(order[0], last)) {
+      const swap = 1 + Math.floor(rng() * (order.length - 1))
+      ;[order[0], order[swap]] = [order[swap], order[0]]
+    }
+    last = order.at(-1) ?? null
+    return { stage, cards: order }
+  })
+}
+
+/** A session as one line of showings, segment after segment. */
+export class SessionQueue {
   private readonly entries: Entry[] = []
+  private readonly stages: Stage[] = []
   private pos = 0
   private nextKey = 0
 
-  constructor(items: readonly Item[], rng: Rng = Math.random) {
-    let last: Item | null = null
-    for (const stage of STAGES) {
-      const order = stage === 'copy' ? [...items] : shuffled(items, rng)
-      // Do not open a round with the card that closed the one before.
-      if (last && order.length > 1 && order[0].id === last.id) {
-        const swap = 1 + Math.floor(rng() * (order.length - 1))
-        ;[order[0], order[swap]] = [order[swap], order[0]]
+  constructor(segments: readonly Segment[]) {
+    for (const segment of segments) {
+      if (segment.cards.length === 0) continue
+      const index = this.stages.length
+      this.stages.push(segment.stage)
+      for (const card of segment.cards) {
+        this.entries.push({ key: this.nextKey++, card, stage: segment.stage, segment: index })
       }
-      for (const item of order) this.entries.push({ key: this.nextKey++, item, stage })
-      last = order.at(-1) ?? null
     }
   }
 
@@ -63,16 +95,16 @@ export class LessonQueue {
     return this.entries[this.pos + offset] ?? null
   }
 
-  /** Move to the next showing. Returns null when the lesson is over. */
+  /** Move to the next showing. Returns null when the session is over. */
   advance(): Entry | null {
     const finished = this.entries[this.pos]
     this.pos++
     const next = this.entries[this.pos]
     const after = this.entries[this.pos + 1]
     // A returned card can end a round, and the next round may open with the
-    // same item. Push that one back a place when there is something to swap with.
-    if (finished && next && after && next.stage !== finished.stage && next.item.id === finished.item.id) {
-      if (after.stage === next.stage) {
+    // same card. Push that one back a place when there is something to swap with.
+    if (finished && next && after && next.segment !== finished.segment && sameCard(next.card, finished.card)) {
+      if (after.segment === next.segment) {
         this.entries[this.pos] = after
         this.entries[this.pos + 1] = next
       }
@@ -81,29 +113,31 @@ export class LessonQueue {
   }
 
   /**
-   * Schedule the current item again, after RETURN_GAP other cards. It stays
+   * Schedule the current card again, after RETURN_GAP other cards. It stays
    * inside its own round, so near the end of a round it comes back sooner.
    */
   returnCurrent(): void {
     const entry = this.entries[this.pos]
     if (!entry) return
     let roundEnd = this.pos + 1
-    while (roundEnd < this.entries.length && this.entries[roundEnd].stage === entry.stage) roundEnd++
+    while (roundEnd < this.entries.length && this.entries[roundEnd].segment === entry.segment) roundEnd++
     const at = Math.min(this.pos + 1 + RETURN_GAP, roundEnd)
-    this.entries.splice(at, 0, { key: this.nextKey++, item: entry.item, stage: entry.stage })
+    this.entries.splice(at, 0, { ...entry, key: this.nextKey++ })
   }
 
   /** How far along each round is. */
   progress(): RoundProgress[] {
-    return STAGES.map((stage) => {
-      let done = 0
-      let total = 0
-      this.entries.forEach((entry, index) => {
-        if (entry.stage !== stage) return
-        total++
-        if (index < this.pos) done++
-      })
-      return { stage, done, total }
+    const rounds = this.stages.map((stage) => ({ stage, done: 0, total: 0 }))
+    this.entries.forEach((entry, index) => {
+      const round = rounds[entry.segment]
+      round.total++
+      if (index < this.pos) round.done++
     })
+    return rounds
+  }
+
+  /** The segment being played, or the last one once the session is over. */
+  get segment(): number {
+    return this.current?.segment ?? Math.max(0, this.stages.length - 1)
   }
 }

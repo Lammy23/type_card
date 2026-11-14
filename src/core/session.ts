@@ -1,25 +1,28 @@
 import { CardInput, type AttemptCore, type InputResult, type Miss, type Mode } from './input.ts'
 import { Matcher } from './matcher.ts'
-import { LessonQueue, type Entry, type Rng, type RoundProgress } from './queue.ts'
-import type { Attempt, Deck, Item, Outcome, Stage } from './types.ts'
+import type { Recorded, Recorder } from './progress.ts'
+import { SessionQueue, type Card, type Entry, type RoundProgress, type Segment } from './queue.ts'
+import type { Attempt, Deck, Item, Outcome, Rating, Stage, StudyMode } from './types.ts'
 
 export type Slot = 'gone' | 'prev' | 'current' | 'next'
 
 /** A card on screen and where it sits in the carousel. */
-export interface SlotCard {
+export interface SlotCard extends Card {
   key: number
-  item: Item
   stage: Stage
   slot: Slot
 }
 
-/** What happened to one item in this lesson. M2 turns this into a rating. */
-export interface ItemResult {
-  item: Item
+/** What happened to one item in this session. */
+export interface CardResult extends Card {
   cueMisses: number
   recallMisses: number
-  /** The first Recall attempt, which is the one that will be graded. */
+  /** The first Recall attempt of the session. */
   recall: Outcome | null
+  /** The grade given in this session. Null if every attempt was study or practice. */
+  rating: Rating | null
+  /** The study day the item is next due, once it has ever been graded. */
+  due: number | null
 }
 
 export interface Stats {
@@ -38,9 +41,13 @@ export interface Stats {
 }
 
 interface SnapshotBase {
+  kind: StudyMode
   stats: Stats
   rounds: RoundProgress[]
-  results: ItemResult[]
+  /** Index into `rounds` of the round being played. */
+  round: number
+  /** One entry for each item that has had a Cue or Recall attempt, or was planned. */
+  results: CardResult[]
 }
 
 export interface PlayingSnapshot extends SnapshotBase {
@@ -48,6 +55,7 @@ export interface PlayingSnapshot extends SnapshotBase {
   stage: Stage
   /** Cards on screen, in queue order: gone, prev, current, next. */
   cards: SlotCard[]
+  deck: Deck
   item: Item
   mode: Mode
   /** The text on the answer line. */
@@ -67,10 +75,21 @@ export interface DoneSnapshot extends SnapshotBase {
 
 export type Snapshot = PlayingSnapshot | DoneSnapshot
 
+export interface SessionPlan {
+  kind: StudyMode
+  segments: Segment[]
+  /**
+   * Whether a missed card comes back until it is typed cleanly. A pre-test
+   * turns this off: a miss there sends the item to a lesson instead.
+   */
+  returnMisses: boolean
+}
+
 export interface SessionOptions {
+  /** Judges and stores attempts. */
+  recorder: Recorder
   /** Milliseconds since the epoch. Tests pass a fake clock. */
   now?: () => number
-  rng?: Rng
 }
 
 /** A pause on one card longer than this does not count against speed. */
@@ -78,17 +97,18 @@ export const IDLE_CAP_MS = 15_000
 const SPEED_MIN_CARDS = 3
 
 /**
- * One lesson: a batch of new items taken through Copy, Cue and Recall.
- * It owns the queue and the typing rules and knows nothing about the screen.
+ * One sitting: a lesson, a review or a pre-test. It owns the queue and the
+ * typing rules and knows nothing about the screen.
  */
-export class LessonSession {
-  readonly deck: Deck
+export class Session {
+  readonly plan: SessionPlan
   readonly attempts: Attempt[] = []
 
   private readonly now: () => number
-  private readonly matcher: Matcher
-  private readonly queue: LessonQueue
-  private readonly results = new Map<string, ItemResult>()
+  private readonly recorder: Recorder
+  private readonly queue: SessionQueue
+  private readonly matchers = new Map<string, Matcher>()
+  private readonly results = new Map<string, CardResult>()
   private readonly listeners = new Set<() => void>()
 
   private input: CardInput | null = null
@@ -100,13 +120,18 @@ export class LessonSession {
   private activeMs = 0
   private snapshot: Snapshot
 
-  constructor(deck: Deck, items: readonly Item[], options: SessionOptions = {}) {
-    this.deck = deck
+  constructor(plan: SessionPlan, options: SessionOptions) {
+    this.plan = plan
     this.now = options.now ?? Date.now
-    this.matcher = new Matcher(deck)
-    this.queue = new LessonQueue(items, options.rng)
-    for (const item of items) {
-      this.results.set(item.id, { item, cueMisses: 0, recallMisses: 0, recall: null })
+    this.recorder = options.recorder
+    this.queue = new SessionQueue(plan.segments)
+    for (const segment of plan.segments) {
+      for (const card of segment.cards) {
+        const key = resultKey(card)
+        if (!this.results.has(key)) {
+          this.results.set(key, { ...card, cueMisses: 0, recallMisses: 0, recall: null, rating: null, due: null })
+        }
+      }
     }
     this.show(this.queue.current)
     this.snapshot = this.build()
@@ -138,21 +163,21 @@ export class LessonSession {
   }
 
   private apply(result: InputResult): void {
-    const input = this.input
-    if (!input) return
+    const entry = this.queue.current
+    if (!this.input || !entry) return
     switch (result.type) {
       case 'rejected':
         this.rejections++
         break
       case 'done':
-        this.record(input.item, result.attempt)
+        this.record(entry.card, result.attempt)
         this.leaveCard()
         break
       case 'missed':
-        this.record(input.item, result.attempt)
+        this.record(entry.card, result.attempt)
         break
       case 'fixed':
-        this.queue.returnCurrent()
+        if (this.plan.returnMisses) this.queue.returnCurrent()
         this.leaveCard()
         break
       case 'none':
@@ -161,22 +186,25 @@ export class LessonSession {
     this.publish()
   }
 
-  private record(item: Item, core: AttemptCore): void {
-    this.attempts.push({ itemId: item.id, ts: this.now(), mode: 'lesson', ...core })
+  private record(card: Card, core: AttemptCore): void {
+    const recorded: Recorded = this.recorder.record(card, this.plan.kind, core, this.now())
+    this.attempts.push(recorded.attempt)
     if (core.stage === 'copy') return
 
     const clean = core.outcome === 'clean'
     if (clean) this.hits++
     else this.misses++
 
-    const result = this.results.get(item.id)
+    const result = this.results.get(resultKey(card))
     if (!result) return
     if (core.stage === 'cue') {
       if (!clean) result.cueMisses++
     } else {
       if (result.recall === null) result.recall = core.outcome
       if (!clean) result.recallMisses++
+      if (recorded.rating) result.rating = recorded.rating
     }
+    result.due = recorded.state?.due ?? null
   }
 
   private leaveCard(): void {
@@ -187,7 +215,18 @@ export class LessonSession {
 
   private show(entry: Entry | null): void {
     this.cardShownAt = this.now()
-    this.input = entry ? new CardInput(this.matcher, entry.item, entry.stage, this.cardShownAt) : null
+    this.input = entry
+      ? new CardInput(this.matcherFor(entry.card.deck), entry.card.item, entry.stage, this.cardShownAt)
+      : null
+  }
+
+  private matcherFor(deck: Deck): Matcher {
+    let matcher = this.matchers.get(deck.id)
+    if (!matcher) {
+      matcher = new Matcher(deck)
+      this.matchers.set(deck.id, matcher)
+    }
+    return matcher
   }
 
   private publish(): void {
@@ -198,6 +237,7 @@ export class LessonSession {
   private build(): Snapshot {
     const attempts = this.hits + this.misses
     const base: SnapshotBase = {
+      kind: this.plan.kind,
       stats: {
         cards: this.cards,
         hits: this.hits,
@@ -208,11 +248,13 @@ export class LessonSession {
         activeMs: this.activeMs,
       },
       rounds: this.queue.progress(),
+      round: this.queue.segment,
       results: [...this.results.values()].map((result) => ({ ...result })),
     }
 
     const input = this.input
-    if (!input) return { status: 'done', ...base }
+    const current = this.queue.current
+    if (!input || !current) return { status: 'done', ...base }
 
     const slots: [number, Slot][] = [
       [-2, 'gone'],
@@ -223,7 +265,7 @@ export class LessonSession {
     const cards: SlotCard[] = []
     for (const [offset, slot] of slots) {
       const entry = this.queue.peek(offset)
-      if (entry) cards.push({ ...entry, slot })
+      if (entry) cards.push({ ...entry.card, key: entry.key, stage: entry.stage, slot })
     }
 
     return {
@@ -231,6 +273,7 @@ export class LessonSession {
       ...base,
       stage: input.stage,
       cards,
+      deck: current.card.deck,
       item: input.item,
       mode: input.mode,
       buffer: input.buffer,
@@ -240,4 +283,8 @@ export class LessonSession {
       rejections: this.rejections,
     }
   }
+}
+
+function resultKey(card: Card): string {
+  return `${card.deck.id}\u0000${card.item.id}`
 }

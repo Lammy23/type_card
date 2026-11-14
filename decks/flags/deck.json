@@ -1,0 +1,20 @@
+{
+  "id": "flags",
+  "name": "Flags of the world",
+  "description": "195 countries, then 54 territories and other flags.",
+  "source": "Converted from the Anki deck \"Country Flags of the World\" by tools/build-flags-deck.mjs.",
+  "lookalikes": [
+    [
+      "td",
+      "ro"
+    ],
+    [
+      "id",
+      "mc"
+    ],
+    [
+      "nl",
+      "lu"
+    ]
+  ]
+}

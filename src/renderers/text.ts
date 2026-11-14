@@ -6,7 +6,7 @@ export const textRenderer: PromptRenderer = {
 
   async preload() {},
 
-  show(el, item) {
+  show(el, { item }) {
     const src = item.prompt.type === 'text' ? item.prompt.src : ''
     const length = Array.from(src).length
     el.dataset.prompt = 'text'

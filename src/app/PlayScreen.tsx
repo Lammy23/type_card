@@ -1,38 +1,51 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
-import { LessonSession, type PlayingSnapshot } from '../core/session.ts'
-import type { Deck, Item, Stage } from '../core/types.ts'
+import type { Recorder } from '../core/progress.ts'
+import { Session, type PlayingSnapshot, type SessionPlan } from '../core/session.ts'
+import type { Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
-import { Carousel } from './Carousel.tsx'
+import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
-import { Summary } from './Summary.tsx'
+import { Summary, type SummaryActions } from './Summary.tsx'
+import { rendererFor } from '../renderers/index.ts'
 import { formatPercent, formatSpeed } from './format.ts'
 
 interface Props {
-  deck: Deck
-  lesson: number
-  lessonCount: number
-  items: Item[]
+  plan: SessionPlan
+  title: string
+  /** Judges and saves each attempt. */
+  recorder: Recorder
+  /** The study day, for wording due dates in the summary. */
+  today: number
+  /** What the summary offers next. Called once the session is over. */
+  actions: () => SummaryActions
   onExit: () => void
-  onReplay: () => void
-  /** Null on the set's last lesson. */
-  onNextLesson: (() => void) | null
-  /** Called once, when the last card of the lesson is done. */
-  onFinished: () => void
 }
 
 const STAGE_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'Recall' }
+const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review: 'Review', pretest: 'Pre-test' }
 
-/** One lesson, played on the keyboard alone. */
-export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay, onNextLesson, onFinished }: Props) {
-  const [session] = useState(() => new LessonSession(deck, items))
+/** One sitting, played on the keyboard alone. */
+export function PlayScreen({ plan, title, recorder, today, actions, onExit }: Props) {
+  const [session] = useState(() => new Session(plan, { recorder }))
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const inputRef = useRef<HTMLInputElement>(null)
+  const padRef = useRef<HTMLFormElement>(null)
   const done = snapshot.status === 'done'
+  const [pictures] = useState(() =>
+    plan.segments.some((segment) => segment.cards.some((card) => isPicture(card.item.prompt))),
+  )
 
-  const finished = useEffectEvent(onFinished)
+  // In development the session is reachable from the console, so a sitting
+  // can be driven by a script. Nothing in the app reads this.
   useEffect(() => {
-    if (done) finished()
-  }, [done])
+    if (!import.meta.env.DEV) return
+    const debug = window as { __typecardSession?: Session }
+    debug.__typecardSession = session
+    return () => {
+      delete debug.__typecardSession
+    }
+  }, [session])
+  const next = done ? actions() : null
 
   // An answer that also begins a longer answer counts after a short pause.
   const pendingUntil = snapshot.status === 'playing' ? snapshot.pendingUntil : null
@@ -52,22 +65,27 @@ export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay,
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault()
+      event.stopPropagation()
       onExit()
       return
     }
-    if (!done) {
+    if (!next) {
       // Whatever has focus, typing goes to the answer line.
       if (document.activeElement !== inputRef.current) inputRef.current?.focus()
       return
     }
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.target instanceof HTMLButtonElement) return
+    // The key is used up here. Without this the screen that opens next would
+    // see the same Enter and act on it too.
     if (event.key === 'Enter') {
       event.preventDefault()
-      ;(onNextLesson ?? onReplay)()
-    } else if (event.key.toLowerCase() === 'r') {
+      event.stopPropagation()
+      next.primary.run()
+    } else if (event.key.toLowerCase() === 'n' && next.secondary) {
       event.preventDefault()
-      onReplay()
+      event.stopPropagation()
+      next.secondary.run()
     }
   })
   useEffect(() => {
@@ -76,15 +94,18 @@ export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay,
     return () => window.removeEventListener('keydown', listener, true)
   }, [])
 
-  const title = `${deck.name} · Lesson ${lesson + 1} of ${lessonCount}`
+  const canTurn = snapshot.status === 'playing' && rendererFor(snapshot.item.prompt.type).turn !== undefined
+
+  // A review mixes sets, so say which one the current card is from.
+  const heading = snapshot.status === 'playing' && plan.kind === 'review' ? `${title} · ${snapshot.deck.name}` : title
 
   return (
     <main className="screen play">
       <header className="play-head">
         <button type="button" className="btn" tabIndex={-1} onClick={onExit}>
-          <kbd>Esc</kbd> Sets
+          <kbd>Esc</kbd> Home
         </button>
-        <h1 className="play-title">{title}</h1>
+        <h1 className="play-title">{heading}</h1>
         <dl className="stats">
           <div>
             <dt>Speed</dt>
@@ -97,14 +118,15 @@ export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay,
         </dl>
       </header>
 
-      <ol className="rounds" aria-label="Progress">
+      <ol className="rounds" aria-label="Progress" style={{ gridTemplateColumns: `repeat(${snapshot.rounds.length}, minmax(0, 1fr))` }}>
         {snapshot.rounds.map((round, index) => {
-          const active = snapshot.status === 'playing' && snapshot.stage === round.stage
+          const active = snapshot.status === 'playing' && snapshot.round === index
           const state = active ? 'active' : round.done >= round.total ? 'done' : 'todo'
+          const name = snapshot.rounds.length === 1 ? SINGLE_ROUND_NAME[plan.kind] : STAGE_NAME[round.stage]
           return (
-            <li key={round.stage} data-state={state} aria-current={active ? 'step' : undefined}>
+            <li key={index} data-state={state} aria-current={active ? 'step' : undefined}>
               <span className="round-name">
-                <span className="round-number">{index + 1}</span> {STAGE_NAME[round.stage]}
+                {snapshot.rounds.length > 1 && <span className="round-number">{index + 1}</span>} {name}
               </span>
               <span className="round-count">
                 {active ? round.done + 1 : round.done} / {round.total}
@@ -120,13 +142,24 @@ export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay,
       {snapshot.status === 'playing' ? (
         <form
           className="pad"
+          ref={padRef}
+          data-turns={canTurn || undefined}
           autoComplete="off"
+          onPointerDown={(event) => {
+            if (canTurn && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerMove={(event) => {
+            // A prompt with depth turns under the pointer while the button is down.
+            if (!canTurn || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+            const prompt = padRef.current?.querySelector<HTMLElement>(".slide[data-slot='current'] .prompt")
+            if (prompt) rendererFor(snapshot.item.prompt.type).turn?.(prompt, event.movementX, event.movementY)
+          }}
           onSubmit={(event) => {
             event.preventDefault()
             session.enter()
           }}
         >
-          <Carousel cards={snapshot.cards} />
+          <Carousel cards={snapshot.cards} pictures={pictures} />
           <AnswerLine snapshot={snapshot} />
           <Message snapshot={snapshot} />
           <input
@@ -149,16 +182,13 @@ export function PlayScreen({ deck, lesson, lessonCount, items, onExit, onReplay,
               }
             }}
           />
-          <p className="pad-hint">{hintFor(snapshot)}</p>
+          <p className="pad-hint">
+            {hintFor(snapshot)}
+            {canTurn && ' · drag to turn'}
+          </p>
         </form>
       ) : (
-        <Summary
-          snapshot={snapshot}
-          title={title}
-          onExit={onExit}
-          onReplay={onReplay}
-          onNextLesson={onNextLesson}
-        />
+        next && <Summary snapshot={snapshot} title={title} today={today} actions={next} onExit={onExit} />
       )}
     </main>
   )
@@ -172,14 +202,14 @@ function hintFor(snapshot: PlayingSnapshot): string {
 
 /** The line under the answer: a clue while studying, the explanation after a miss. */
 function Message({ snapshot }: { snapshot: PlayingSnapshot }) {
-  const { mode, stage, item, miss, target } = snapshot
+  const { mode, stage, deck, item, miss, target } = snapshot
 
   if (mode === 'fix' && miss) {
     return (
       <p className="message is-miss" aria-live="polite">
         {miss.outcome === 'confusion' && miss.other && (
           <>
-            <b>{miss.other.answers[0]}</b> is <PromptView item={miss.other} slot="inline" />.{' '}
+            <b>{miss.other.answers[0]}</b> is <PromptView deck={deck} item={miss.other} slot="inline" />.{' '}
           </>
         )}
         {miss.outcome === 'near' && 'So close. '}

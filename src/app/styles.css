@@ -16,6 +16,15 @@
   --easy: #1b6aa8;
   --key: #edf1f6;
   --shadow: rgba(23, 32, 43, 0.22);
+  /* Chance of recall, low to high: one hue, light to dark on a light surface. */
+  --recall-1: #86b6ef;
+  --recall-2: #5598e7;
+  --recall-3: #2a78d6;
+  --recall-4: #1c5cab;
+  --recall-5: #0d366b;
+  /* 3D prompts: the lit part and the ghost of everything around it. */
+  --bone: #cdb98f;
+  --ghost: #5c6b80;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
@@ -38,6 +47,14 @@
     --easy: #7db9ee;
     --key: #212936;
     --shadow: rgba(0, 0, 0, 0.6);
+    /* On a dark surface the ramp runs the other way: brighter means stronger. */
+    --recall-1: #184f95;
+    --recall-2: #256abf;
+    --recall-3: #3987e5;
+    --recall-4: #6da7ec;
+    --recall-5: #b7d3f6;
+    --bone: #efe2c4;
+    --ghost: #aab8cc;
     color-scheme: dark;
   }
 }
@@ -67,7 +84,8 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-display);
   margin: 0;
   line-height: 1.2;
@@ -168,12 +186,86 @@ kbd {
   font-weight: 600;
 }
 
-/* ---- sets screen --------------------------------------------------------- */
+.prompt[data-prompt='image'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  vertical-align: middle;
+}
 
-.sets {
+/*
+ * A picture's box comes from --ratio, its width over its height, which the
+ * image renderer sets once the file has loaded. Nothing here leans on the
+ * size the file claims for itself: some SVGs claim none.
+ * A hairline keeps a white flag from dissolving into a white page.
+ */
+.prompt-image,
+.prompt-twin {
+  display: block;
+  flex: none;
+  aspect-ratio: var(--ratio, 1.5);
+  height: 1.5em;
+  width: auto;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+.prompt-image[data-pending],
+.prompt-twin[data-pending] {
+  visibility: hidden;
+}
+
+.prompt-missing {
+  font: 500 0.8rem var(--font-body);
+  color: var(--again);
+}
+
+/* A 3D prompt is a canvas the model renderer draws on. In a list it is a thumbnail. */
+.prompt[data-prompt='model3d'] {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.prompt-model {
+  display: block;
+  flex: none;
+  width: 3.6em;
+  height: 2.8em;
+}
+
+.prompt-model[data-pending] {
+  visibility: hidden;
+}
+
+/* A close-up of a small bone runs off the picture, so its edges fade out
+   instead of ending in a straight cut. */
+.slide .prompt-model {
+  width: var(--image-w);
+  height: var(--image-h);
+  mask-image:
+    linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+}
+
+.tip-prompt .prompt-model {
+  width: 120px;
+  height: 92px;
+}
+
+/* ---- home and vault screens ---------------------------------------------- */
+
+.home,
+.vault,
+.grid-screen {
   display: grid;
-  gap: 24px;
+  gap: 22px;
   align-content: start;
+}
+
+.splash {
+  display: grid;
+  place-items: center;
 }
 
 .masthead {
@@ -189,10 +281,56 @@ kbd {
   letter-spacing: -0.02em;
 }
 
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.vault-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
 .lede {
   font-size: 1.08rem;
   line-height: 1.55;
   max-width: 62ch;
+}
+
+.today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 16px 0;
+}
+
+.today-text {
+  display: grid;
+  gap: 2px;
+}
+
+.today h2 {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.today-count {
+  font: 500 1.5rem/1.3 var(--font-display);
+}
+
+.today-count b {
+  font-weight: 700;
 }
 
 .deck-list {
@@ -227,7 +365,7 @@ kbd {
   gap: 4px 16px;
 }
 
-.deck-head h2 {
+.deck-head h3 {
   font-size: 1.3rem;
   font-weight: 600;
 }
@@ -242,38 +380,44 @@ kbd {
   max-width: 68ch;
 }
 
-.deck-row {
+/* Part of the whole: mastered, then learned, with what is still new left empty. */
+.mastery {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.mastery span {
+  display: block;
+  height: 100%;
+}
+
+.mastery-mastered {
+  background: var(--recall-5);
+}
+
+.mastery-learned {
+  background: var(--recall-2);
+}
+
+.deck-counts {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  margin-top: 6px;
-}
-
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.stepper-label {
-  min-width: 9.5em;
-  text-align: center;
-  font: 500 0.88rem var(--font-mono);
+  gap: 2px 18px;
+  font: 0.84rem var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-.deck-range {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 1.05rem;
-}
-
-.deck-range-to {
   color: var(--ink-soft);
-  font-size: 0.86rem;
+}
+
+.deck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .keys {
@@ -289,21 +433,102 @@ kbd {
   width: 14px;
 }
 
-.problems {
+.problem {
   border-left: 3px solid var(--again);
   padding: 4px 0 4px 14px;
-  display: grid;
-  gap: 6px;
+  font-size: 0.92rem;
 }
 
-.problems h2 {
-  font-size: 1rem;
+/* A quiet line offering example sets that are newer than the vault. */
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  border-left: 3px solid var(--accent);
+  padding: 4px 0 4px 14px;
+  font-size: 0.92rem;
 }
 
-.problems ul {
-  margin: 0;
+.offer b {
+  font-weight: 600;
+}
+
+.offer-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.problem ul {
+  margin: 4px 0 0;
   padding-left: 1.2em;
-  font: 0.86rem/1.5 var(--font-mono);
+  font: 0.84rem/1.5 var(--font-mono);
+}
+
+.vault-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.panel h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.field input {
+  font: 400 1rem var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  font: 0.84rem var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
 }
 
 /* ---- play screen --------------------------------------------------------- */
@@ -349,7 +574,6 @@ kbd {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -408,6 +632,9 @@ kbd {
 .pad {
   --slide-w: 300px;
   --slide-h: 184px;
+  /* The most room a picture gets. It takes the largest box of its own shape that fits. */
+  --image-w: min(400px, 50vw);
+  --image-h: min(256px, 36vh);
   position: relative;
   margin: 0;
   display: grid;
@@ -432,6 +659,15 @@ kbd {
   cursor: default;
 }
 
+/* The model on the current card can be turned by dragging anywhere on the pad. */
+.pad[data-turns] .pad-input {
+  cursor: grab;
+}
+
+.pad[data-turns] .pad-input:active {
+  cursor: grabbing;
+}
+
 .pad-hint {
   position: absolute;
   left: 0;
@@ -443,19 +679,28 @@ kbd {
 }
 
 .carousel {
+  --carousel-h: var(--slide-h);
   position: relative;
   width: 100%;
-  height: calc(var(--slide-h) + 40px);
+  height: calc(var(--carousel-h) + 40px);
   overflow-x: clip;
 }
 
+/* A sitting with pictures in it keeps the taller stage throughout, so the
+   answer line does not move when a review goes from a flag to a word. */
+.carousel[data-pictures] {
+  --carousel-h: max(var(--slide-h), var(--image-h));
+}
+
 .slide {
+  --w: var(--slide-w);
+  --h: var(--slide-h);
   position: absolute;
-  top: 8px;
+  top: calc(8px + (var(--carousel-h) - var(--h)) / 2);
   left: 50%;
-  width: var(--slide-w);
-  height: var(--slide-h);
-  margin-left: calc(var(--slide-w) / -2);
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -527,10 +772,103 @@ kbd {
   font-weight: 600;
 }
 
+/*
+ * A picture is not put on a card. The card is the surface for words and
+ * formulas; a flag is already a rectangle of its own, a 3D model has no
+ * edges at all, and without the frame either can be large enough to read.
+ */
+.slide[data-bare] {
+  --w: var(--image-w);
+  --h: var(--image-h);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Smaller neighbours than a card has, so they stay clear of the picture. */
+.slide[data-bare][data-slot='prev'] {
+  transform: translateX(calc(-72% - 28px)) scale(0.44);
+}
+
+.slide[data-bare][data-slot='next'] {
+  transform: translateX(calc(72% + 28px)) scale(0.44);
+}
+
+.slide[data-bare][data-slot='gone'] {
+  transform: translateX(calc(-150% - 28px)) scale(0.3);
+}
+
+@starting-style {
+  .slide[data-bare][data-slot='next'] {
+    transform: translateX(calc(150% + 28px)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.slide .prompt[data-prompt='image'] {
+  --box-w: var(--image-w);
+  --box-h: var(--image-h);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.slide .prompt-image,
+.slide .prompt-twin {
+  width: min(var(--box-w), var(--box-h) * var(--ratio, 1.5));
+  height: auto;
+}
+
+.slide .prompt-image {
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px var(--rule-strong),
+    0 14px 34px -22px var(--shadow);
+}
+
+/* With a lookalike beside it, the picture gives up some room. */
+.slide .prompt[data-compare] {
+  --box-w: calc(var(--image-w) * 0.68);
+}
+
+.prompt-twins {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.prompt-twins-label {
+  font: 600 0.62rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.slide .prompt-twin {
+  --box-w: 104px;
+  --box-h: 70px;
+}
+
 .slide-answer {
   font: 500 1.5rem/1.2 var(--font-mono);
   color: var(--ink-soft);
   animation: appear 0.3s ease-out;
+}
+
+/* Straight under the picture, taking no room of its own so the picture does
+   not shift when the name appears. Larger to make up for the smaller neighbour. */
+.slide[data-bare] {
+  gap: 0;
+}
+
+.slide[data-bare] .slide-answer {
+  height: 0;
+  max-width: 100%;
+  translate: 0 16px;
+  font-size: 2.2rem;
 }
 
 .answer {
@@ -680,6 +1018,220 @@ td[data-tone='again'] {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+.chip {
+  display: inline-block;
+  font: 600 0.74rem var(--font-body);
+  letter-spacing: 0.03em;
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chip-again {
+  color: var(--again);
+}
+
+.chip-hard {
+  color: var(--hard);
+}
+
+.chip-good {
+  color: var(--good);
+}
+
+.chip-easy {
+  color: var(--easy);
+}
+
+/* ---- mastery grid -------------------------------------------------------- */
+
+.toggle {
+  display: flex;
+}
+
+.toggle .btn {
+  border-radius: 0;
+}
+
+.toggle .btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.toggle .btn:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+
+.toggle .btn[aria-pressed='true'] {
+  background: var(--card);
+  border-color: var(--accent);
+  position: relative;
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.legend-title {
+  font: 600 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cells {
+  display: grid;
+  gap: 8px;
+}
+
+/* A 2px gap of bare surface between neighbouring cells. */
+.cell-block {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.cell,
+.cell-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--recall-1);
+}
+
+.cell-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+}
+
+.cell {
+  cursor: default;
+}
+
+.cell[data-step='1'],
+.cell-swatch[data-step='1'] {
+  background: var(--recall-2);
+}
+
+.cell[data-step='2'],
+.cell-swatch[data-step='2'] {
+  background: var(--recall-3);
+}
+
+.cell[data-step='3'],
+.cell-swatch[data-step='3'] {
+  background: var(--recall-4);
+}
+
+.cell[data-step='4'],
+.cell-swatch[data-step='4'] {
+  background: var(--recall-5);
+}
+
+.cell[data-step='new'],
+.cell-swatch[data-step='new'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+
+/* A dot marks an item whose interval has passed the mastery line. */
+.cell[data-mastered='true']::after,
+.cell-swatch[data-mastered='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.cell-swatch[data-mastered='true']::after {
+  width: 4px;
+  height: 4px;
+}
+
+.cell:hover,
+.cell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.tip {
+  position: fixed;
+  z-index: 10;
+  width: 240px;
+  transform: translate(-50%, -100%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px -18px var(--shadow);
+  pointer-events: none;
+  text-align: center;
+}
+
+.tip[data-below='true'] {
+  transform: translate(-50%, 0);
+}
+
+.tip-prompt {
+  font-size: 1.5rem;
+}
+
+.tip-prompt .prompt-image {
+  height: 56px;
+}
+
+.tip-name {
+  font-weight: 600;
+}
+
+.tip-line {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+.tip-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: 0.86rem;
+  text-align: left;
+}
+
+.tip-facts dt {
+  color: var(--ink-soft);
+}
+
+.tip-facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- motion -------------------------------------------------------------- */

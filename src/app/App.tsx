@@ -1,62 +1,167 @@
-import { useState } from 'react'
-import { lessonsOf } from '../core/deck.ts'
-import { loadDecks } from './decks.ts'
+import { useEffect, useRef, useState } from 'react'
+import { dayOf } from '../core/day.ts'
+import type { SessionPlan } from '../core/session.ts'
+import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, statusOf } from '../core/today.ts'
+import type { Deck } from '../core/types.ts'
+import { openBrowserVault } from '../vault/browser.ts'
+import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
+import { addExamples, declineExamples, openVault } from '../vault/tauri.ts'
+import { GridScreen } from './GridScreen.tsx'
+import { HomeScreen } from './HomeScreen.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
-import { SetsScreen } from './SetsScreen.tsx'
+import { openStudy, type Study } from './study.ts'
+import type { SummaryActions } from './Summary.tsx'
+import { VaultScreen } from './VaultScreen.tsx'
 
-interface Playing {
-  deckId: string
-  lesson: number
-  /** Changes on every start, so replaying a lesson builds a fresh session. */
-  run: number
-}
+type Boot =
+  | { status: 'loading' }
+  /** No vault is open. `error` says why the last one could not be opened. */
+  | { status: 'choose'; error: string | null }
+  | { status: 'ready'; study: Study }
+
+type Route =
+  | { name: 'home' }
+  /** `run` changes on every start, so each session gets a fresh screen. */
+  | { name: 'play'; run: number; plan: SessionPlan; title: string; deckId: string | null }
+  | { name: 'grid'; deckId: string }
 
 export function App() {
-  const [{ decks, problems }] = useState(loadDecks)
+  const [boot, setBoot] = useState<Boot>({ status: 'loading' })
+  const [route, setRoute] = useState<Route>({ name: 'home' })
   const [selected, setSelected] = useState(0)
-  // Which lesson each set is on. Held in memory only: nothing is saved before M2.
-  const [lessonByDeck, setLessonByDeck] = useState<Record<string, number>>({})
-  const [playing, setPlaying] = useState<Playing | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [offerClosed, setOfferClosed] = useState(false)
 
-  const setLesson = (deckId: string, lesson: number) => {
-    setLessonByDeck((current) => ({ ...current, [deckId]: lesson }))
+  const open = async (load: () => Promise<Study>, describe: string) => {
+    setBoot({ status: 'loading' })
+    try {
+      const study = await load()
+      rememberVault(study.vault.path)
+      setSaveError(null)
+      setOfferClosed(false)
+      setRoute({ name: 'home' })
+      setSelected(0)
+      setBoot({ status: 'ready', study })
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error)
+      setBoot({ status: 'choose', error: `${describe}: ${reason}` })
+    }
   }
-  const start = (deckId: string, lesson: number) => {
-    setLesson(deckId, lesson)
-    setPlaying((current) => ({ deckId, lesson, run: (current?.run ?? 0) + 1 }))
+  const openPath = (path: string) => open(async () => openStudy(await openVault(path), setSaveError), 'That vault could not be opened')
+
+  // Open the last vault once, at startup. The ref keeps React's development
+  // double-run of effects from opening it twice.
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    if (!isDesktop) {
+      void open(async () => openStudy(await openBrowserVault(), setSaveError), 'Could not load the example sets')
+      return
+    }
+    const last = rememberedVault()
+    if (last) void openPath(last)
+    else setBoot({ status: 'choose', error: null })
+  }, [])
+
+  if (boot.status === 'loading') {
+    return (
+      <main className="screen splash">
+        <p className="note">Opening…</p>
+      </main>
+    )
+  }
+  if (boot.status === 'choose') {
+    return <VaultScreen error={boot.error} onOpen={openPath} />
   }
 
-  const deck = playing ? decks.find((candidate) => candidate.id === playing.deckId) : undefined
-  if (playing && deck) {
-    const lessons = lessonsOf(deck)
-    const hasNext = playing.lesson + 1 < lessons.length
+  const { study } = boot
+  const { vault, progress } = study
+  const memory = progress.memory
+  const today = dayOf(Date.now())
+  const home = () => setRoute({ name: 'home' })
+  const offered = vault.path !== null && !offerClosed ? (vault.newExamples ?? []) : []
+  const play = (plan: SessionPlan, title: string, deck: Deck | null) => {
+    if (plan.segments.every((segment) => segment.cards.length === 0)) return
+    setRoute((current) => ({
+      name: 'play',
+      run: current.name === 'play' ? current.run + 1 : 1,
+      plan,
+      title,
+      deckId: deck?.id ?? null,
+    }))
+  }
+  const review = () => play(reviewPlan(vault.decks, memory, dayOf(Date.now())), 'Review', null)
+  const learn = (deck: Deck) => play(lessonPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Lesson`, deck)
+  const pretest = (deck: Deck) => play(pretestPlan(deck, memory, dayOf(Date.now())), `${deck.name} · Pre-test`, deck)
+
+  if (route.name === 'play') {
+    const deck = vault.decks.find((candidate) => candidate.id === route.deckId) ?? null
+    // What the summary offers next. Worked out when asked, so it sees the progress the session made.
+    const actions = (): SummaryActions => {
+      const day = dayOf(Date.now())
+      if (route.plan.kind !== 'lesson' || !deck) return { primary: { label: 'Home', run: home } }
+      const hasMore = statusOf(deck, memory, day).fresh.length > 0
+      if (!hasMore) return { primary: { label: 'Home', run: home } }
+      // Past the day's limit the next lesson is still there, but no longer the default.
+      return newItemsLeft(memory, day) > 0
+        ? { primary: { label: 'Next lesson', run: () => learn(deck) } }
+        : { primary: { label: 'Home', run: home }, secondary: { label: 'One more lesson', run: () => learn(deck) } }
+    }
     return (
       <PlayScreen
-        key={playing.run}
-        deck={deck}
-        lesson={playing.lesson}
-        lessonCount={lessons.length}
-        items={lessons[playing.lesson]}
-        onExit={() => setPlaying(null)}
-        onReplay={() => start(deck.id, playing.lesson)}
-        onNextLesson={hasNext ? () => start(deck.id, playing.lesson + 1) : null}
-        onFinished={() => {
-          // Coming back to the Sets screen after a finished lesson offers the next one.
-          if (hasNext) setLesson(deck.id, playing.lesson + 1)
-        }}
+        key={route.run}
+        plan={route.plan}
+        title={route.title}
+        recorder={progress}
+        today={today}
+        actions={actions}
+        onExit={home}
       />
     )
   }
 
+  if (route.name === 'grid') {
+    const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
+    if (deck) return <GridScreen deck={deck} memory={memory} today={today} onExit={home} />
+  }
+
   return (
-    <SetsScreen
-      decks={decks}
-      problems={problems}
-      selected={selected}
-      lessonByDeck={lessonByDeck}
+    <HomeScreen
+      vault={vault}
+      memory={memory}
+      today={today}
+      selected={Math.min(selected, Math.max(0, vault.decks.length - 1))}
+      saveError={saveError}
+      newExamples={offered.map((example) => example.name)}
+      onAddExamples={() => {
+        const path = vault.path
+        if (path === null) return
+        void addExamples(path, offered).then(
+          async () => {
+            await vault.store.close().catch(() => {})
+            await openPath(path)
+          },
+          (error: unknown) => setSaveError(error instanceof Error ? error.message : String(error)),
+        )
+      }}
+      onDeclineExamples={() => {
+        if (vault.path !== null) declineExamples(vault.path, offered)
+        setOfferClosed(true)
+      }}
       onSelect={setSelected}
-      onLesson={setLesson}
-      onStart={(deckId) => start(deckId, lessonByDeck[deckId] ?? 0)}
+      onReview={review}
+      onLearn={learn}
+      onPretest={pretest}
+      onGrid={(deck) => setRoute({ name: 'grid', deckId: deck.id })}
+      onSwitchVault={
+        isDesktop
+          ? () => {
+              void vault.store.close().catch(() => {})
+              setBoot({ status: 'choose', error: null })
+            }
+          : null
+      }
     />
   )
 }

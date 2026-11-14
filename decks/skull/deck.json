@@ -1,0 +1,8 @@
+{
+  "id": "skull",
+  "name": "Bones of the skull",
+  "description": "22 bones under 14 names: the eight you can feel, then the six inside.",
+  "scene": "scene.glb",
+  "lessonSize": 8,
+  "source": "Models: \"Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0\", derived from \"BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan\". Exported by tools/build-skull-deck.mjs. This set is shared under CC BY-SA 4.0."
+}

@@ -1,5 +1,5 @@
 import { normalizer } from './fold.ts'
-import type { Deck, Item, Prompt } from './types.ts'
+import { MODEL_VIEWS, type Deck, type Item, type ModelView, type Prompt, type SceneFile } from './types.ts'
 
 /** A deck file that cannot be used, with a message meant for the person who wrote it. */
 export class DeckError extends Error {
@@ -19,11 +19,16 @@ const GENERATORS: Record<string, Generator> = {
   'times-tables': timesTables,
 }
 
+export interface ParseOptions {
+  /** Turns an image path inside the set's folder into an address the app can load. */
+  asset?: (relative: string) => string | undefined
+}
+
 /**
  * Turn the contents of deck.json, and of items.json if the set has one, into
  * a Deck. Throws a DeckError that says what is wrong and where.
  */
-export function parseDeck(raw: unknown, rawItems?: unknown): Deck {
+export function parseDeck(raw: unknown, rawItems?: unknown, options: ParseOptions = {}): Deck {
   if (!isObject(raw)) throw new DeckError('deck.json must hold an object')
   const id = requireString(raw.id, 'deck.json', 'id')
   const where = `deck "${id}"`
@@ -32,6 +37,10 @@ export function parseDeck(raw: unknown, rawItems?: unknown): Deck {
   const mixups = raw.mixups ?? 'instant'
   if (mixups !== 'instant' && mixups !== 'enter') {
     throw new DeckError(`${where}: "mixups" must be "instant" or "enter"`)
+  }
+  const nearMiss = raw.nearMiss ?? 'hard'
+  if (nearMiss !== 'hard' && nearMiss !== 'again') {
+    throw new DeckError(`${where}: "nearMiss" must be "hard" or "again"`)
   }
   const lessonSize = raw.lessonSize ?? DEFAULT_LESSON_SIZE
   if (typeof lessonSize !== 'number' || !Number.isInteger(lessonSize) || lessonSize < 1) {
@@ -49,7 +58,13 @@ export function parseDeck(raw: unknown, rawItems?: unknown): Deck {
     if (item.answers.some((answer) => normalize(answer) === '')) {
       throw new DeckError(`${where}: item "${item.id}" has an answer with nothing to type in it`)
     }
+    if (item.prompt.type === 'image') {
+      const url = options.asset?.(item.prompt.src)
+      if (url !== undefined) item.prompt.url = url
+    }
   }
+  linkLookalikes(raw.lookalikes, items, where)
+  const scene = readScene(raw.scene, items, where, options)
 
   return {
     id,
@@ -57,8 +72,45 @@ export function parseDeck(raw: unknown, rawItems?: unknown): Deck {
     description: optionalString(raw.description, where, 'description') ?? '',
     fold,
     mixups,
+    nearMiss,
     lessonSize,
+    ...(scene ? { scene } : {}),
     items,
+  }
+}
+
+/** `scene` in deck.json is the path of the one GLB that the set's 3D prompts point into. */
+function readScene(raw: unknown, items: Item[], where: string, options: ParseOptions): SceneFile | undefined {
+  const needed = items.find((item) => item.prompt.type === 'model3d')
+  if (raw === undefined) {
+    if (needed) throw new DeckError(`${where}: item "${needed.id}" is a 3D prompt, so deck.json needs "scene", such as "scene.glb"`)
+    return undefined
+  }
+  if (typeof raw !== 'string' || !isPathInsideSet(raw)) {
+    throw new DeckError(`${where}: "scene" must be a path inside the set's folder, such as scene.glb`)
+  }
+  const url = options.asset?.(raw)
+  return url === undefined ? { src: raw } : { src: raw, url }
+}
+
+/**
+ * `lookalikes` in deck.json is a list of groups of item ids whose prompts are
+ * near twins. Each item in a group is told about the others.
+ */
+function linkLookalikes(raw: unknown, items: Item[], where: string): void {
+  if (raw === undefined) return
+  if (!Array.isArray(raw)) throw new DeckError(`${where}: "lookalikes" must be a list of groups of item ids`)
+  const byId = new Map(items.map((item) => [item.id, item]))
+  for (const group of raw) {
+    if (!Array.isArray(group) || group.length < 2) {
+      throw new DeckError(`${where}: each group in "lookalikes" must list at least two item ids`)
+    }
+    for (const id of group) {
+      const item = typeof id === 'string' ? byId.get(id) : undefined
+      if (!item) throw new DeckError(`${where}: "lookalikes" names ${JSON.stringify(id)}, which is not an item`)
+      const others = group.filter((other) => other !== id) as string[]
+      item.lookalikes = [...new Set([...(item.lookalikes ?? []), ...others])]
+    }
   }
 }
 
@@ -117,10 +169,35 @@ function parseItem(raw: unknown, where: string): Item {
 function parsePrompt(raw: unknown, where: string): Prompt {
   if (!isObject(raw)) throw new DeckError(`${where}: "prompt" must be an object`)
   const type = raw.type
-  if (type !== 'text' && type !== 'latex') {
-    throw new DeckError(`${where}: unknown prompt type ${JSON.stringify(type)}. Known types: text, latex`)
+  if (type === 'model3d') return parseModelPrompt(raw, where)
+  if (type !== 'text' && type !== 'latex' && type !== 'image') {
+    throw new DeckError(`${where}: unknown prompt type ${JSON.stringify(type)}. Known types: text, latex, image, model3d`)
   }
-  return { type, src: requireString(raw.src, where, 'prompt.src') }
+  const src = requireString(raw.src, where, 'prompt.src')
+  if (type === 'image' && !isPathInsideSet(src)) {
+    throw new DeckError(`${where}: image "${src}" must be a path inside the set's folder, such as img/name.svg`)
+  }
+  return { type, src }
+}
+
+function parseModelPrompt(raw: Json, where: string): Prompt {
+  const targets = raw.targets
+  if (!Array.isArray(targets) || targets.length === 0 || targets.some((name) => typeof name !== 'string' || name === '')) {
+    throw new DeckError(`${where}: a model3d prompt needs "targets", a list of mesh names in the scene`)
+  }
+  if (raw.views === undefined) return { type: 'model3d', targets: targets as string[] }
+  const views = raw.views
+  const known = (view: unknown): view is ModelView => (MODEL_VIEWS as readonly unknown[]).includes(view)
+  if (!Array.isArray(views) || views.length === 0 || views.length > 2 || !views.every(known)) {
+    throw new DeckError(`${where}: "views" must list one or two of: ${MODEL_VIEWS.join(', ')}`)
+  }
+  return { type: 'model3d', targets: targets as string[], views }
+}
+
+/** Forward slashes only, no drive or scheme, and no stepping out with `..`. */
+function isPathInsideSet(path: string): boolean {
+  if (path.startsWith('/') || path.includes('\\') || path.includes(':')) return false
+  return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
 }
 
 /** Every product from `from` × `from` to `to` × `to`, one table after another. */

@@ -8,7 +8,7 @@ export const latexRenderer: PromptRenderer = {
 
   async preload() {},
 
-  show(el, item) {
+  show(el, { item }) {
     const src = item.prompt.type === 'latex' ? item.prompt.src : ''
     el.dataset.prompt = 'latex'
     delete el.dataset.size

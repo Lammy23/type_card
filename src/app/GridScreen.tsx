@@ -1,0 +1,281 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import type { Memory } from '../core/memory.ts'
+import { MASTERED_INTERVAL } from '../core/today.ts'
+import type { Deck, Item } from '../core/types.ts'
+import { PromptView } from './PromptView.tsx'
+import { formatDue, formatPercent, plural } from './format.ts'
+
+interface Props {
+  deck: Deck
+  memory: Memory
+  today: number
+  onExit: () => void
+}
+
+/** One item's standing today. */
+interface Cell {
+  item: Item
+  /** Chance of recalling it today, or null if it has not been learned. */
+  recall: number | null
+  /** Which of the five colour steps `recall` falls in. */
+  step: number | null
+  due: number | null
+  interval: number | null
+  mastered: boolean
+}
+
+/** The lower edge of each colour step. One hue, light to dark, so order is visible without the legend. */
+const STEPS = [
+  { from: 0, label: 'under 70%' },
+  { from: 0.7, label: '70 to 80%' },
+  { from: 0.8, label: '80 to 90%' },
+  { from: 0.9, label: '90 to 95%' },
+  { from: 0.95, label: '95% and up' },
+]
+
+function stepOf(recall: number): number {
+  let step = 0
+  STEPS.forEach((candidate, index) => {
+    if (recall >= candidate.from) step = index
+  })
+  return step
+}
+
+/** Every item in a set, coloured by how likely it is to be recalled today. */
+export function GridScreen({ deck, memory, today, onExit }: Props) {
+  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [tip, setTip] = useState<{ cell: Cell; rect: DOMRect } | null>(null)
+  const [active, setActive] = useState(0)
+  const gridRef = useRef<HTMLDivElement>(null)
+
+  const cells = useMemo<Cell[]>(
+    () =>
+      deck.items.map((item) => {
+        const card = memory.get(deck.id, item.id)?.card ?? null
+        if (!card) return { item, recall: null, step: null, due: null, interval: null, mastered: false }
+        const recall = memory.retrievability(card, today)
+        return {
+          item,
+          recall,
+          step: stepOf(recall),
+          due: card.due,
+          interval: card.interval,
+          mastered: card.interval > MASTERED_INTERVAL,
+        }
+      }),
+    [deck, memory, today],
+  )
+
+  // Sets that group their items (times tables by table, flags by kind) get a block for each group.
+  const groups = useMemo(() => {
+    const blocks = new Map<number | undefined, { cell: Cell; index: number }[]>()
+    cells.forEach((cell, index) => {
+      const block = blocks.get(cell.item.group) ?? []
+      block.push({ cell, index })
+      blocks.set(cell.item.group, block)
+    })
+    return [...blocks.values()]
+  }, [cells])
+
+  const learned = cells.filter((cell) => cell.recall !== null).length
+  const mastered = cells.filter((cell) => cell.mastered).length
+  const due = cells.filter((cell) => cell.due !== null && cell.due <= today).length
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onExit()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onExit])
+
+  /** Arrow keys walk the grid, so 249 cells are one Tab stop and not 249. */
+  const onGridKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const buttons = [...(gridRef.current?.querySelectorAll<HTMLButtonElement>('button.cell') ?? [])]
+    const here = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    if (here < 0) return
+    const rowOf = (button: HTMLButtonElement) => button.getBoundingClientRect().top
+    const columnOf = (button: HTMLButtonElement) => button.getBoundingClientRect().left
+    let target = -1
+    if (event.key === 'ArrowRight') target = here + 1
+    else if (event.key === 'ArrowLeft') target = here - 1
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const direction = event.key === 'ArrowDown' ? 1 : -1
+      const row = rowOf(buttons[here])
+      const column = columnOf(buttons[here])
+      // The nearest cell in the next row over, by horizontal distance.
+      let nextRow: number | null = null
+      for (let i = here + direction; i >= 0 && i < buttons.length; i += direction) {
+        const candidateRow = rowOf(buttons[i])
+        if (candidateRow === row) continue
+        if (nextRow === null) nextRow = candidateRow
+        if (candidateRow !== nextRow) break
+        if (target < 0 || Math.abs(columnOf(buttons[i]) - column) < Math.abs(columnOf(buttons[target]) - column)) target = i
+      }
+    } else return
+    event.preventDefault()
+    if (target >= 0 && target < buttons.length) {
+      setActive(target)
+      buttons[target].focus()
+    }
+  }
+
+  return (
+    <main className="screen grid-screen">
+      <header className="play-head">
+        <button type="button" className="btn" onClick={onExit}>
+          <kbd>Esc</kbd> Home
+        </button>
+        <h1 className="play-title">{deck.name} · Mastery</h1>
+        <div className="toggle" role="group" aria-label="View">
+          <button type="button" className="btn" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
+            Grid
+          </button>
+          <button type="button" className="btn" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+            List
+          </button>
+        </div>
+      </header>
+
+      <dl className="stats stats-large">
+        <div>
+          <dt>Learned</dt>
+          <dd>
+            {learned} of {cells.length}
+          </dd>
+        </div>
+        <div>
+          <dt>Mastered</dt>
+          <dd>
+            {mastered} of {cells.length}
+          </dd>
+        </div>
+        <div>
+          <dt>Due today</dt>
+          <dd>{due}</dd>
+        </div>
+      </dl>
+      <p className="note">
+        {mastered === cells.length
+          ? `This set is mastered: every item's interval has passed ${MASTERED_INTERVAL} days.`
+          : `A set is mastered when every item's interval has passed ${MASTERED_INTERVAL} days.`}
+      </p>
+
+      <div className="legend" aria-label="Legend">
+        <span className="legend-title">Chance of recall today</span>
+        {STEPS.map((step, index) => (
+          <span key={step.label} className="legend-key">
+            <span className="cell-swatch" data-step={index} aria-hidden="true" />
+            {step.label}
+          </span>
+        ))}
+        <span className="legend-key">
+          <span className="cell-swatch" data-step="new" aria-hidden="true" />
+          not learned yet
+        </span>
+        <span className="legend-key">
+          <span className="cell-swatch" data-step="4" data-mastered="true" aria-hidden="true" />
+          interval over {MASTERED_INTERVAL} days
+        </span>
+      </div>
+
+      {view === 'grid' ? (
+        <div className="cells" ref={gridRef} onKeyDown={onGridKey} role="group" aria-label={`${deck.name}, every item`}>
+          {groups.map((block, blockIndex) => (
+            <div key={blockIndex} className="cell-block">
+              {block.map(({ cell, index }) => (
+                <button
+                  key={cell.item.id}
+                  type="button"
+                  className="cell"
+                  data-step={cell.step ?? 'new'}
+                  data-mastered={cell.mastered}
+                  tabIndex={index === active ? 0 : -1}
+                  aria-label={describe(cell, today)}
+                  onFocus={(event) => {
+                    setActive(index)
+                    setTip({ cell, rect: event.currentTarget.getBoundingClientRect() })
+                  }}
+                  onBlur={() => setTip(null)}
+                  onMouseEnter={(event) => setTip({ cell, rect: event.currentTarget.getBoundingClientRect() })}
+                  onMouseLeave={() => setTip(null)}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Answer</th>
+                <th scope="col">Recall today</th>
+                <th scope="col">Next review</th>
+                <th scope="col">Interval</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cells.map((cell) => (
+                <tr key={cell.item.id}>
+                  <th scope="row">
+                    <PromptView deck={deck} item={cell.item} slot="inline" />
+                  </th>
+                  <td className="num">{cell.item.answers[0]}</td>
+                  <td className="num">{cell.recall === null ? 'not learned yet' : formatPercent(cell.recall)}</td>
+                  <td>{formatDue(cell.due, today)}</td>
+                  <td className="num">
+                    {cell.interval === null ? '–' : plural(cell.interval, 'day')}
+                    {cell.mastered && ' · mastered'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tip && view === 'grid' && <Tip deck={deck} cell={tip.cell} rect={tip.rect} today={today} />}
+    </main>
+  )
+}
+
+function describe(cell: Cell, today: number): string {
+  const name = cell.item.answers[0]
+  if (cell.recall === null) return `${name}: not learned yet`
+  return `${name}: ${formatPercent(cell.recall)} chance of recall today, next review ${formatDue(cell.due, today)}`
+}
+
+/** The details of the cell under the pointer or the keyboard focus. */
+function Tip({ deck, cell, rect, today }: { deck: Deck; cell: Cell; rect: DOMRect; today: number }) {
+  const HALF_WIDTH = 120
+  const centre = Math.min(Math.max(rect.left + rect.width / 2, HALF_WIDTH + 8), window.innerWidth - HALF_WIDTH - 8)
+  const below = rect.top < 170
+  return (
+    <div
+      className="tip"
+      data-below={below}
+      style={{ left: centre, top: below ? rect.bottom + 8 : rect.top - 8 }}
+      role="tooltip"
+    >
+      <PromptView deck={deck} item={cell.item} slot="inline" className="tip-prompt" />
+      <p className="tip-name">{cell.item.answers[0]}</p>
+      {cell.recall === null ? (
+        <p className="tip-line">Not learned yet</p>
+      ) : (
+        <dl className="tip-facts">
+          <dt>Recall today</dt>
+          <dd>{formatPercent(cell.recall)}</dd>
+          <dt>Next review</dt>
+          <dd>{formatDue(cell.due, today)}</dd>
+          <dt>Interval</dt>
+          <dd>{plural(cell.interval ?? 0, 'day')}</dd>
+        </dl>
+      )}
+    </div>
+  )
+}

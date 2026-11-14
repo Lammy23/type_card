@@ -15,8 +15,31 @@ export interface LatexPrompt {
   src: string
 }
 
-/** Image and 3D prompts join this union in later milestones. */
-export type Prompt = TextPrompt | LatexPrompt
+export interface ImagePrompt {
+  type: 'image'
+  /** Path of the image inside the set's folder, such as `img/jp.svg`. */
+  src: string
+  /** Where the image can be loaded from. Filled in when the set is loaded. */
+  url?: string
+}
+
+/** The directions a 3D prompt can be seen from, named as an anatomy atlas names them. */
+export const MODEL_VIEWS = ['anterior', 'posterior', 'left', 'right', 'superior', 'inferior'] as const
+export type ModelView = (typeof MODEL_VIEWS)[number]
+
+/** One or more parts of the set's 3D scene, lit up while the rest is ghosted. */
+export interface ModelPrompt {
+  type: 'model3d'
+  /** Names of the meshes in the scene. A paired bone names both sides. */
+  targets: string[]
+  /**
+   * Where to look from: the first while studying, the second in Recall.
+   * Left out, the app picks views that face the first target.
+   */
+  views?: ModelView[]
+}
+
+export type Prompt = TextPrompt | LatexPrompt | ImagePrompt | ModelPrompt
 export type PromptType = Prompt['type']
 
 export interface Item {
@@ -29,6 +52,11 @@ export interface Item {
   /** One line shown with the answer after a miss. */
   explain?: string
   group?: number
+  /**
+   * Ids of items in the same set whose prompts look almost the same. They are
+   * shown beside this prompt, so the difference can be seen instead of guessed.
+   */
+  lookalikes?: string[]
 }
 
 export interface Deck {
@@ -43,18 +71,43 @@ export interface Deck {
    * numeric sets where a slip of one digit often lands on another answer.
    */
   mixups: 'instant' | 'enter'
+  /** What a near-miss spelling is worth when graded. */
+  nearMiss: 'hard' | 'again'
   lessonSize: number
+  /** The 3D scene that the set's `model3d` prompts point into. */
+  scene?: SceneFile
   items: Item[]
 }
 
-/** One row of the attempt log. Storage adds the id, day and rating in M2. */
+export interface SceneFile {
+  /** Path of the GLB inside the set's folder, such as `scene.glb`. */
+  src: string
+  /** Where it can be loaded from. Filled in when the set is loaded. */
+  url?: string
+}
+
+/** The four FSRS grades. The app picks one from what was typed. */
+export type Rating = 'again' | 'hard' | 'good' | 'easy'
+
+/**
+ * Why a card is being shown: a lesson on new items, a review of due ones, or
+ * a pre-test that asks new items cold.
+ */
+export type StudyMode = 'lesson' | 'review' | 'pretest'
+
+/** One row of the attempt log, which is the source of truth for progress. */
 export interface Attempt {
+  deckId: string
   itemId: string
   /** Wall-clock time the attempt ended, in ms since the epoch. */
   ts: number
-  mode: 'lesson'
+  /** The study day `ts` falls in. A day starts at 04:00. */
+  day: number
+  mode: StudyMode
   stage: Stage
   outcome: Outcome
+  /** The grade this attempt gave the item, or null if it was not graded. */
+  rating: Rating | null
   /** The text as it stood when the attempt ended. */
   typed: string
   /** The item whose answer was typed instead, for `confusion`. */

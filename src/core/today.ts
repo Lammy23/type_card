@@ -1,0 +1,69 @@
+import type { Memory } from './memory.ts'
+import { lessonSegments, shuffled, type Card, type Rng } from './queue.ts'
+import type { SessionPlan } from './session.ts'
+import type { Deck, Item } from './types.ts'
+
+/** New items come in lessons of the set's size, up to this many a day. */
+export const NEW_PER_DAY = 16
+
+/** An item counts as mastered once its interval has passed this many days. */
+export const MASTERED_INTERVAL = 21
+
+/** Where one set stands on a study day. */
+export interface DeckStatus {
+  deck: Deck
+  /** Never graded, in the set's order. The next lesson is the front of this list. */
+  fresh: Item[]
+  /** Due on or before the day. */
+  due: Item[]
+  /** Graded at least once. */
+  learned: number
+  /** Learned, with an interval longer than MASTERED_INTERVAL. */
+  mastered: number
+  /** Fresh items whose answer has never been shown, so they can still be asked cold. */
+  untested: Item[]
+}
+
+export function statusOf(deck: Deck, memory: Memory, day: number): DeckStatus {
+  const status: DeckStatus = { deck, fresh: [], due: [], learned: 0, mastered: 0, untested: [] }
+  for (const item of deck.items) {
+    const known = memory.get(deck.id, item.id)
+    const card = known?.card
+    if (!card) {
+      status.fresh.push(item)
+      if (!known?.shown) status.untested.push(item)
+      continue
+    }
+    status.learned++
+    if (card.interval > MASTERED_INTERVAL) status.mastered++
+    if (card.due <= day) status.due.push(item)
+  }
+  return status
+}
+
+/** Every due item from every set, shuffled together, in Recall. */
+export function reviewPlan(decks: readonly Deck[], memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
+  const cards: Card[] = decks.flatMap((deck) => statusOf(deck, memory, day).due.map((item) => ({ deck, item })))
+  return { kind: 'review', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: true }
+}
+
+/** The set's next few new items, through Copy, Cue and Recall. */
+export function lessonPlan(deck: Deck, memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
+  const items = statusOf(deck, memory, day).fresh.slice(0, deck.lessonSize)
+  return { kind: 'lesson', segments: lessonSegments(deck, items, rng), returnMisses: true }
+}
+
+/**
+ * Every new item that has never been shown, asked cold in a shuffled order so
+ * the set's own order gives nothing away. A clean answer is graded Easy and
+ * never needs a lesson. A miss shows the answer once and leaves the item new.
+ */
+export function pretestPlan(deck: Deck, memory: Memory, day: number, rng: Rng = Math.random): SessionPlan {
+  const cards = statusOf(deck, memory, day).untested.map((item) => ({ deck, item }))
+  return { kind: 'pretest', segments: [{ stage: 'recall', cards: shuffled(cards, rng) }], returnMisses: false }
+}
+
+/** How many more new items today's limit allows. */
+export function newItemsLeft(memory: Memory, day: number): number {
+  return Math.max(0, NEW_PER_DAY - memory.learnedOn(day))
+}

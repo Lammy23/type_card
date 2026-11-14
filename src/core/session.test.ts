@@ -1,51 +1,33 @@
 import { describe, expect, it } from 'vitest'
+import { dayOf } from './day.ts'
 import { PAUSE_MS } from './input.ts'
-import { IDLE_CAP_MS, LessonSession, type PlayingSnapshot } from './session.ts'
-import { deck, fakeClock, item, seededRng } from './testing.ts'
-import type { Item } from './types.ts'
+import { lessonSegments } from './queue.ts'
+import { IDLE_CAP_MS, Session, type PlayingSnapshot } from './session.ts'
+import { answer, answerAll, deck, freshProgress, item, morningClock, playing, seededRng, typeText } from './testing.ts'
+import type { Deck, Item } from './types.ts'
 
 const names = ['Mali', 'Chad', 'Peru', 'Fiji', 'Togo', 'Oman', 'Cuba', 'Laos']
 const items = names.map((name) => item(name.toLowerCase(), name))
 const flags = deck(items)
 
-function start(from = flags, lesson: readonly Item[] = from.items) {
-  const clock = fakeClock()
-  const session = new LessonSession(from, lesson, { now: clock.now, rng: seededRng(5) })
-  return { session, clock }
-}
-
-function playing(session: LessonSession): PlayingSnapshot {
-  const snapshot = session.getSnapshot()
-  if (snapshot.status !== 'playing') throw new Error('the lesson is over')
-  return snapshot
+/** Start a lesson on some of a set's items. */
+function start(from: Deck = flags, lesson: readonly Item[] = from.items) {
+  const clock = morningClock()
+  const { progress, saved } = freshProgress([from])
+  const session = new Session(
+    { kind: 'lesson', segments: lessonSegments(from, lesson, seededRng(5)), returnMisses: true },
+    { recorder: progress, now: clock.now },
+  )
+  return { session, clock, progress, saved }
 }
 
 function slot(snapshot: PlayingSnapshot, name: string): string | undefined {
   return snapshot.cards.find((card) => card.slot === name)?.item.id
 }
 
-/** Type text one key at a time, taking a second over it. */
-function type(session: LessonSession, clock: ReturnType<typeof fakeClock>, text: string): void {
-  clock.advance(1_000)
-  for (const key of text) session.setText(playing(session).buffer + key)
-}
-
-/** Answer the current card correctly. */
-function answer(session: LessonSession, clock: ReturnType<typeof fakeClock>): void {
-  const before = playing(session)
-  const card = before.cards.find((c) => c.slot === 'current')?.key
-  type(session, clock, before.item.answers[0])
-  const after = session.getSnapshot()
-  const same = after.status === 'playing' && after.cards.find((c) => c.slot === 'current')?.key === card
-  if (same && after.pendingUntil !== null) {
-    clock.advance(PAUSE_MS)
-    session.tick()
-  }
-}
-
-describe('LessonSession', () => {
+describe('Session: a lesson', () => {
   it('plays a lesson of 8 from start to finish on typing alone', () => {
-    const { session, clock } = start()
+    const { session, clock, saved } = start()
     const stages: string[] = []
     while (session.getSnapshot().status === 'playing') {
       stages.push(playing(session).stage)
@@ -55,15 +37,28 @@ describe('LessonSession', () => {
 
     const done = session.getSnapshot()
     expect(done.status).toBe('done')
+    expect(done.kind).toBe('lesson')
     expect(done.stats).toMatchObject({ cards: 24, hits: 16, misses: 0, accuracy: 1 })
+    expect(done.results).toHaveLength(8)
     expect(done.results.every((result) => result.recall === 'clean' && result.cueMisses === 0)).toBe(true)
     expect(session.attempts).toHaveLength(24)
+    expect(saved).toEqual(session.attempts)
+  })
+
+  it('grades a clean lesson Good and brings every item back the next day', () => {
+    const { session, clock } = start()
+    answerAll(session, clock)
+    const today = dayOf(clock.now())
+    for (const result of session.getSnapshot().results) {
+      expect(result).toMatchObject({ rating: 'good', due: today + 1 })
+    }
   })
 
   it('starts in Copy with the answer available to show', () => {
     const { session } = start()
     const snapshot = playing(session)
-    expect(snapshot).toMatchObject({ stage: 'copy', mode: 'copy', buffer: '', target: 'Mali' })
+    expect(snapshot).toMatchObject({ kind: 'lesson', stage: 'copy', mode: 'copy', buffer: '', target: 'Mali', round: 0 })
+    expect(snapshot.deck).toBe(flags)
     expect(snapshot.stats).toMatchObject({ cards: 0, accuracy: null, perMinute: null })
   })
 
@@ -100,7 +95,7 @@ describe('LessonSession', () => {
     for (let i = 0; i < 8; i++) answer(session, clock)
 
     const missedId = playing(session).item.id
-    expect(playing(session).stage).toBe('cue')
+    expect(playing(session)).toMatchObject({ stage: 'cue', round: 1 })
     session.enter()
 
     const fixing = playing(session)
@@ -118,16 +113,28 @@ describe('LessonSession', () => {
     expect(playing(session).mode).toBe('free')
 
     const result = session.getSnapshot().results.find((r) => r.item.id === missedId)
-    expect(result).toMatchObject({ cueMisses: 1, recallMisses: 0, recall: null })
+    expect(result).toMatchObject({ cueMisses: 1, recallMisses: 0, recall: null, rating: null })
   })
 
-  it('keeps a card in Recall until it is typed cleanly, and remembers the first try', () => {
+  it('caps the grade at Hard after a miss in Cue', () => {
+    const { session, clock } = start()
+    for (let i = 0; i < 8; i++) answer(session, clock)
+    const missedId = playing(session).item.id
+    session.enter()
+    answerAll(session, clock)
+
+    const results = session.getSnapshot().results
+    expect(results.find((r) => r.item.id === missedId)).toMatchObject({ recall: 'clean', rating: 'hard' })
+    expect(results.filter((r) => r.rating === 'good')).toHaveLength(7)
+  })
+
+  it('keeps a card in Recall until it is typed cleanly, and grades only the first try', () => {
     const { session, clock } = start()
     for (let i = 0; i < 16; i++) answer(session, clock)
     const missedId = playing(session).item.id
-    expect(playing(session).stage).toBe('recall')
+    expect(playing(session)).toMatchObject({ stage: 'recall', round: 2 })
 
-    type(session, clock, 'zzz')
+    typeText(session, clock, 'zzz')
     session.enter()
     answer(session, clock)
 
@@ -139,13 +146,21 @@ describe('LessonSession', () => {
     expect(showings).toBe(1)
 
     const done = session.getSnapshot()
-    expect(done.results.find((r) => r.item.id === missedId)).toMatchObject({ recall: 'wrong', recallMisses: 1 })
+    expect(done.results.find((r) => r.item.id === missedId)).toMatchObject({
+      recall: 'wrong',
+      recallMisses: 1,
+      rating: 'again',
+      due: dayOf(clock.now()) + 1,
+    })
     expect(done.rounds[2]).toEqual({ stage: 'recall', done: 9, total: 9 })
     expect(done.stats).toMatchObject({ cards: 25, hits: 16, misses: 1 })
     expect(done.stats.accuracy).toBeCloseTo(16 / 17)
+
+    const graded = session.attempts.filter((attempt) => attempt.itemId === missedId && attempt.rating !== null)
+    expect(graded.map((attempt) => attempt.rating)).toEqual(['again'])
   })
 
-  it('logs each attempt with what was typed and how long it took', () => {
+  it('logs each attempt with what was typed, how long it took and its grade', () => {
     const { session, clock } = start()
     for (let i = 0; i < 16; i++) answer(session, clock)
     const target = playing(session).item
@@ -155,11 +170,14 @@ describe('LessonSession', () => {
     session.setText(other.answers[0])
 
     expect(session.attempts.at(-1)).toEqual({
+      deckId: 'test',
       itemId: target.id,
       ts: clock.now(),
+      day: dayOf(clock.now()),
       mode: 'lesson',
       stage: 'recall',
       outcome: 'confusion',
+      rating: 'again',
       typed: other.answers[0],
       confusedWith: other.id,
       firstKeyMs: 2_000,
@@ -220,14 +238,84 @@ describe('LessonSession', () => {
 
   it('ignores input once the lesson is over', () => {
     const { session, clock } = start(flags, items.slice(0, 1))
-    answer(session, clock)
-    answer(session, clock)
-    answer(session, clock)
+    answerAll(session, clock)
     expect(session.getSnapshot().status).toBe('done')
     session.setText('x')
     session.enter()
     session.tick()
     expect(session.getSnapshot().status).toBe('done')
     expect(session.attempts).toHaveLength(3)
+  })
+})
+
+describe('Session: a pre-test', () => {
+  function pretest() {
+    const clock = morningClock()
+    const { progress } = freshProgress([flags])
+    const cards = items.slice(0, 3).map((it) => ({ deck: flags, item: it }))
+    const session = new Session(
+      { kind: 'pretest', segments: [{ stage: 'recall', cards }], returnMisses: false },
+      { recorder: progress, now: clock.now },
+    )
+    return { session, clock, progress }
+  }
+
+  it('asks each item cold and grades a clean answer Easy, days away', () => {
+    const { session, clock } = pretest()
+    expect(playing(session)).toMatchObject({ kind: 'pretest', stage: 'recall', mode: 'free' })
+    answer(session, clock)
+    const [first] = session.getSnapshot().results
+    expect(first).toMatchObject({ recall: 'clean', rating: 'easy' })
+    expect(first.due).toBeGreaterThan(dayOf(clock.now()) + 7)
+  })
+
+  it('shows the answer after a miss, then moves on without bringing the card back', () => {
+    const { session, clock, progress } = pretest()
+    session.enter()
+    expect(playing(session)).toMatchObject({ mode: 'fix', target: 'Mali' })
+    answer(session, clock)
+
+    expect(playing(session).item.id).toBe('chad')
+    expect(playing(session).rounds).toEqual([{ stage: 'recall', done: 1, total: 3 }])
+    answerAll(session, clock)
+
+    const results = session.getSnapshot().results
+    expect(results.map((r) => r.rating)).toEqual([null, 'easy', 'easy'])
+    // The missed item was not graded, so it is still new and waits for a lesson.
+    expect(progress.memory.get('test', 'mali')).toMatchObject({ shown: true, card: null })
+  })
+})
+
+describe('Session: a review across sets', () => {
+  it('judges each card by its own set\'s rules', () => {
+    const symbols = deck([item('cobalt', 'Co')], { id: 'symbols', fold: false })
+    const clock = morningClock()
+    const { progress } = freshProgress([flags, symbols])
+    const session = new Session(
+      {
+        kind: 'review',
+        segments: [
+          {
+            stage: 'recall',
+            cards: [
+              { deck: symbols, item: symbols.items[0] },
+              { deck: flags, item: items[0] },
+            ],
+          },
+        ],
+        returnMisses: true,
+      },
+      { recorder: progress, now: clock.now },
+    )
+
+    // Case counts in the symbols set: "co" does not match "Co".
+    typeText(session, clock, 'co')
+    expect(playing(session).item.id).toBe('cobalt')
+    session.setText('Co')
+    // It does not count in the flags set.
+    expect(playing(session).deck).toBe(flags)
+    typeText(session, clock, 'MALI')
+    expect(session.getSnapshot().status).toBe('done')
+    expect(session.attempts.map((attempt) => attempt.deckId)).toEqual(['symbols', 'test'])
   })
 })

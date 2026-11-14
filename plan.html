@@ -421,11 +421,11 @@ tbody th { font-weight: 600; }
 { "id": "jp", "answers": ["Japan"],
   "prompt": { "type": "image", "src": "img/jp.svg" } }
 
-{ "id": "occipital", "answers": ["occipital", "occipital bone"],
-  "prompt": { "type": "model3d", "targets": ["Occipital bone"],
-              "views": ["posterior", "lateral-left"] },
-  "clue": "the back and base of the braincase",
-  "explain": "Occipital: the back of the head.", "group": 1 }</code></pre>
+{ "id": "parietal", "answers": ["parietal", "parietal bone"],
+  "prompt": { "type": "model3d", "targets": ["parietal-l", "parietal-r"] },
+  "clue": "the roof and upper sides of the head, a pair",
+  "explain": "The two parietal bones form the roof and upper sides of the braincase." }</code></pre>
+      <p>A set with 3D prompts names its scene once in <code>deck.json</code> (<code>"scene": "scene.glb"</code>). Each item lists the meshes it lights up. An optional <code>"views"</code> picks the study and Recall directions by name, such as <code>["posterior", "left"]</code>; left out, the app faces the first target.</p>
       <p>The first version has four prompt types: <code>text</code>, <code>image</code>, <code>latex</code> and <code>model3d</code>. Each is a renderer behind one small interface, which is also where image occlusion and audio plug in later.</p>
 <pre><code>interface PromptRenderer {
   type: string;                                   // "model3d"
@@ -446,12 +446,13 @@ tbody th { font-weight: 600; }
       <h2>3D pipeline</h2>
       <ol>
         <li><b>Source.</b> Z-Anatomy's Blender atlas, built on BodyParts3D, already names every structure. Blender 4.5 is installed on this PC.</li>
-        <li><b>Export.</b> A Blender script exports the skull collection to one GLB with mesh names kept.</li>
-        <li><b>Slim.</b> gltf-transform welds, simplifies and compresses the meshes. Target: under 10 MB for the full skull.</li>
-        <li><b>Map.</b> A script lists mesh names into <code>items.json</code>. Answers, clues and paired bones (left and right parietal as one item) are edited by hand.</li>
-        <li><b>View.</b> The default camera looks at the target from outside, along the line from the model's centre through the target. Recall uses a second view. Both can be overridden per item.</li>
-        <li><b>Render.</b> three.js keeps one copy of the geometry and draws it for the previous, current and next card. The target gets a solid material and everything else a faint ghost material.</li>
+        <li><b>Export.</b> <code>tools/models/export-skull.py</code> runs in Blender with the atlas's own scripts switched off. It writes one GLB with a mesh per bone under a short id, and keeps the atlas name beside it.</li>
+        <li><b>Slim.</b> Not needed. The skull is 24 meshes and 159,000 triangles in a 2.8 MB file, against a target of 10 MB.</li>
+        <li><b>Map.</b> <code>tools/build-skull-deck.mjs</code> holds the answers, clues and pairings (left and right parietal as one item), checks every target against the export, and writes the set.</li>
+        <li><b>View.</b> The camera faces the target from outside, along the line from the model's centre through it, and moves in on small bones. Recall shows the other side. Both can be named per item, and the model turns when dragged.</li>
+        <li><b>Render.</b> One WebGL context draws every card and copies the picture onto the card's own canvas. The target gets a solid material and everything else a faint ghost. A draw takes about 7 ms.</li>
       </ol>
+      <p class="note">Status on 14 November: built and playing, in the browser and in the desktop window. The atlas turned out to separate every skull bone under a clean name, so the fallback to BodyParts3D's OBJ files was not needed.</p>
       <p class="note">Licences: Z-Anatomy is CC BY-SA 4.0, a few of its components are marked non-commercial, and BodyParts3D's own terms have changed over time. For personal use this means keeping the attribution line in the deck. It needs a proper check before a deck is ever shared.</p>
     </section>
 

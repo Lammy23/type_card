@@ -1,0 +1,231 @@
+//! Reading and writing a vault: a folder the person chooses, holding one
+//! folder per set and a hidden `.typecard` folder for the app's own files.
+//! Everything here is plain file work so it can be tested without a window.
+
+use serde::Serialize;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+/// The app's own folder inside a vault. Progress is kept here.
+pub const APP_DIR: &str = ".typecard";
+
+/// The files of one set, unparsed. The front end validates them.
+#[derive(Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckFiles {
+  /// The set's folder name inside the vault.
+  pub folder: String,
+  /// The folder's full path, for building image addresses.
+  pub path: String,
+  pub deck_json: String,
+  pub items_json: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultContents {
+  pub path: String,
+  pub name: String,
+  /// Where the progress database lives.
+  pub database: String,
+  pub decks: Vec<DeckFiles>,
+  /// One message for each set folder that could not be read.
+  pub problems: Vec<String>,
+}
+
+/// Make a new vault folder called `name` inside `parent`.
+pub fn create(parent: &Path, name: &str) -> Result<PathBuf, String> {
+  let name = name.trim();
+  if name.is_empty() {
+    return Err("Give the vault a name.".into());
+  }
+  if name.starts_with('.') || name.ends_with('.') || name.chars().any(|c| r#"\/:*?"<>|"#.contains(c) || c.is_control()) {
+    return Err(format!("\"{name}\" cannot be used as a folder name."));
+  }
+  if !parent.is_dir() {
+    return Err(format!("{} is not a folder.", parent.display()));
+  }
+
+  let vault = parent.join(name);
+  if vault.exists() {
+    let is_vault = vault.join(APP_DIR).is_dir();
+    let is_empty = vault.is_dir() && fs::read_dir(&vault).map_err(describe)?.next().is_none();
+    if !is_vault && !is_empty {
+      return Err(format!("{} already exists and is not empty.", vault.display()));
+    }
+  }
+  fs::create_dir_all(vault.join(APP_DIR)).map_err(describe)?;
+  Ok(vault)
+}
+
+/// Read every set in the vault. Any folder can be opened as a vault: the
+/// `.typecard` folder is added if it is not there yet.
+pub fn open(vault: &Path) -> Result<VaultContents, String> {
+  if !vault.is_dir() {
+    return Err(format!("{} is not a folder.", vault.display()));
+  }
+  fs::create_dir_all(vault.join(APP_DIR)).map_err(describe)?;
+
+  let mut folders: Vec<PathBuf> = fs::read_dir(vault)
+    .map_err(describe)?
+    .filter_map(|entry| entry.ok().map(|e| e.path()))
+    .filter(|path| path.is_dir() && !file_name(path).starts_with('.') && path.join("deck.json").is_file())
+    .collect();
+  folders.sort();
+
+  let mut decks = Vec::new();
+  let mut problems = Vec::new();
+  for folder in folders {
+    let name = file_name(&folder);
+    match read_deck(&folder) {
+      Ok((deck_json, items_json)) => decks.push(DeckFiles { folder: name, path: display(&folder), deck_json, items_json }),
+      Err(error) => problems.push(format!("{name}: {error}")),
+    }
+  }
+
+  Ok(VaultContents {
+    path: display(vault),
+    name: file_name(vault),
+    database: display(&vault.join(APP_DIR).join("progress.db")),
+    decks,
+    problems,
+  })
+}
+
+/// Write a file inside the vault, creating its folders. Used to put the
+/// example sets into a vault. The contents are bytes and are written as they
+/// come, so a picture or a 3D scene arrives intact as well as a JSON file.
+pub fn write_file(vault: &Path, relative: &str, contents: impl AsRef<[u8]>) -> Result<(), String> {
+  let target = resolve_inside(vault, relative)?;
+  if let Some(parent) = target.parent() {
+    fs::create_dir_all(parent).map_err(describe)?;
+  }
+  fs::write(&target, contents).map_err(describe)
+}
+
+/// Join `relative` onto the vault, refusing anything that could land outside it.
+pub fn resolve_inside(vault: &Path, relative: &str) -> Result<PathBuf, String> {
+  let path = Path::new(relative);
+  let mut target = vault.to_path_buf();
+  let mut parts = 0;
+  for component in path.components() {
+    match component {
+      Component::Normal(part) => {
+        target.push(part);
+        parts += 1;
+      }
+      Component::CurDir => {}
+      _ => return Err(format!("\"{relative}\" is not a path inside the vault.")),
+    }
+  }
+  if parts == 0 {
+    return Err(format!("\"{relative}\" is not a path inside the vault."));
+  }
+  Ok(target)
+}
+
+fn read_deck(folder: &Path) -> Result<(String, Option<String>), String> {
+  let deck_json = fs::read_to_string(folder.join("deck.json")).map_err(describe)?;
+  let items = folder.join("items.json");
+  let items_json = if items.is_file() { Some(fs::read_to_string(items).map_err(describe)?) } else { None };
+  Ok((deck_json, items_json))
+}
+
+fn file_name(path: &Path) -> String {
+  path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+fn display(path: &Path) -> String {
+  path.to_string_lossy().into_owned()
+}
+
+fn describe(error: std::io::Error) -> String {
+  error.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use tempfile::tempdir;
+
+  #[test]
+  fn creates_a_vault_with_its_app_folder() {
+    let parent = tempdir().unwrap();
+    let vault = create(parent.path(), "  My Cards ").unwrap();
+    assert_eq!(vault, parent.path().join("My Cards"));
+    assert!(vault.join(APP_DIR).is_dir());
+  }
+
+  #[test]
+  fn refuses_names_that_are_not_one_folder() {
+    let parent = tempdir().unwrap();
+    for name in ["", "  ", "a/b", "a\\b", "..", ".hidden", "what?", "trailing."] {
+      assert!(create(parent.path(), name).is_err(), "{name:?} should be refused");
+    }
+  }
+
+  #[test]
+  fn refuses_a_folder_that_already_holds_something_else() {
+    let parent = tempdir().unwrap();
+    let taken = parent.path().join("Taken");
+    fs::create_dir(&taken).unwrap();
+    fs::write(taken.join("notes.txt"), "mine").unwrap();
+    let error = create(parent.path(), "Taken").unwrap_err();
+    assert!(error.contains("not empty"), "{error}");
+  }
+
+  #[test]
+  fn accepts_an_empty_folder_or_an_existing_vault() {
+    let parent = tempdir().unwrap();
+    fs::create_dir(parent.path().join("Empty")).unwrap();
+    assert!(create(parent.path(), "Empty").is_ok());
+    assert!(create(parent.path(), "Empty").is_ok());
+  }
+
+  #[test]
+  fn opens_a_vault_and_reads_its_sets_in_order() {
+    let vault = tempdir().unwrap();
+    write_file(vault.path(), "flags/deck.json", "{\"id\":\"flags\"}").unwrap();
+    write_file(vault.path(), "flags/items.json", "[]").unwrap();
+    write_file(vault.path(), "flags/img/jp.svg", "<svg/>").unwrap();
+    write_file(vault.path(), "a-tables/deck.json", "{\"id\":\"tables\"}").unwrap();
+    fs::create_dir(vault.path().join("not-a-set")).unwrap();
+    write_file(vault.path(), ".hidden/deck.json", "{}").unwrap();
+
+    let contents = open(vault.path()).unwrap();
+    let folders: Vec<&str> = contents.decks.iter().map(|deck| deck.folder.as_str()).collect();
+    assert_eq!(folders, ["a-tables", "flags"]);
+    assert_eq!(contents.decks[0].items_json, None);
+    assert_eq!(contents.decks[1].items_json.as_deref(), Some("[]"));
+    assert_eq!(contents.decks[1].deck_json, "{\"id\":\"flags\"}");
+    assert!(contents.database.ends_with("progress.db"));
+    assert!(vault.path().join(APP_DIR).is_dir());
+    assert!(contents.problems.is_empty());
+  }
+
+  #[test]
+  fn opening_something_that_is_not_a_folder_fails() {
+    let vault = tempdir().unwrap();
+    assert!(open(&vault.path().join("missing")).is_err());
+  }
+
+  #[test]
+  fn writes_bytes_that_are_not_text_unchanged() {
+    let vault = tempdir().unwrap();
+    // The start of a GLB, then every byte value. As text, most of these would be mangled.
+    let mut scene = [b"glTF".as_slice(), &[2, 0, 0, 0]].concat();
+    scene.extend(0..=255u8);
+    write_file(vault.path(), "skull/scene.glb", &scene).unwrap();
+    assert_eq!(fs::read(vault.path().join("skull").join("scene.glb")).unwrap(), scene);
+  }
+
+  #[test]
+  fn keeps_writes_inside_the_vault() {
+    let vault = tempdir().unwrap();
+    for bad in ["../escape.txt", "flags/../../escape.txt", "/etc/passwd", "C:\\Windows\\x", "", "."] {
+      assert!(write_file(vault.path(), bad, "x").is_err(), "{bad:?} should be refused");
+    }
+    assert!(write_file(vault.path(), "./flags/img/a.svg", "x").is_ok());
+    assert!(vault.path().join("flags").join("img").join("a.svg").is_file());
+  }
+}

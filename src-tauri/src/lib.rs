@@ -1,6 +1,43 @@
+mod vault;
+
+use std::path::Path;
+use tauri::{AppHandle, Manager};
+
+/// The folder offered as the place for a new vault.
+#[tauri::command]
+fn default_vault_parent(app: AppHandle) -> Option<String> {
+  app.path().document_dir().ok().map(|path| path.to_string_lossy().into_owned())
+}
+
+/// Make a new, empty vault and return its path.
+#[tauri::command]
+fn vault_create(parent: String, name: String) -> Result<String, String> {
+  vault::create(Path::new(&parent), &name).map(|path| path.to_string_lossy().into_owned())
+}
+
+/// Read a vault's sets, and let the window load images from its folder.
+#[tauri::command]
+fn vault_open(app: AppHandle, path: String) -> Result<vault::VaultContents, String> {
+  let contents = vault::open(Path::new(&path))?;
+  app
+    .asset_protocol_scope()
+    .allow_directory(&path, true)
+    .map_err(|error| error.to_string())?;
+  Ok(contents)
+}
+
+/// Write one file of an example set into a vault. The contents are the
+/// file's bytes, so pictures and 3D scenes are copied as faithfully as text.
+#[tauri::command]
+fn vault_write_file(vault: String, relative: String, contents: Vec<u8>) -> Result<(), String> {
+  vault::write_file(Path::new(&vault), &relative, contents)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_sql::Builder::default().build())
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -11,6 +48,12 @@ pub fn run() {
       }
       Ok(())
     })
+    .invoke_handler(tauri::generate_handler![
+      default_vault_parent,
+      vault_create,
+      vault_open,
+      vault_write_file
+    ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
 }

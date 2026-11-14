@@ -13,3 +13,16 @@ export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+/** When a study day falls, seen from today: "tomorrow", "in 5 days". */
+export function formatDue(due: number | null, today: number): string {
+  if (due === null) return NOTHING_YET
+  const days = due - today
+  if (days <= 0) return 'today'
+  if (days === 1) return 'tomorrow'
+  return `in ${days} days`
+}
+
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`
+}

@@ -21,3 +21,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Downloaded model sources (large, rebuilt into decks by tools/)
+model_sources
