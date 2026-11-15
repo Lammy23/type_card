@@ -1,6 +1,6 @@
 ---
 name: lammy-10k
-description: House rules for every Lammy 10K program. The brand (near-black, white, gold), the promises (MIT and open source, no data collected, local first, native installer) and how a desktop app has to behave (cursors, text selection, titlebar, sidebar, scrolling, density, keyboard). Use when designing, building or reviewing any interface in a Lammy 10K program, together with frontend-design, emil-design-eng and web-design-guidelines.
+description: House rules for every Lammy 10K program. The brand (near-black, white, gold), the promises (MIT and open source, no data collected, local first, native installer, the whole program usable from the keyboard) and how a desktop app has to behave (cursors, text selection, titlebar, sidebar, scrolling, density, keyboard). Use when designing, building or reviewing any interface in a Lammy 10K program, together with frontend-design, emil-design-eng and web-design-guidelines.
 ---
 
 # Lammy 10K
@@ -78,6 +78,7 @@ These are promises to the people who use the programs. A design or a dependency 
 2. **No data is collected. Ever.** No analytics, no telemetry, no crash reports sent anywhere, no "anonymous" usage counts, no check for updates that the person did not ask for. There is no consent banner because there is nothing to consent to. The program says so once, plainly, where a person would look (About).
 3. **Local first.** What a person makes lives in files in a folder they chose and can read without the program. The program works in full with no network. Where a program needs a server, the server is a local process on the same machine (standard input and output, or localhost), started by the person or by the program. Sync, if there is any, goes through a folder the person already syncs.
 4. **Native.** Programs are installed from an `.exe` and run in a window of their own. They are built to feel like desktop programs, which is what the next section is for.
+5. **The whole program works from the keyboard.** Every screen, every control and every action can be reached and used without touching the mouse. This one is for the people who live in Vim: wherever a list or a row of controls can be walked, `J` and `K` walk it, beside the arrow keys, and `Esc` always steps back out. A feature that needs the mouse is not finished.
 
 In practice: the program makes no request to any address that is not the machine itself. Links to the outside open in the person's browser, never inside the program's window.
 
@@ -126,7 +127,10 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 ### Keyboard
 
-- Everything can be done from the keyboard. Every key is listed in one place the person can open from anywhere (F1 in Type Card).
+- Everything can be done from the keyboard. That is one of the promises above, not a nicety.
+- `J` and `K` step down and up wherever the arrow keys do, except in a text field, where they are letters.
+- A key that types a letter is never a shortcut where something is being typed. There, shortcuts are keys that type nothing: a function key, an arrow, or a letter with Ctrl.
+- Every key is listed in one place the person can open from anywhere (F1 in Type Card).
 - The focus ring shows for the keyboard and not for the mouse (`:focus-visible`). It is never removed without a replacement.
 - A dialog takes the keyboard while it is open. Escape closes it and the focus goes back to where it was.
 - Something that cannot be undone asks first, with the focus on Cancel.
@@ -154,6 +158,7 @@ No shadows on flat chrome. A hairline tells two things apart.
 - [ ] No font family outside the font tokens. Titles fit in every font theme.
 - [ ] No pointing hand on a button. Chrome text does not select. Content text does.
 - [ ] The window drags by the titlebar. Nothing but the content area scrolls.
+- [ ] The screen can be used from start to finish with the mouse unplugged. `J` and `K` walk it.
 - [ ] Every action has a key, and the key is in the list of keys.
 - [ ] Nothing animates on a key press. Nothing moves with reduced motion on.
 - [ ] No request leaves the machine.
