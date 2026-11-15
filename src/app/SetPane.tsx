@@ -3,6 +3,7 @@ import type { ItemFields } from '../core/edit.ts'
 import type { Memory } from '../core/memory.ts'
 import { mixupsOf } from '../core/mixups.ts'
 import type { Checking } from '../core/review.ts'
+import type { SetSource } from '../core/set-edit.ts'
 import { runsOf } from '../core/runs.ts'
 import { savedProgress, type SavedSession } from '../core/session.ts'
 import { MASTERED_INTERVAL, lessonLength, type DeckStatus } from '../core/today.ts'
@@ -14,12 +15,13 @@ import { CheckScreen } from './CheckScreen.tsx'
 import { Confirm } from './Confirm.tsx'
 import { EditScreen } from './EditScreen.tsx'
 import { formatAgo, formatClock, formatDue, formatPercent, plural } from './format.ts'
+import { ItemsEditor } from './ItemsEditor.tsx'
 import { PromptView } from './PromptView.tsx'
 import { LESSON_SIZES, type ItemEditor } from './study.ts'
 
 /** The parts of a set's pane. Check is there only while something waits to be looked over. */
-export type SetTab = 'overview' | 'mastery' | 'mixups' | 'items' | 'check'
-const TAB_NAME: Record<SetTab, string> = { overview: 'Overview', mastery: 'Mastery', mixups: 'Mix-ups', items: 'Answers', check: 'Check' }
+export type SetTab = 'overview' | 'mastery' | 'mixups' | 'items' | 'answers' | 'check'
+const TAB_NAME: Record<SetTab, string> = { overview: 'Overview', mastery: 'Mastery', mixups: 'Mix-ups', items: 'Items', answers: 'Answers', check: 'Check' }
 
 interface Props {
   deck: Deck
@@ -56,6 +58,12 @@ interface Props {
   turnedOff: Record<string, string[]>
   onTurnedOff: (turnedOff: Record<string, string[]>) => void
   editor?: ItemEditor
+  /** The set's files as they were read, for the Items tab. Absent where sets are not files. */
+  source: SetSource | undefined
+  /** Why the set's items cannot be changed here, or null when they can. */
+  locked: string | null
+  onSaveItems: (after: SetSource, deck: Deck) => Promise<void>
+  onPickPicture: (() => Promise<string | null>) | null
   onReview: () => void
   onLearn: () => void
   onPretest: () => void
@@ -99,6 +107,7 @@ export function SetPane(props: Props) {
   const { deck, memory, attempts, today, status, checking, paused, original, tab, onTab, asking, onAsk } = props
   const { isExample, inBrowser, onReset, onRemove, defaultLessonSize, onLessonSize, defaultNewOrder, onNewOrder } = props
   const { turnedOff, onTurnedOff, editor, onReview, onLearn, onPretest, onSpeedrun, onApprove } = props
+  const { source, locked, onSaveItems, onPickPicture } = props
   const [editing, setEditing] = useState<Item | null>(null)
   const editingRef = useRef(editing)
   editingRef.current = editing
@@ -108,7 +117,7 @@ export function SetPane(props: Props) {
   const [tip, setTip] = useState<{ cell: Cell; rect: DOMRect } | null>(null)
   const [active, setActive] = useState(0)
   const gridRef = useRef<HTMLDivElement>(null)
-  const tabs: SetTab[] = checking ? ['overview', 'mastery', 'mixups', 'items', 'check'] : ['overview', 'mastery', 'mixups', 'items']
+  const tabs: SetTab[] = ['overview', 'mastery', 'mixups', 'items', 'answers', ...(checking ? (['check'] as const) : [])]
   // A tab that is no longer there, such as Check once the set is approved, falls back to the first.
   const shown: SetTab = tabs.includes(tab) ? tab : 'overview'
 
@@ -154,7 +163,7 @@ export function SetPane(props: Props) {
         return
       }
       if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return
-      const index = Number(event.key) - 1
+      const index = event.key.length === 1 ? Number(event.key) - 1 : -1
       if (Number.isInteger(index) && index >= 0 && index < tabs.length) {
         event.preventDefault()
         onTab(tabs[index])
@@ -262,6 +271,8 @@ export function SetPane(props: Props) {
         {shown === 'check' && checking ? (
           <CheckScreen deck={deck} checking={checking} original={original} onApprove={onApprove} />
         ) : shown === 'items' ? (
+          <ItemsEditor deck={deck} source={source} locked={locked} onSave={onSaveItems} onPickPicture={onPickPicture} />
+        ) : shown === 'answers' ? (
           <AnswersView deck={deck} turnedOff={turnedOff} onChange={onTurnedOff} />
         ) : shown === 'mixups' ? (
           mixups.length === 0 ? (

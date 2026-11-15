@@ -562,6 +562,132 @@ button.row-name:hover {
   font-size: 13px;
 }
 
+/* ---- a set's items, as a table that can be changed ------------------------ */
+
+.items-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+.items-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.items-problems {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--s3);
+  border-left: 2px solid var(--hard);
+  color: var(--ink-soft);
+}
+
+.items-problems li[data-level='error'] {
+  color: var(--again);
+}
+
+.items-table {
+  min-width: 640px;
+}
+
+.items-table td {
+  padding: 2px var(--s1) 2px 0;
+}
+
+/* A cell is plain text until the pointer or the focus is on it. */
+.items-table input {
+  width: 100%;
+  min-width: 80px;
+  height: var(--row);
+  padding: 0 6px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.items-table input:hover:not(:read-only) {
+  border-color: var(--rule-strong);
+}
+
+.items-table input:focus {
+  border-color: var(--accent);
+  background: var(--card);
+  outline: none;
+}
+
+.items-table input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.items-id {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.items-id input {
+  min-width: 90px;
+}
+
+.items-picture {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  white-space: nowrap;
+}
+
+.items-path {
+  padding-left: 6px;
+  font-size: 12px;
+}
+
+.items-thumb {
+  flex: none;
+  height: 24px;
+  width: auto;
+  max-width: 48px;
+  object-fit: contain;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--rule-strong);
+}
+
+/* A 3D prompt: the parts it lights, then the two views it is seen from. */
+.items-model {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.items-table select {
+  height: var(--row);
+  padding: 0 var(--s1);
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.items-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* The row the loader or the checker objects to. */
+.items-table tr[data-problem] td:first-child {
+  box-shadow: inset 2px 0 0 var(--again);
+}
+
+.items-table tr[data-problem] td:first-child > * {
+  margin-left: 6px;
+}
+
 /* ---- choosing a vault, before there is a frame to sit in ------------------ */
 
 .vault {
@@ -749,6 +875,18 @@ button.row-name:hover {
 
 .setting-range {
   gap: var(--s2);
+}
+
+/* Lines to be copied into another app's settings. */
+.setting-code {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font: 12px/1.5 var(--font-mono);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  user-select: all;
 }
 
 .setting-range input {

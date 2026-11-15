@@ -16,8 +16,8 @@ export function useSettings(): Settings {
 interface Props {
   /** The vault's sets. One with a 3D scene is borrowed to show the sway as it is set. */
   decks: readonly Deck[]
-  /** Whether the open vault has the files that explain it to an agent, and how to add them. Null where there is no folder. */
-  agentKit: { state: 'present' | 'absent'; onAdd: () => Promise<void> } | null
+  /** Whether the open vault has the files that explain it to an agent, where the vault is, and how to add them. Null where there is no folder. */
+  agentKit: { state: 'present' | 'absent'; path: string; onAdd: () => Promise<void> } | null
   onExit: () => void
 }
 
@@ -30,6 +30,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const compact = useCompact()
   const ref = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState('typing')
+  const [copied, setCopied] = useState(false)
+  // What a chat app such as LM Studio is given so that it can start the vault's MCP server.
+  const mcp = agentKit ? JSON.stringify({ mcpServers: { typecard: { command: 'node', args: [`${agentKit.path}/.typecard/typecard.mjs`, 'mcp', agentKit.path] } } }, null, 2) : ''
   const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
   const sampleItem = sample?.items.find((item) => item.prompt.type === 'model3d')
 
@@ -192,6 +195,36 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                   )}
                 </div>
               </div>
+            ),
+          },
+        ]
+      : []),
+    ...(agentKit?.state === 'present'
+      ? [
+          {
+            id: 'mcp',
+            title: 'MCP server',
+            body: (
+              <>
+                <div className="setting">
+                  <div className="setting-text">
+                    <span>For apps that cannot open a folder</span>
+                    <p>LM Studio, Claude Desktop and the like start this vault's server from these lines, in their MCP settings. It needs Node.</p>
+                  </div>
+                  <div className="setting-control">
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(mcp).then(() => setCopied(true))
+                      }}
+                    >
+                      {copied ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+                <pre className="setting-code">{mcp}</pre>
+              </>
             ),
           },
         ]

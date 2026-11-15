@@ -140,6 +140,10 @@ export interface Deck {
    */
   cards?: CardType[]
   records?: SetRecord[]
+  /** For a set of records: what each field holds, in the order deck.json names them. */
+  fields?: Record<string, FieldKind>
+  /** The items are built by a rule in deck.json, so there is no list of them to edit. */
+  generated?: boolean
   /** One item for each card of each record, one kind of card after another. */
   items: Item[]
 }

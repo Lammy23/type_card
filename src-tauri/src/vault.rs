@@ -93,14 +93,34 @@ pub fn open(vault: &Path) -> Result<VaultContents, String> {
 }
 
 /// Write a file inside the vault, creating its folders. Used to put the
-/// example sets into a vault. The contents are bytes and are written as they
-/// come, so a picture or a 3D scene arrives intact as well as a JSON file.
+/// example sets into a vault and to save a set edited in the app. The
+/// contents are bytes and are written as they come, so a picture or a 3D
+/// scene arrives intact as well as a JSON file. The file is written whole
+/// under another name and then moved into place, so neither the app nor a
+/// sync tool ever reads half of one.
 pub fn write_file(vault: &Path, relative: &str, contents: impl AsRef<[u8]>) -> Result<(), String> {
   let target = resolve_inside(vault, relative)?;
   if let Some(parent) = target.parent() {
     fs::create_dir_all(parent).map_err(describe)?;
   }
-  fs::write(&target, contents).map_err(describe)
+  let mut partial = target.clone().into_os_string();
+  partial.push(".tmp");
+  let partial = PathBuf::from(partial);
+  fs::write(&partial, contents).map_err(describe)?;
+  fs::rename(&partial, &target).map_err(|error| {
+    let _ = fs::remove_file(&partial);
+    describe(error)
+  })
+}
+
+/// Copy a file from anywhere on the machine to a place inside the vault,
+/// such as a picture the person picked for a set.
+pub fn import_file(vault: &Path, source: &Path, relative: &str) -> Result<(), String> {
+  if !source.is_file() {
+    return Err(format!("{} is not a file.", source.display()));
+  }
+  let contents = fs::read(source).map_err(describe)?;
+  write_file(vault, relative, contents)
 }
 
 /// Read a text file inside the vault. `None` when there is no such file.
@@ -277,5 +297,29 @@ mod tests {
     }
     assert!(write_file(vault.path(), "./flags/img/a.svg", "x").is_ok());
     assert!(vault.path().join("flags").join("img").join("a.svg").is_file());
+  }
+
+  #[test]
+  fn writes_a_file_whole_and_leaves_nothing_beside_it() {
+    let vault = tempdir().unwrap();
+    write_file(vault.path(), "gases/items.json", "[1]").unwrap();
+    write_file(vault.path(), "gases/items.json", "[1, 2]").unwrap();
+    assert_eq!(fs::read_to_string(vault.path().join("gases/items.json")).unwrap(), "[1, 2]");
+    let names: Vec<_> = fs::read_dir(vault.path().join("gases")).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+    assert_eq!(names, ["items.json"]);
+  }
+
+  #[test]
+  fn copies_a_picked_file_into_a_set_and_nothing_outside_the_vault() {
+    let vault = tempdir().unwrap();
+    let elsewhere = tempdir().unwrap();
+    let picture = elsewhere.path().join("Ontario Flag.png");
+    fs::write(&picture, [137, 80, 78, 71]).unwrap();
+
+    import_file(vault.path(), &picture, "canada/img/ontario-flag.png").unwrap();
+    assert_eq!(fs::read(vault.path().join("canada/img/ontario-flag.png")).unwrap(), [137, 80, 78, 71]);
+
+    assert!(import_file(vault.path(), &picture, "../outside.png").is_err());
+    assert!(import_file(vault.path(), &elsewhere.path().join("missing.png"), "canada/img/x.png").is_err());
   }
 }

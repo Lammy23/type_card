@@ -204,7 +204,7 @@ tbody th { font-weight: 600; }
 
   <main class="main">
     <header class="masthead" id="answers">
-      <p class="eyebrow">Plan · 14 November 2026 · N1, N2, sets of records and the design pass built</p>
+      <p class="eyebrow">Plan · 14 November 2026 · N1, N2, N3, N5 and most of N6 built · sync (N4) put off</p>
       <h1>Type Card, what comes next</h1>
       <p class="lede">Milestones 0 to 4 are built. This covers the four things you raised: agents that build sets, sync, an editor, and a cleaner design. They share one foundation. A set is a folder of plain files, and every one of these gets easier once that format is written down and can be checked by a program. That foundation, N1, and the agent kit on top of it, N2, are now built, and so are sets of records, for decks like the provinces of Canada where one thing has several facts: see <a href="#order">Order of work</a>.</p>
       <dl class="decisions">
@@ -470,25 +470,34 @@ tbody th { font-weight: 600; }
         <div class="ms">
           <div><span class="ms-id">N4</span><span class="ms-size">Medium</span></div>
           <div class="ms-body">
-            <h3>Sync-safe progress</h3>
-            <p>Per-device logs, merge on open, migration from the database, the sync status line and the Drive guide.</p>
+            <h3>Sync-safe progress <span class="chip chip-hard">Put off</span></h3>
+            <p>Per-device logs, merge on open, migration from the database, the sync status line and the Drive guide. On 14 November you put this off to work on the MCP server and the editor first.</p>
             <p class="done"><b>Done when</b> a test has two devices study the same vault apart, then merges them, and both end with the same schedule and every attempt.</p>
           </div>
         </div>
         <div class="ms">
           <div><span class="ms-id">N5</span><span class="ms-size">Small</span></div>
           <div class="ms-body">
-            <h3>MCP server</h3>
+            <h3>MCP server <span class="chip chip-good">Built</span></h3>
             <p>The six tools above, over the same core as the checker.</p>
             <p class="done"><b>Done when</b> a chat app with no file access can list sets, write a checked one and read your mix-ups.</p>
+            <p class="done"><b>What was built.</b> <code>typecard mcp &lt;vault&gt;</code> serves a vault on standard input and output. It is part of the one file the app writes into every vault, <code>.typecard/typecard.mjs</code>, so it needs Node and nothing installed. Settings has an MCP server section with the lines to paste into LM Studio or Claude Desktop for the open vault, and a Copy button.</p>
+            <p class="done"><b>Seven tools.</b> <code>get_format</code> gives the format reference, which a chat app cannot read from the folder. <code>list_sets</code>, <code>read_set</code> and <code>check_set</code> read. <code>write_set</code> checks a set as it would be on disk and writes it only if the app can use it. If not, nothing is written and the reply names what to fix. It takes pictures as SVG text, refuses to change the id of a set that is already there, and writes each file whole. <code>progress</code> and <code>mixups</code> replay the attempt log, opened for reading only, so they work while the app is open and cannot change anything.</p>
+            <p class="done"><b>Both kinds of client.</b> MCP changed in July 2026: clients written since send no <code>initialize</code> handshake and name the revision on every request. Older ones still open with the handshake. The server answers each request in the way it was asked, so it works with either. It is written by hand with no dependency: the official SDK would have added a web server and more to a file meant to be small.</p>
+            <p class="done"><b>Not yet shown.</b> It is tested by a script that speaks the protocol to the real command, including against a vault the app had open. No chat app has been connected to it yet: that is the test with LM Studio, which is yours to run.</p>
           </div>
         </div>
         <div class="ms">
           <div><span class="ms-id">N6</span><span class="ms-size">Medium</span></div>
           <div class="ms-body">
-            <h3>Editor</h3>
+            <h3>Editor <span class="chip chip-good">Mostly built</span></h3>
             <p>The Items tab, with the 3D target and view picker, and edits to your own sets written into their <code>items.json</code>. The light edit page for one question is built already.</p>
             <p class="done"><b>Done when</b> a wrong answer in an agent-made set can be fixed without leaving the app and the fix shows in its <code>items.json</code>, and a 3D item can be given a new view by turning the model.</p>
+            <p class="done"><b>What was built.</b> A set now has an Items tab: a table of its items with a cell for what is shown, what is typed, what else is accepted, the clue and the line after a miss. A cell is edited in place, a row is added, moved or removed. A set of records has a column for each field instead. There is no Save button. The draft is run through the app's loader and checker as it changes and written about half a second later if the set still loads. If it does not, nothing is written, the reason is listed and the row at fault is marked, so the file on disk is always a set the app can open. Several answers in one cell are separated by semicolons. An id can be typed for a new row and is fixed once the row is saved.</p>
+            <p class="done"><b>Into the files.</b> For a set you made, the table edits <code>items.json</code>, or the list in <code>deck.json</code> if that is where it is, one item to a line, keeping any field the app does not read. A change made on the edit page (<code>Ctrl+M</code>) is still kept in the database first, so a lesson in play takes it up at once, and is moved into the file as soon as you are back in the frame. Edits from before this change are moved the same way. Sets of records, example sets and sets built by a rule keep their edit-page changes in the database. An example set's Items tab is read-only and says why. Turned-off answers stay in the database for every set, on the Answers tab.</p>
+            <p class="done"><b>Approval.</b> A change you make yourself in the app does not send the item back to be checked. The app notes what the item will say once the file is read again and approves it when it does.</p>
+            <p class="done"><b>Pictures and 3D.</b> A picture cell has a Choose or Change button that copies a file you pick into the set's <code>img</code> folder. A 3D item's parts and its two views, while studying and in Recall, can be changed in its row, from the six named views.</p>
+            <p class="done"><b>Short of "done when".</b> The first half is met and was walked through in the desktop app. The second is not: a view is picked from a menu, not by turning the model, and a part is typed by its mesh name, not clicked. The picture button could not be tried, since the file dialog cannot be driven from a test: the copying behind it is tested, the button is not. A draft with something still to fix is lost if you leave the tab before fixing it.</p>
           </div>
         </div>
       </div>

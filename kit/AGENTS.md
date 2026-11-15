@@ -18,6 +18,8 @@ Check every set you write or change before you say it is done. This needs Node:
 node .typecard/typecard.mjs check <set-folder>
 ```
 
+An app that cannot open a folder or run a command, such as LM Studio, reaches the same vault through its MCP server: `node .typecard/typecard.mjs mcp <vault-folder>`. Its tools list, read, check and write sets and read the person's progress.
+
 ## Rules of the vault
 
 - **A new or changed set waits to be checked.** The app watches this folder and shows a set as soon as its files are written. The person then reads every item in a table and approves the set before they can study it. Say that a set is ready to be checked, not that it is ready to study.

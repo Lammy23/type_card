@@ -7,6 +7,7 @@ import type { Store } from '../storage/store.ts'
 import { exampleFiles, type ExampleFile } from './examples.ts'
 import { kitFiles } from './kit-files.ts'
 import { hasKit, syncKit, type KitIO } from './kit.ts'
+import type { SetSource } from '../core/set-edit.ts'
 import { deckSignature, readDecks, type Vault } from './vault.ts'
 
 /** What the shell's `vault_open` command sends back. */
@@ -34,7 +35,13 @@ export async function openVault(path: string, reuse?: Store): Promise<Vault> {
     })),
   )
   const store = reuse ?? (await SqliteStore.open(await Database.load(`sqlite:${escapeForUrl(contents.database)}`)))
-  const vault: Vault = { name: contents.name, path: contents.path, decks, problems: [...contents.problems, ...problems], store, folders }
+  const sources = Object.fromEntries(
+    decks.flatMap((deck) => {
+      const file = contents.decks.find((candidate) => candidate.folder === folders[deck.id])
+      return file ? [[deck.id, { deckJson: file.deckJson, itemsJson: file.itemsJson }] as const] : []
+    }),
+  )
+  const vault: Vault = { name: contents.name, path: contents.path, decks, problems: [...contents.problems, ...problems], store, folders, sources }
   Object.assign(vault, await exampleSets(contents.decks, decks, folders))
   vault.agentKit = await refreshKit(contents.path, vault.problems)
   // A vault opened for the first time is taken to know the examples it holds.
@@ -51,6 +58,34 @@ export async function createVault(parent: string, name: string): Promise<string>
   markExamplesSeen(vault, exampleFolders())
   await syncKit(kitIO(vault), kitFiles())
   return vault
+}
+
+/**
+ * Write a set's files as edited in the app. Each is written whole and then
+ * moved into place, so nothing ever reads half of one. A file left as null
+ * or the same as before is not touched.
+ */
+export async function saveSet(vault: string, folder: string, before: SetSource, after: SetSource): Promise<void> {
+  const write = (name: string, text: string) =>
+    invoke('vault_write_file', { vault, relative: `${folder}/${name}`, contents: Array.from(new TextEncoder().encode(text)) })
+  if (after.itemsJson !== null && after.itemsJson !== before.itemsJson) await write('items.json', after.itemsJson)
+  if (after.deckJson !== before.deckJson) await write('deck.json', after.deckJson)
+}
+
+const PICTURE_KINDS = ['svg', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']
+
+/**
+ * Ask for a picture and copy it into a set's `img` folder. Returns its path
+ * inside the set, such as `img/ontario.png`, or null if none was chosen.
+ */
+export async function importPicture(vault: string, folder: string): Promise<string | null> {
+  const picked = await open({ multiple: false, title: 'Choose a picture', filters: [{ name: 'Pictures', extensions: PICTURE_KINDS }] })
+  if (typeof picked !== 'string') return null
+  // The name is kept, made safe for a path: lower case, and nothing but letters, digits, dots and hyphens.
+  const name = (picked.split(/[\\/]/).pop() ?? 'picture').toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+|-+$/g, '')
+  const relative = `img/${name || 'picture'}`
+  await invoke('vault_import_file', { vault, source: picked, relative: `${folder}/${relative}` })
+  return relative
 }
 
 /** Text files in a vault, read and written through the shell. */

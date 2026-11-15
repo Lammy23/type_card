@@ -1,4 +1,5 @@
 import { parseDeck } from '../core/deck.ts'
+import type { SetSource } from '../core/set-edit.ts'
 import type { Deck } from '../core/types.ts'
 import type { Store } from '../storage/store.ts'
 
@@ -16,6 +17,8 @@ export interface Vault {
   store: Store
   /** The folder each set was read from, by set id. */
   folders: Record<string, string>
+  /** Each set's two files as they were read, by set id. Absent where sets are not files that can be written. */
+  sources?: Record<string, SetSource>
   /**
    * Ids of the sets that are the app's own example sets, with their files
    * exactly as the app ships them. They need no checking by the person.

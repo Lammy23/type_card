@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { dayOf } from '../core/day.ts'
+import { fieldsOf } from '../core/edit.ts'
+import { stampOf } from '../core/review.ts'
+import { judge, openSet, withItemEdit, withList, type SetSource } from '../core/set-edit.ts'
 import { restorePlan, type SavedSession, type SessionPlan } from '../core/session.ts'
 import { bestRun, runsOf } from '../core/runs.ts'
 import { NEW_PER_DAY, lessonLength, lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
@@ -14,10 +17,12 @@ import {
   declineAgentKit,
   declineExamples,
   exampleFolders,
+  importPicture,
   keepExamples,
   onVaultChanged,
   openVault,
   removeDeck,
+  saveSet,
   updateExamples,
 } from '../vault/tauri.ts'
 import { canCompact, restoreCompact, setCompact, useCompact } from './compact.ts'
@@ -157,6 +162,22 @@ export function App() {
     catchUp.current()
   }, [route.name])
 
+  // An edit the person made to a set's own file changes what its items say,
+  // and what an item says is what was approved. The person made the change,
+  // so it is approved as it stands: each edit is remembered here by what the
+  // item will say once the file has been read again, and approved when it does.
+  const edited = useRef<{ deckId: string; itemId: string; stamp: string; at: number }[]>([])
+  /** Whether edits are being moved into a set's file just now, and the sets whose edits could not be. */
+  const moving = useRef(false)
+  const unmovable = useRef(new Set<string>())
+  const settle = useRef<() => void>(() => {})
+  useEffect(() => {
+    settle.current()
+  })
+
+  // Until a vault is open there is nothing to settle. The open vault's own version is set further down.
+  settle.current = () => {}
+
   if (boot.status === 'loading') {
     return (
       <main className="screen splash">
@@ -225,6 +246,84 @@ export function App() {
     setOpenId(TODAY)
     setAsking(null)
     await reread()
+  }
+  /** Why a set's files cannot be changed from the app, or null when they can. */
+  const lockOf = (deck: Deck): string | null => {
+    if (vault.path === null) return 'Sets in the browser preview cannot be changed.'
+    if (deck.generated) return 'This set is built by a rule in its deck.json, so it has no list of items to change.'
+    if (vault.examples?.has(deck.id)) {
+      return 'This set came with the app, which replaces its files when it has a newer copy. To change it, copy its folder under a new name and give the copy a new id.'
+    }
+    return vault.sources?.[deck.id] ? null : 'The files of this set could not be read.'
+  }
+  /** Remember that the person changed these items themselves, so the change does not wait to be checked. */
+  const expect = (deck: Deck, made: Deck, only?: ReadonlySet<string>) => {
+    if (study.options[deck.id]?.approved === undefined) return
+    const before = new Map(deck.items.map((item) => [item.id, stampOf(originalOf(item))]))
+    for (const item of made.items) {
+      const stamp = stampOf(fieldsOf(item))
+      if (before.get(item.id) !== stamp && (!only || only.has(item.id))) edited.current.push({ deckId: deck.id, itemId: item.id, stamp, at: Date.now() })
+    }
+  }
+  /** Write a set's changed files and read the vault again. */
+  const saveFiles = async (deck: Deck, after: SetSource, made: Deck, only?: ReadonlySet<string>) => {
+    const before = vault.sources?.[deck.id]
+    const folder = vault.folders[deck.id]
+    if (vault.path === null || !before || !folder) throw new Error(`could not tell which files ${deck.name} is in`)
+    expect(deck, made, only)
+    await saveSet(vault.path, folder, before, after)
+    await reread()
+  }
+  settle.current = () => {
+    // Approve the edits whose files have been read back. One that never shows up is forgotten after a while.
+    let approved = false
+    edited.current = edited.current.filter((entry) => {
+      const deck = vault.decks.find((candidate) => candidate.id === entry.deckId)
+      const item = deck?.items.find((candidate) => candidate.id === entry.itemId)
+      const stamps = deck ? study.options[deck.id]?.approved : undefined
+      if (deck && item && stamps && stampOf(originalOf(item)) === entry.stamp) {
+        if (stamps[item.id] !== entry.stamp) {
+          changeOptions(study, deck, { approved: { ...study.options[deck.id]?.approved, [item.id]: entry.stamp } }, setSaveError)
+          approved = true
+        }
+        return false
+      }
+      return Date.now() - entry.at < 30_000
+    })
+    if (approved) setBoot({ status: 'ready', study: { ...study } })
+    if (route.name === 'play' || moving.current) return
+
+    // Edits made on the edit page are kept in the vault's database and laid
+    // over the set's files. For a set the person made, they belong in the
+    // file itself, so they are written into it here and dropped from the
+    // database. A set of records, an example set and a set built by a rule
+    // keep theirs where they are.
+    const deck = vault.decks.find((candidate) => !candidate.cards && lockOf(candidate) === null && Object.keys(study.options[candidate.id]?.edits ?? {}).length > 0)
+    const source = deck ? vault.sources?.[deck.id] : undefined
+    const set = source ? openSet(source) : null
+    if (!deck || !source || !set) return
+    const edits = study.options[deck.id]?.edits ?? {}
+    let list = set.list
+    for (const [id, edit] of Object.entries(edits)) list = withItemEdit(list, id, edit) ?? list
+    const judged = judge(set, list)
+    // An edit the file cannot take stays where it is, and is not tried again until something changes.
+    if (!judged.deck || judged.errors.length > 0 || unmovable.current.has(deck.id)) {
+      unmovable.current.add(deck.id)
+      return
+    }
+    moving.current = true
+    const made = judged.deck
+    changeOptions(study, deck, { edits: {} }, setSaveError)
+    void saveFiles(deck, withList(set, source, list), made, new Set(Object.keys(edits)))
+      .catch((error: unknown) => {
+        // The file was not written, so the edits go back where they were.
+        changeOptions(study, deck, { edits }, setSaveError)
+        unmovable.current.add(deck.id)
+        setSaveError(message(error))
+      })
+      .finally(() => {
+        moving.current = false
+      })
   }
   const editor: ItemEditor = {
     state: (deck, item) => itemState(study, deck, item),
@@ -450,7 +549,8 @@ export function App() {
         ...(!waiting ? [{ label: `Speedrun: ${deck.name}`, keys: 'S', run: () => speedrun(deck) }] : []),
         { label: `Mastery: ${deck.name}`, keys: 'G', run: () => show(deck.id, 'mastery') },
         { label: `Mix-ups: ${deck.name}`, run: () => show(deck.id, 'mixups') },
-        { label: `Answers: ${deck.name}`, run: () => show(deck.id, 'items') },
+        { label: `Items: ${deck.name}`, run: () => show(deck.id, 'items') },
+        { label: `Answers: ${deck.name}`, run: () => show(deck.id, 'answers') },
         {
           label: `Reset progress: ${deck.name}`,
           run: () => {
@@ -534,6 +634,10 @@ export function App() {
               refresh()
             }}
             editor={editor}
+            source={vault.sources?.[current.id]}
+            locked={lockOf(current)}
+            onSaveItems={(after, made) => saveFiles(current, after, made)}
+            onPickPicture={vault.path !== null && vault.folders[current.id] ? () => importPicture(vault.path ?? '', vault.folders[current.id]) : null}
             onReview={() => reviewSet(current)}
             onLearn={() => learn(current)}
             onPretest={() => pretest(current)}
@@ -563,7 +667,7 @@ export function App() {
       {overlay === 'settings' && (
         <SettingsScreen
           decks={vault.decks}
-          agentKit={vault.agentKit && vault.path !== null ? { state: vault.agentKit, onAdd: addKit } : null}
+          agentKit={vault.agentKit && vault.path !== null ? { state: vault.agentKit, path: vault.path, onAdd: addKit } : null}
           onExit={() => setOverlay(null)}
         />
       )}

@@ -56,6 +56,12 @@ fn vault_write_file(vault: String, relative: String, contents: Vec<u8>) -> Resul
   vault::write_file(Path::new(&vault), &relative, contents)
 }
 
+/// Copy a file the person picked, such as a picture, into a set's folder.
+#[tauri::command]
+fn vault_import_file(vault: String, source: String, relative: String) -> Result<(), String> {
+  vault::import_file(Path::new(&vault), Path::new(&source), &relative)
+}
+
 /// Move one set's folder to the Recycle Bin.
 #[tauri::command]
 fn vault_remove_deck(vault: String, folder: String) -> Result<(), String> {
@@ -84,6 +90,7 @@ pub fn run() {
       vault_open,
       vault_read_text,
       vault_write_file,
+      vault_import_file,
       vault_remove_deck
     ])
     .run(tauri::generate_context!())

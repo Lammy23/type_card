@@ -136,7 +136,8 @@ function read(raw: unknown, rawItems: unknown, options: ParseOptions, gathered: 
     lessonSize,
     newOrder,
     ...(scene ? { scene } : {}),
-    ...(made ? { cards: made.cards, records: made.records } : {}),
+    ...(made ? { cards: made.cards, records: made.records, fields: made.fields } : {}),
+    ...(raw.generate !== undefined ? { generated: true } : {}),
     items,
   }
 }
@@ -147,7 +148,12 @@ function read(raw: unknown, rawItems: unknown, options: ParseOptions, gathered: 
  * one item. The items come one kind of card after another, which is the
  * order they are taught in.
  */
-function readRecords(raw: Json, rawItems: unknown, where: string, fault: (message: string) => void): { cards: CardType[]; records: SetRecord[]; items: Item[] } {
+function readRecords(
+  raw: Json,
+  rawItems: unknown,
+  where: string,
+  fault: (message: string) => void,
+): { cards: CardType[]; records: SetRecord[]; fields: Record<string, FieldKind>; items: Item[] } {
   if (raw.cards === undefined) throw new DeckError(`${where}: "fields" is for a set of records, which also needs "cards"`)
   if (raw.generate !== undefined) throw new DeckError(`${where}: a set has "cards" or "generate", not both`)
   const kinds = readFields(raw.fields, where)
@@ -175,7 +181,7 @@ function readRecords(raw: Json, rawItems: unknown, where: string, fault: (messag
       return item ? [item] : []
     }),
   )
-  return { cards, records, items }
+  return { cards, records, fields: Object.fromEntries(kinds), items }
 }
 
 /** `fields` in deck.json names each field a record can have and says what it holds. */

@@ -1,9 +1,12 @@
 import { existsSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
 import { checkVault, describeReports, tally } from '../src/core/check.ts'
 import { deckSchema, itemsSchema } from '../src/core/format.ts'
 import { formatReference } from '../src/core/reference.ts'
+import { handleLine, type ServerInfo } from '../src/mcp/protocol.ts'
 import { folderFiles, setFolders } from './files.ts'
+import { INSTRUCTIONS, vaultTools } from './vault-tools.ts'
 
 /**
  * The Type Card command line. It runs the app's own loader and checks over a
@@ -28,6 +31,14 @@ const HELP = `Type Card set tools
   typecard schema deck
   typecard schema items
       Print the JSON Schema for deck.json or for items.json.
+
+  typecard mcp [vault]
+      Serve a vault to an agent over the Model Context Protocol, on standard
+      input and output. This is for apps that cannot open a folder or run a
+      command themselves, such as LM Studio: they are given this command and
+      call its tools to list, read, check and write sets and to read
+      progress and mix-ups. The vault is the folder that holds the sets.
+      Left out, it is the folder the command is run from.
 `
 
 export function main(argv: readonly string[]): number {
@@ -36,6 +47,7 @@ export function main(argv: readonly string[]): number {
   const args = rest.filter((arg) => !arg.startsWith('--'))
 
   if (command === 'check') return check(args[0] ?? '.', flags)
+  if (command === 'mcp') return mcp(args[0] ?? '.')
   if (command === 'format') return print(formatReference())
   if (command === 'schema' && (args[0] === 'deck' || args[0] === 'items')) {
     return print(JSON.stringify(args[0] === 'deck' ? deckSchema() : itemsSchema(), null, 2))
@@ -73,6 +85,30 @@ function check(target: string, flags: ReadonlySet<string>): number {
     print(describeReports(reports))
   }
   return failed ? 1 : 0
+}
+
+/**
+ * Serve a vault over MCP until standard input closes. One JSON-RPC message
+ * comes in on each line and each reply goes out on one line. Nothing else is
+ * ever written to standard output, which belongs to the protocol.
+ */
+function mcp(target: string): number {
+  const vault = resolve(target)
+  if (!existsSync(vault) || !statSync(vault).isDirectory()) return fail(`${vault} is not a folder.`)
+  const server: ServerInfo = { name: 'typecard', version: '0.1.0', instructions: INSTRUCTIONS, tools: vaultTools(vault) }
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
+  // Messages are answered in the order they came, one at a time.
+  let last: Promise<void> = Promise.resolve()
+  lines.on('line', (line) => {
+    last = last.then(async () => {
+      const reply = await handleLine(server, line)
+      if (reply !== null) process.stdout.write(`${reply}\n`)
+    })
+  })
+  // A closed input is the client saying it is done.
+  lines.on('close', () => void last.then(() => process.exit(0)))
+  process.stderr.write(`typecard: serving ${vault} over MCP\n`)
+  return 0
 }
 
 function fail(message: string): number {
