@@ -1,0 +1,160 @@
+---
+name: lammy-10k
+description: House rules for every Lammy 10K program. The brand (near-black, white, gold), the promises (MIT and open source, no data collected, local first, native installer) and how a desktop app has to behave (cursors, text selection, titlebar, sidebar, scrolling, density, keyboard). Use when designing, building or reviewing any interface in a Lammy 10K program, together with frontend-design, emil-design-eng and web-design-guidelines.
+---
+
+# Lammy 10K
+
+Lammy 10K is the developer. Each program has a name of its own (Type Card is one) and is recognisably from the same hand. These rules hold for all of them.
+
+## How this fits with the other three skills
+
+| Skill | Its job | When |
+| --- | --- | --- |
+| `frontend-design` | The design direction: palette, type, layout, copy | Before building |
+| `emil-design-eng` | Motion and feel: whether to animate, easing, duration, press states | While building |
+| `web-design-guidelines` | A review of the built code, by file and line | After a screen is built |
+| `lammy-10k` (this one) | The brand, the promises and desktop behaviour | All the way through |
+
+Where they disagree, this skill wins. The cases that come up:
+
+- `frontend-design` lists a near-black ground with one bright accent as an overused look. Here it is the brand. Follow the brand, and put the freedom the brief leaves into type, layout and copy.
+- `web-design-guidelines` is written for websites. Skip its rules about URLs holding state, deep links, `<a>` for navigation, preconnect and hydration: a desktop app has no address bar. Skip Title Case: programs here use sentence case. Its pointer-cursor habits are overruled by the desktop rules below. Everything else in it applies.
+- `emil-design-eng` opens with a line to say when it is invoked with no question. When it is being followed as part of a task, do the task.
+
+## The brand
+
+Three colours, sampled from the brand's own artwork. Nothing else is a brand colour.
+
+| Name | Hex | Used for |
+| --- | --- | --- |
+| Black | `#0e0e10` | The ground. Most of every window is this. |
+| White | `#ffffff` | Text |
+| Gold | `#f5b800` | The accent: the one next thing to do, what is selected, what is due, the mark |
+
+- Gold is scarce. One filled gold button per screen at most. If gold is on more than about a twentieth of the window, something that should be white is gold.
+- The mark is the text `10K` in gold, in the display face. It sits small in a corner, as it does on the stream screens. It is never a button's label and never decoration inside content.
+- The display face is a tall, condensed, capitals-only sans: Bebas Neue. It is for names and moments: a program's name, a screen's title, a big figure, the line at the end of a session. Never for running text, labels, buttons or anything a person types, because it has no lower case.
+- The text face is Montserrat, in sentence case. Labels, buttons and table headings are sentence case too. Capitals come from the display face and from nowhere else.
+- Fonts ship inside the program. Never load a font, a script or a stylesheet from the network.
+
+The two faces were identified from the artwork, not from a font file. If the brand's source files name different ones, change the two font tokens and this section.
+
+## Themes are data
+
+The brand theme is the default, and it is one theme among several. Colour never appears in a component.
+
+- Every colour a component uses is a token (`--ground`, `--ink`, `--accent` and so on). A literal hex value in a component's styles is a bug.
+- A theme is a plain object: a name, whether it is dark or light, and one value for each token. Adding a theme means adding an object, with no new CSS.
+- Tokens that follow from others (the hover tint, the selected tint, a ramp) are worked out from them with `color-mix`, so a new theme does not have to list them.
+- The accent has two tokens: `--accent` for fills, with `--on-accent` for what sits on it, and `--accent-ink` for text, thin lines and the focus ring. In a dark theme they are the same gold. On a light ground gold fails as text, so `--accent-ink` is darker.
+- The person can pick the theme, and can set the accent to a colour of their own. Text on the ground keeps a contrast of at least 4.5 to 1 whatever they pick.
+- The theme is on the page before the first paint. No flash of another theme at start.
+- A program ships the brand theme, a light theme, and may ship more.
+
+### Fonts are themes too
+
+The brand's pair is the default, and it is one font theme among several. Settings offers the others beside the colour themes, and the two are chosen apart: any fonts with any colours.
+
+- A font theme is a plain object: a name, a display face, a text face, a mono face, and how the display face is set (its weight, its size against the brand's, its letter-spacing, its line height). Adding one means adding an object.
+- A component names a role, never a face: `--font-display`, `--font-body`, `--font-mono`. A font family written into a component's styles is a bug, as a hex value is.
+- Display sizes in the stylesheet are the brand's, drawn for tall, narrow capitals. A face of ordinary width is scaled down from them by its theme, so a title never outgrows its place.
+- A program ships the brand pair and two or three others that differ in kind, not in detail: say a plain sans pair, a serif for reading, a mono. Not four sans faces that look alike.
+- Every face ships inside the program. A font theme never causes a request.
+- The maker's mark, `10K`, and the line that names the maker stay in the brand's display face whatever fonts are chosen (`--font-brand`). A logo does not change with a setting.
+- The fonts are on the page before the first paint, as the colours are.
+
+### Back to the brand
+
+Where the person chooses colours and fonts, one control puts both back to the brand's: its theme, its accent, its fonts. It touches nothing else, and it is disabled when the program already looks that way.
+
+In Type Card the colour themes and the font themes are in `src/theme.ts`, the tokens in `src/app/styles.css`, and the choices in Settings under Appearance.
+
+## The promises
+
+These are promises to the people who use the programs. A design or a dependency that breaks one is wrong however good it looks.
+
+1. **MIT licence, open source.** The repository has a `LICENSE` file. Anything bundled that is under another licence is named with its licence.
+2. **No data is collected. Ever.** No analytics, no telemetry, no crash reports sent anywhere, no "anonymous" usage counts, no check for updates that the person did not ask for. There is no consent banner because there is nothing to consent to. The program says so once, plainly, where a person would look (About).
+3. **Local first.** What a person makes lives in files in a folder they chose and can read without the program. The program works in full with no network. Where a program needs a server, the server is a local process on the same machine (standard input and output, or localhost), started by the person or by the program. Sync, if there is any, goes through a folder the person already syncs.
+4. **Native.** Programs are installed from an `.exe` and run in a window of their own. They are built to feel like desktop programs, which is what the next section is for.
+
+In practice: the program makes no request to any address that is not the machine itself. Links to the outside open in the person's browser, never inside the program's window.
+
+## Desktop rules
+
+A web page inside a native window gives itself away in small ways. Each rule here removes one.
+
+### Pointer and selection
+
+- Buttons, tabs, rows and menus keep the normal arrow cursor. The pointing hand is for links to the web only. `cursor: text` is for text that can be edited. `cursor: grab` and the resize cursors are for things that are dragged.
+- Text in the sidebar, the titlebar, toolbars, tabs, the status bar and on buttons cannot be selected. Content can: what the person wrote, what they would want to copy, anything in a table of their data.
+- Pictures and links do not drag out as ghosts.
+- The right-click menu is the program's own or nothing, except in a text field, where the system's cut, copy and paste menu is right.
+
+### The window
+
+- The titlebar is the program's own, and it has `data-tauri-drag-region`, so the window can be dragged by it and double-clicking it fills the screen. Text and space in the titlebar drag; buttons in it do not.
+- On Windows the minimise, maximise and close buttons are at the right, about 46 by 34, and close turns red under the pointer.
+- On macOS, with an overlay titlebar, the left 78 pixels are left clear for the red, yellow and green buttons, and the program draws no window buttons of its own.
+- A screen that takes the whole window (a session, the first-run screen) still has a titlebar to drag by.
+- Only the main content area scrolls. The window never scrolls as a whole: the titlebar, the sidebar's foot and the status bar stay where they are.
+- No rubber-band overscroll. Scrollbars are thin and take their colour from the theme.
+- The window has a minimum size at which nothing is cut off.
+
+### The sidebar
+
+- It can be dragged wider and narrower by its edge, between a least and a most width. Double-clicking the edge puts it back to its usual width.
+- It can be collapsed. Ctrl+B (Cmd+B on macOS) toggles it, and there is a button for it.
+- Its width and whether it is collapsed are remembered between runs.
+- The edge can be moved from the keyboard as well: it takes the focus, and the arrow keys move it.
+
+### Density
+
+Tighter than a website. Measured, not guessed:
+
+| Thing | Size |
+| --- | --- |
+| Interface text | 13px |
+| A row, a button, an input | 28px high |
+| Titlebar | 34px |
+| Status bar | 24px |
+| Spacing | Multiples of 4px: 4, 8, 12, 16, 24, 32 |
+| Corner radius | 4px on controls, 6px on panels |
+
+No shadows on flat chrome. A hairline tells two things apart.
+
+### Keyboard
+
+- Everything can be done from the keyboard. Every key is listed in one place the person can open from anywhere (F1 in Type Card).
+- The focus ring shows for the keyboard and not for the mouse (`:focus-visible`). It is never removed without a replacement.
+- A dialog takes the keyboard while it is open. Escape closes it and the focus goes back to where it was.
+- Something that cannot be undone asks first, with the focus on Cancel.
+- The browser's own keys do not leak through in a release build: reload, find in page, print, view source, caret browsing.
+
+### Motion
+
+`emil-design-eng` has the rules. The ones that matter most on the desktop:
+
+- Something done from the keyboard does not animate. The command palette, the sidebar toggle and a tab change are instant.
+- Something opened with the mouse may ease in: under 200ms, `transform` and `opacity` only, a strong ease-out.
+- A button answers a press at once (a slight scale down while held).
+- With reduced motion asked for, movement goes and fades stay.
+
+### Words
+
+- Sentence case. Plain verbs. A button says what it does.
+- An error says what happened and what to do about it, next to where it happened.
+- An empty screen says what would fill it.
+- No sentences of help on a working screen. Help has a place of its own.
+
+## Before calling a screen done
+
+- [ ] No literal colour outside the theme. Looks right in the brand theme and in the light theme.
+- [ ] No font family outside the font tokens. Titles fit in every font theme.
+- [ ] No pointing hand on a button. Chrome text does not select. Content text does.
+- [ ] The window drags by the titlebar. Nothing but the content area scrolls.
+- [ ] Every action has a key, and the key is in the list of keys.
+- [ ] Nothing animates on a key press. Nothing moves with reduced motion on.
+- [ ] No request leaves the machine.
+- [ ] `web-design-guidelines` has been run over the files that changed.
