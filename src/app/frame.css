@@ -124,6 +124,23 @@ tbody th {
   font-variant-numeric: tabular-nums;
 }
 
+/* A stepper with a long range: the number is a field to type into, as wide as the most digits it takes. */
+.stepper-field {
+  width: calc(var(--digits, 2) * 1ch + 2 * var(--s2) + 2px);
+  height: var(--row);
+  padding: 0 var(--s2);
+  text-align: center;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  cursor: text;
+}
+
+.stepper-field:hover {
+  border-color: var(--ink-soft);
+}
+
 .problem {
   font-size: 13px;
 }
@@ -154,9 +171,12 @@ tbody th {
   display: none;
 }
 
+/* One column, never wider than the sidebar. Left to size itself, it grew to fit
+   the vault's full name beside Switch, and every row stuck out past the edge. */
 .side {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
@@ -891,6 +911,8 @@ button.row-name:hover {
 .settings-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Each setting as tall as it needs. A section taller than the panel scrolls; its rows are never squeezed to fit. */
+  grid-auto-rows: max-content;
   align-content: start;
   padding: var(--s3) var(--s5) var(--s5);
   overflow: auto;

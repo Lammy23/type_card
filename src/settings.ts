@@ -40,10 +40,18 @@ export interface Settings {
   /** How wide the sidebar is, in pixels, and whether it is showing. */
   sidebarWidth: number
   sidebarOpen: boolean
+  /** How large the whole app is drawn, in percent: one of `ZOOM_LEVELS`. */
+  zoom: number
 }
 
 /** The fewest and the most new items a day can be set to take. */
 export const NEW_PER_DAY_RANGE = { min: 1, max: 99 } as const
+
+/**
+ * The sizes the whole app can be drawn at, in percent, as a browser zooms:
+ * Ctrl+= and Ctrl+- step from one to the next.
+ */
+export const ZOOM_LEVELS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200] as const
 
 /** The widths the sidebar can be dragged between, and the one it starts at and goes back to. */
 export const SIDEBAR_WIDTH = { min: 168, usual: 228, max: 420 } as const
@@ -88,7 +96,7 @@ export const IMAGE_SIZES = MODEL_SIZES
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true, zoom: 100 }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -137,6 +145,7 @@ function load(): Settings {
       settings.sidebarWidth = Math.round(saved.sidebarWidth)
     }
     if (typeof saved.sidebarOpen === 'boolean') settings.sidebarOpen = saved.sidebarOpen
+    if (ZOOM_LEVELS.some((level) => level === saved.zoom)) settings.zoom = saved.zoom as number
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway
     }

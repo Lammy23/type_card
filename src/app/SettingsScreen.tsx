@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
+import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
 import { NEW_PER_DAY } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
@@ -9,6 +9,8 @@ import { canCompact, setCompact, useCompact } from './compact.ts'
 import { firstControl } from './keys.ts'
 import { PromptView } from './PromptView.tsx'
 import { ShortcutsTable } from './ShortcutsTable.tsx'
+import { Stepper } from './Stepper.tsx'
+import { canZoom } from './zoom.ts'
 import { play } from './sound.ts'
 
 /** The settings, kept up to date wherever they are shown. */
@@ -110,31 +112,13 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 Use {NEW_PER_DAY}
               </button>
             )}
-            <div className="stepper" role="group" aria-labelledby="setting-new-label">
-              <button
-                type="button"
-                className="btn btn-square"
-                data-repeat
-                aria-label="Fewer"
-                disabled={settings.newPerDay <= NEW_PER_DAY_RANGE.min}
-                onClick={() => updateSettings({ newPerDay: Math.max(NEW_PER_DAY_RANGE.min, getSettings().newPerDay - 1) })}
-              >
-                −
-              </button>
-              <output className="stepper-value" aria-live="polite">
-                {settings.newPerDay}
-              </output>
-              <button
-                type="button"
-                className="btn btn-square"
-                data-repeat
-                aria-label="More"
-                disabled={settings.newPerDay >= NEW_PER_DAY_RANGE.max}
-                onClick={() => updateSettings({ newPerDay: Math.min(NEW_PER_DAY_RANGE.max, getSettings().newPerDay + 1) })}
-              >
-                +
-              </button>
-            </div>
+            <Stepper
+              value={settings.newPerDay}
+              min={NEW_PER_DAY_RANGE.min}
+              max={NEW_PER_DAY_RANGE.max}
+              labelledBy="setting-new-label"
+              onChange={(newPerDay) => updateSettings({ newPerDay })}
+            />
           </div>
         </div>
       ),
@@ -284,6 +268,17 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               />
             </div>
           </div>
+          {canZoom &&
+            range(
+              'setting-zoom',
+              'Zoom',
+              'How large the whole app is drawn. Ctrl+= and Ctrl+- change it from anywhere, and Ctrl+0 puts it back.',
+              Math.max(0, ZOOM_LEVELS.findIndex((level) => level === settings.zoom)),
+              0,
+              ZOOM_LEVELS.length - 1,
+              `${settings.zoom}%`,
+              (index) => updateSettings({ zoom: ZOOM_LEVELS[index] }),
+            )}
           <div className="setting">
             <div className="setting-text">
               <span>The brand's look</span>

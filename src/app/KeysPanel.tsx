@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { shortcuts } from '../settings.ts'
 import { chordOf, describe, HELP_CHORDS, QUIT_CHORD, SHORTCUTS, SIDEBAR_CHORD, type ShortcutId } from '../shortcuts.ts'
 import { canCompact } from './compact.ts'
+import { canZoom } from './zoom.ts'
 import { useSettings } from './SettingsScreen.tsx'
 
 /** A part of the app with keys of its own. */
@@ -46,6 +47,12 @@ export function keySections(keys: Record<ShortcutId, string>): Section[] {
         { keys: [['F1'], ['Ctrl+/']], does: 'This list' },
         { keys: [['F2']], does: 'Sound on or off' },
         ...(canCompact ? [{ keys: [['F3']], does: 'Compact window, kept above the others' }] : []),
+        ...(canZoom
+          ? [
+              { keys: [['Ctrl+='], ['Ctrl+-']], does: 'Zoom in or out: the whole app larger or smaller' },
+              { keys: [['Ctrl+0']], does: 'Zoom back to 100%' },
+            ]
+          : []),
         { keys: [['Esc']], does: 'Close a panel, or step back' },
       ],
     },

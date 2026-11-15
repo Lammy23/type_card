@@ -17,6 +17,7 @@ import { EditScreen } from './EditScreen.tsx'
 import { formatAgo, formatClock, formatDue, formatPercent, plural } from './format.ts'
 import { ItemsEditor } from './ItemsEditor.tsx'
 import { PromptView } from './PromptView.tsx'
+import { Stepper } from './Stepper.tsx'
 import { LESSON_SIZES, type ItemEditor } from './study.ts'
 
 /** The parts of a set's pane. Check is there only while something waits to be looked over. */
@@ -481,31 +482,13 @@ export function SetPane(props: Props) {
                       Use {defaultLessonSize}, the set's own
                     </button>
                   )}
-                  <div className="stepper" role="group" aria-labelledby="lesson-size-label">
-                    <button
-                      type="button"
-                      className="btn btn-square"
-                      data-repeat
-                      aria-label="Fewer"
-                      disabled={deck.lessonSize <= LESSON_SIZES.min}
-                      onClick={() => onLessonSize(deck.lessonSize - 1)}
-                    >
-                      −
-                    </button>
-                    <output className="stepper-value" aria-live="polite">
-                      {deck.lessonSize}
-                    </output>
-                    <button
-                      type="button"
-                      className="btn btn-square"
-                      data-repeat
-                      aria-label="More"
-                      disabled={deck.lessonSize >= Math.min(LESSON_SIZES.max, deck.items.length)}
-                      onClick={() => onLessonSize(deck.lessonSize + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
+                  <Stepper
+                    value={deck.lessonSize}
+                    min={LESSON_SIZES.min}
+                    max={Math.min(LESSON_SIZES.max, deck.items.length)}
+                    labelledBy="lesson-size-label"
+                    onChange={onLessonSize}
+                  />
                 </li>
                 <li>
                   <span className="row-name" id="new-order-label">

@@ -38,6 +38,7 @@ import { PlayScreen } from './PlayScreen.tsx'
 import { SetPane, type SetTab } from './SetPane.tsx'
 import { SettingsScreen, useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
+import { canZoom, resetZoom, zoomBy, zoomKey } from './zoom.ts'
 import {
   approveDeck,
   changeOptions,
@@ -97,6 +98,21 @@ export function App() {
   const [kitClosed, setKitClosed] = useState(false)
   useArrowNav()
   useHoldRepeat()
+
+  // Zoom, from anywhere: the first-run screen, the frame, a session, a panel. Heard
+  // after the screens, so a key being taken as a new shortcut is not taken here too.
+  useEffect(() => {
+    if (!canZoom) return
+    const onKey = (event: KeyboardEvent) => {
+      const ask = event.defaultPrevented ? null : zoomKey(event)
+      if (!ask) return
+      event.preventDefault()
+      if (ask === 'reset') resetZoom()
+      else zoomBy(ask === 'in' ? 1 : -1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   /** The list of every key, open over whatever is on screen: the frame, a session, Settings. */
   const [keysOpen, setKeysOpen] = useState(false)
@@ -612,6 +628,13 @@ export function App() {
     { label: 'Settings', keys: 'Ctrl+,', run: () => setOverlay('settings') },
     { label: 'Keys and shortcuts', keys: 'F1', run: () => setKeysOpen(true) },
     { label: sidebarOpen ? 'Sidebar: hide' : 'Sidebar: show', keys: 'Ctrl+B', run: toggleSidebar },
+    ...(canZoom
+      ? [
+          { label: 'Zoom: in', keys: 'Ctrl+=', run: () => zoomBy(1) },
+          { label: 'Zoom: out', keys: 'Ctrl+-', run: () => zoomBy(-1) },
+          ...(settings.zoom !== 100 ? [{ label: 'Zoom: back to 100%', keys: 'Ctrl+0', run: resetZoom }] : []),
+        ]
+      : []),
     ...THEMES.filter((theme) => theme.id !== themeId).map((theme) => ({ label: `Theme: ${theme.name}`, run: () => updateSettings({ theme: theme.id }) })),
     ...FONT_THEMES.filter((fonts) => fonts.id !== fontsId).map((fonts) => ({ label: `Fonts: ${fonts.name}`, run: () => updateSettings({ fonts: fonts.id }) })),
     ...(isBrandLook(settings) ? [] : [{ label: 'Appearance: reset to the brand colours and fonts', run: resetLook }]),

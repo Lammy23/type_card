@@ -55,8 +55,114 @@ function navRoot(): HTMLElement | null {
   return root
 }
 
+/**
+ * The parts of the window the focus is kept within when what had it goes:
+ * a screen or a section that the arrows walk, a panel, the sidebar's list.
+ */
+const SCOPE = '[data-arrow-nav], dialog, nav, aside, footer, .titlebar'
+
+/** Whether the focus could rest on this now. */
+function usable(element: HTMLElement): boolean {
+  return element.isConnected && !element.matches(':disabled') && element.offsetParent !== null && !element.closest('[inert]')
+}
+
+function controlsIn(root: ParentNode): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(CONTROLS)].filter(usable)
+}
+
+/** What the focus was last on, the part of the window it was in, and that part's controls as they stood just before the last key or click. */
+interface Kept {
+  element: HTMLElement
+  scope: HTMLElement
+  controls: HTMLElement[]
+}
+
+/**
+ * Where the focus goes when `kept.element` has gone, or been disabled, while
+ * it had the focus. It takes the place the lost control had: the next control
+ * after it, or the one before it at the end of a row. A control that has gone
+ * from the page is placed by the controls that were around it. Where the
+ * scope has nothing left, its open line (`aria-current`) or first control is
+ * next, then the same in each part of the window around it.
+ */
+function standIn(kept: Kept): HTMLElement | null {
+  // A text field only if there is nothing else: in one, J and K are letters and no longer walk.
+  const all = controlsIn(kept.scope)
+  const keys = all.filter((control) => !isTextField(control))
+  const now = keys.length > 0 ? keys : all
+  if (now.length > 0 && kept.element.isConnected) {
+    // Still on the page, only disabled or hidden: its neighbours are where they were.
+    return now.find((control) => kept.element.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING) ?? now.at(-1)!
+  }
+  if (now.length > 0) {
+    const at = kept.controls.indexOf(kept.element)
+    const before = kept.controls.slice(0, Math.max(0, at)).findLast((control) => now.includes(control))
+    if (!before) return now[0]
+    return now[now.indexOf(before) + 1] ?? before
+  }
+  for (let outer = kept.scope.parentElement?.closest<HTMLElement>(SCOPE); outer; outer = outer.parentElement?.closest<HTMLElement>(SCOPE)) {
+    const current = outer.querySelector<HTMLElement>('[aria-current="page"]')
+    if (current && usable(current)) return current
+    const first = controlsIn(outer)[0]
+    if (first) return first
+  }
+  return null
+}
+
+/**
+ * Keeps the focus from being lost. A button that goes once pressed (Use 16,
+ * once the setting is back at 16), or is disabled at its limit (Fewer, at the
+ * fewest), leaves the focus on nothing, where no key reaches any screen and
+ * the keyboard has no way back in. The focus moves instead to what stands in
+ * its place (see `standIn`). When the whole part of the window has gone, a
+ * screen changing or a panel closing, the focus is left to whatever comes next.
+ */
+function useFocusKeeper(): void {
+  useEffect(() => {
+    let kept: Kept | null = null
+
+    const keep = (element: Element | null) => {
+      if (!(element instanceof HTMLElement) || !element.matches(CONTROLS)) return
+      const scope = element.parentElement?.closest<HTMLElement>(SCOPE)
+      kept = scope ? { element, scope, controls: controlsIn(scope) } : null
+    }
+    const onFocusIn = (event: FocusEvent) => keep(event.target as Element | null)
+    // What is around the focus is looked at again just before anything is done
+    // that could change it, so the controls remembered are the ones that were there.
+    const onAct = () => {
+      if (kept && document.activeElement === kept.element) kept.controls = controlsIn(kept.scope)
+    }
+
+    const check = () => {
+      if (!kept) return
+      const active = document.activeElement
+      // The focus went somewhere on purpose, or was put down by a click on nothing.
+      if (active && active !== document.body && active !== kept.element) return
+      if (active === kept.element && kept.element.isConnected && !kept.element.matches(':disabled')) return
+      if (usable(kept.element) || !kept.scope.isConnected) return
+      const next = standIn(kept)
+      kept = null
+      next?.focus()
+    }
+
+    // After every change to the page, once React has drawn it: what had the focus may be gone.
+    const observer = new MutationObserver(check)
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'inert', 'tabindex'] })
+    document.addEventListener('focusin', onFocusIn)
+    window.addEventListener('keydown', onAct, true)
+    window.addEventListener('pointerdown', onAct, true)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('focusin', onFocusIn)
+      window.removeEventListener('keydown', onAct, true)
+      window.removeEventListener('pointerdown', onAct, true)
+    }
+  }, [])
+}
+
 /** Listen once, for the whole app. Screens opt in with `data-arrow-nav`. */
 export function useArrowNav(): void {
+  useFocusKeeper()
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return

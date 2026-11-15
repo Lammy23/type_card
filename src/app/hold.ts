@@ -81,9 +81,25 @@ export function useHoldRepeat(): void {
       }
     }
 
+    /**
+     * Where a held Space or Enter went down. When the button it holds is
+     * disabled at its limit the focus moves on to the one beside it (see
+     * keys.ts), and the key, still held, must not start pressing that one:
+     * Fewer held to the fewest would otherwise press More, and back again.
+     */
+    let keyedOn: EventTarget | null = null
+
     // A held key sends keydown again and again. Each repeat is one step.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.repeat || (event.key !== ' ' && event.key !== 'Enter')) return
+      if (event.key !== ' ' && event.key !== 'Enter') return
+      if (!event.repeat) {
+        keyedOn = event.target
+        return
+      }
+      if (event.target !== keyedOn) {
+        if (event.target instanceof HTMLButtonElement) event.preventDefault()
+        return
+      }
       const button = repeatable(event.target)
       if (!button) return
       event.preventDefault()
@@ -91,7 +107,13 @@ export function useHoldRepeat(): void {
       if (event.key === ' ') spaceRepeated = true
     }
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.key !== ' ' || !spaceRepeated) return
+      if (event.key !== ' ' && event.key !== 'Enter') return
+      const moved = keyedOn !== null && event.target !== keyedOn
+      keyedOn = null
+      if (event.key !== ' ') return
+      // Space presses a button when it comes up: not one it did not go down on.
+      if (moved && event.target instanceof HTMLButtonElement) event.preventDefault()
+      if (!spaceRepeated) return
       spaceRepeated = false
       if (repeatable(event.target)) event.preventDefault()
     }

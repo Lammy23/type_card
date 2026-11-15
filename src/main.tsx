@@ -13,11 +13,13 @@ import { actLikeADesktopApp } from './app/desktop.ts'
 import './app/styles.css'
 import './app/frame.css'
 import { showSettingsOnPage } from './settings.ts'
+import { showZoom } from './app/zoom.ts'
 
 // Both before the first screen is drawn: the theme, so the app never shows in
 // another one for a moment, and the platform, so the window's bar is laid out
 // for it from the start.
 showSettingsOnPage()
+showZoom()
 actLikeADesktopApp()
 
 createRoot(document.getElementById('root')!).render(

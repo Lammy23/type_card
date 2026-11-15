@@ -5,6 +5,7 @@ import { firstControl } from './keys.ts'
 import { useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
 import { WindowBar, Wordmark } from './WindowBar.tsx'
+import { resetZoom } from './zoom.ts'
 
 /** One line of the sidebar: Today, or a set. */
 export interface NavRow {
@@ -77,7 +78,7 @@ export function Frame(props: Props) {
   const { onPalette, onSettings, onKeys, onSwitchVault, onKey, children } = props
   const muted = useMuted()
   const compact = useCompact()
-  const { sidebarOpen, sidebarWidth } = useSettings()
+  const { sidebarOpen, sidebarWidth, zoom } = useSettings()
   const frameRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -93,7 +94,8 @@ export function Frame(props: Props) {
       else if (chord && !event.altKey && key === ',') onSettings()
       else if (chord && !event.altKey && !event.shiftKey && key === 'b') toggleSidebar()
       else if (chord || event.altKey) return
-      else if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return
+      // In a field, keys are typing. Escape types nothing, so it still steps back out of the pane.
+      else if ((event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) && key !== 'Escape') return
       else if (key === 'F2') setMuted(!muted)
       else if (key === 'F3' && canCompact) void setCompact(!compact)
       else if (key === ',') onSettings()
@@ -265,6 +267,12 @@ export function Frame(props: Props) {
           </span>
         )}
         <span className="status-gap" />
+        {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}
+        {zoom !== 100 && (
+          <button type="button" title="Back to 100% (Ctrl+0)" onClick={resetZoom}>
+            Zoom {zoom}%
+          </button>
+        )}
         <button type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
           Sound {muted ? 'off' : 'on'}
         </button>

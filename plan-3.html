@@ -193,6 +193,8 @@ tbody th { font-weight: 600; }
     <ul>
       <li><a href="#top">Where things stand</a></li>
       <li><a href="#built">Built so far</a></li>
+      <li><a href="#app-drills">Drills for the app</a></li>
+      <li><a href="#licences">Licence origins</a></li>
       <li><a href="#walkthrough">Walkthrough</a></li>
       <li><a href="#order">Order of work</a></li>
       <li><a href="#carried">Carried over</a></li>
@@ -203,12 +205,12 @@ tbody th { font-weight: 600; }
     <header class="masthead" id="top">
       <p class="eyebrow">Plan three · started 14 November 2026</p>
       <h1>Type Card, the road to other people</h1>
-      <p class="lede">The first plan built the app and the second built what surrounds it: agents, the frame, the MCP server and the editor. Alpha testers are now using it, so this plan is for what they ask for and for what a first-time user needs. It has one scheduled piece so far, the walkthrough, and that one is deliberately last.</p>
+      <p class="lede">The first plan built the app and the second built what surrounds it: agents, the frame, the MCP server and the editor. Alpha testers are now using it, so this plan is for what they ask for and for what a first-time user needs. It has three scheduled pieces: drills for the app's own keys, tracing the licences of two example sets, and the walkthrough. The last two are deliberately at the end.</p>
     </header>
 
     <section id="built">
       <h2>Built so far</h2>
-      <p>Asked for on 14 November and built the same day, before this plan had milestones.</p>
+      <p>Asked for on 14 and 15 November and built the day they were asked for, outside the milestones.</p>
       <dl class="rules">
         <div><dt>Design 3.0</dt><dd>The brand's look: Lammy 10K's near-black, white and gold, its tall display face for names and for the line a session ends on, and the <code>10K</code> mark in the corner. Colours are themes now, plain objects in <code>src/theme.ts</code>: Lammy 10K, Paper and Slate, with an accent of your own in Settings. Fonts are themes too, chosen apart from the colours: the brand's pair, Classic, Book and Mono. One button puts colours and fonts back to the brand's. The window has a bar of its own that it is dragged by, with the box to go anywhere in the middle of it. The sidebar can be dragged wider, and put away with <code>Ctrl+B</code>. Buttons keep the arrow, the app's own words do not select, and only the content scrolls. Four skills in <code>.claude/skills</code> guided it and guide what comes next: <code>frontend-design</code>, <code>emil-design-eng</code>, <code>web-design-guidelines</code> and <code>lammy-10k</code>, the last written for this and for every other program of yours.</dd></div>
         <div><dt>New items a day</dt><dd>The limit of 16 is a setting now, under Lessons, from 1 to 99.</dd></div>
@@ -216,6 +218,50 @@ tbody th { font-weight: 600; }
         <div><dt>Known vaults</dt><dd>Every vault you open is remembered. The screen for choosing a vault lists them, most recent first, and so does the palette. A vault can be taken off the list without touching its folder.</dd></div>
         <div><dt>Quitting a session</dt><dd><code>Esc</code> still leaves and keeps a lesson to resume. <code>Ctrl+Q</code>, or the Quit button, leaves and drops it, so the next lesson starts afresh. A lesson already left can be dropped from the palette.</dd></div>
         <div><dt>Flags, best known first</dt><dd>Alpha testers asked for it. Flags of the world now teaches the widely known countries first and works out to the obscure ones, then the territories. Only that set changed.</dd></div>
+        <div><dt>Focus that is not lost</dt><dd>15 November. A button that goes once pressed, such as <i>Use 16</i> under Lessons, or that is disabled at its limit, such as <i>−</i> at the fewest, used to leave the keyboard nowhere: no key reached any screen. The focus now moves to the control in its place, or the one before it at the end of a row. A key held on <i>−</i> stops at the limit and does not carry on into <i>+</i>.</dd></div>
+        <div><dt>Numbers that can be typed</dt><dd>15 November. A number with <i>−</i> and <i>+</i> and a long range, new items a day and new items in a lesson, is a field as well. <code>Enter</code> or leaving the field takes what was typed, kept within the range. <code>Esc</code> puts back what was there, and a second <code>Esc</code> steps out as usual. A short range keeps the buttons only.</dd></div>
+        <div><dt>Zoom</dt><dd>15 November. <code>Ctrl+=</code> and <code>Ctrl+-</code> draw the whole app larger or smaller, from 50% to 200%, from anywhere, and <code>Ctrl+0</code> puts it back. It is kept between runs, is under Appearance in Settings and in the palette, and the status bar shows it while it is not 100%. The desktop app only: in a browser tab the browser's own zoom has those keys.</dd></div>
+        <div><dt>A narrow sidebar</dt><dd>15 November. With a long vault name beside <i>Switch</i>, the sidebar's column grew to fit the whole name, and at the narrowest width every row stuck out past its edge. The column now stays as wide as the sidebar, and the vault's name is cut short like a set's.</dd></div>
+        <div><dt><code>Esc</code> in a field</dt><dd>15 November. <code>Esc</code> in a text field in the pane now steps back out to the sidebar, as it does everywhere else.</dd></div>
+      </dl>
+    </section>
+
+    <section id="app-drills">
+      <h2>Drills for the app</h2>
+      <p>A set that teaches Type Card itself, studied like any other: its keys first, then where things are. Asked for on 15 November. The list of keys becomes something learned, not something looked up.</p>
+      <dl class="rules">
+        <div><dt>What is drilled</dt><dd>Each line of the list of keys is a card. The prompt says what is done, such as "Show or hide the sidebar", and the answer is the key, <code>Ctrl+B</code>. A second part asks where things are, such as "Which tab shows the answers you mix up?", answered by typing <i>Mix-ups</i>. That part is ordinary typed answers, needs nothing new, and can be built first.</dd></div>
+        <div><dt>Never out of date</dt><dd>The app builds the set from the same list the keys panel shows (<code>keySections</code> in <code>KeysPanel.tsx</code>) instead of reading it from files. A shortcut reassigned in Settings changes its card's answer. Keys a platform does not have, such as the compact window in a browser tab, get no card. Progress is kept under a fixed id for each key, so a reassigned key keeps its history.</dd></div>
+      </dl>
+
+      <h3>How a key is given as an answer</h3>
+      <p>This is the open problem. The answer line takes letters, and most of these keys do something: <code>Ctrl+B</code> would put the sidebar away, <code>F1</code> would open the list of keys, and <code>Esc</code> would leave the session.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Way</th><th scope="col">How it works</th><th scope="col">For it</th><th scope="col">Against it</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A. Press the key</th><td>On a key card the answer line becomes a catcher, as the box that takes a new shortcut in Settings already is. The next key pressed is the answer. It is shown as a key cap, and nothing else in the app acts on it.</td><td>Trains the hand, which is the point of knowing a shortcut.</td><td>A new kind of answer. Leaving a session during a key card needs a way that is not itself an answer.</td></tr>
+            <tr><th scope="row">B. Type its name</th><td>Type "ctrl+b", "f1", "esc". The matcher accepts the usual spellings: ctrl b, control+b, ^b.</td><td>Uses the answer line as it is. Small to build.</td><td>Drills spelling a key, not pressing it. Keys such as <code>←</code> have no name anyone types.</td></tr>
+            <tr><th scope="row">C. Do it for real</th><td>The card asks for an action and waits for it in the real app: the sidebar going, the palette opening.</td><td>Closest to real use.</td><td>Every action has to report that it happened, and the card has to leave the session screen. It overlaps with the walkthrough.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>Proposed: A.</b> One key or one chord per card to begin with. Sequences, such as <code>/</code> then <code>→</code>, come later if they are wanted.</p>
+      <dl class="rules">
+        <div><dt>Keys never asked</dt><dd>Keys the system takes before the app sees them, such as <code>Alt+F4</code> and the Windows key. A card is only made for a key the catcher can hold.</dd></div>
+        <div><dt>Open questions</dt><dd>Which way: A, B or C. With A, how a session is left during a key card: <code>Esc</code> twice, <code>Esc</code> held, or <code>Esc</code> never asked as an answer. Whether the set is in every vault from the start or offered once, like a new example set. Whether keys and places are one set or two.</dd></div>
+      </dl>
+    </section>
+
+    <section id="licences">
+      <h2>Licence origins</h2>
+      <p>Two example sets were converted from Anki decks, and the licences of their pictures are not known: Flags of the world, with 249 flags, and Provinces and territories of Canada, with its maps. Their <code>source</code> lines name the Anki decks and go no further back, and the README says the licences are not recorded. Until they are, the promise that everything bundled is named with its licence is not kept.</p>
+      <p>It is scheduled near the end, on purpose: sets may still be added or replaced before then, and each one is traced once, as it finally ships.</p>
+      <dl class="rules">
+        <div><dt>Trace each picture</dt><dd>Find where each flag and map was first published, most likely Wikimedia Commons, from file names, the metadata inside each SVG, and by comparing images with the originals. Record the source and licence of every file.</dd></div>
+        <div><dt>Write it down</dt><dd>Each set's <code>source</code> line names the licences. Where they differ from picture to picture, a file in the set's folder lists them one by one. The README and About stop saying they are unknown.</dd></div>
+        <div><dt>Replace what cannot be cleared</dt><dd>A picture whose origin cannot be found, or whose licence does not allow it to ship, is replaced by one that can, such as a public-domain flag from Commons. Failing that, its item is dropped.</dd></div>
+        <div><dt>While there</dt><dd>One notices file, reachable from About, for everything else that ships under another licence: the bundled fonts (SIL Open Font Licence), the libraries in the installer, and the Z-Anatomy models (CC BY-SA 4.0, already credited in their sets).</dd></div>
       </dl>
     </section>
 
@@ -230,8 +276,24 @@ tbody th { font-weight: 600; }
 
     <section id="order">
       <h2>Order of work</h2>
-      <p>Milestones are added here as they are agreed. The walkthrough stays at the bottom.</p>
+      <p>Milestones are added here as they are agreed. The licence work and the walkthrough stay at the bottom.</p>
       <div>
+        <div class="ms">
+          <div><span class="ms-id">P1</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Drills for the app <span class="chip chip-easy">Questions open</span></h3>
+            <p>The places part first, as plain typed answers. Then the keys, once the way a key is answered is chosen.</p>
+            <p class="done"><b>Done when</b> on a key card, pressing the key answers it and nothing else in the app happens; a reassigned shortcut changes its card; and the set shows in Today, Mastery and reviews like any other.</p>
+          </div>
+        </div>
+        <div class="ms">
+          <div><span class="ms-id">P-end</span><span class="ms-size">Small</span></div>
+          <div class="ms-body">
+            <h3>Licence origins <span class="chip chip-hard">Near the end</span></h3>
+            <p>The tracing described above, for the example sets as they finally ship.</p>
+            <p class="done"><b>Done when</b> every picture in every example set has a recorded origin and licence, or has been replaced, and nothing in the README or About says a licence is unknown.</p>
+          </div>
+        </div>
         <div class="ms">
           <div><span class="ms-id">P-last</span><span class="ms-size">Medium</span></div>
           <div class="ms-body">

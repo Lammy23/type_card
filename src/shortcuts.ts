@@ -65,6 +65,9 @@ export const QUIT_CHORD = 'Ctrl+Q'
 /** Shows the sidebar or puts it away. Fixed, as it is in every desktop program that has one. */
 export const SIDEBAR_CHORD = 'Ctrl+B'
 
+/** Zoom in, out and back to 100%, with and without Shift. Fixed, as they are in every browser. */
+export const ZOOM_CHORDS: readonly string[] = ['Ctrl+=', 'Ctrl++', 'Ctrl+-', 'Ctrl+_', 'Ctrl+0']
+
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'CapsLock', 'OS'])
 
 /** The chord a key press makes, such as "Ctrl+M". Null for a press of a modifier on its own. */
@@ -86,7 +89,7 @@ export function problemWith(chord: string, id: ShortcutId, assigned: Record<Shor
   const parts = chord.split('+')
   const key = parts.at(-1) ?? ''
   const modified = parts.includes('Ctrl') || parts.includes('Alt') || parts.includes('Meta')
-  if ((RESERVED.has(key === 'Space' ? ' ' : key) && !modified) || HELP_CHORDS.includes(chord) || chord === QUIT_CHORD || chord === SIDEBAR_CHORD) return `${describe(chord)} already does something fixed.`
+  if ((RESERVED.has(key === 'Space' ? ' ' : key) && !modified) || HELP_CHORDS.includes(chord) || ZOOM_CHORDS.includes(chord) || chord === QUIT_CHORD || chord === SIDEBAR_CHORD) return `${describe(chord)} already does something fixed.`
   if (key.length === 1 && !modified) return 'A key that types something is needed for answers. Hold Ctrl or Alt with it.'
   for (const other of SHORTCUTS) {
     if (other.id !== id && assigned[other.id] === chord) return `${describe(chord)} is already used for ${other.label}.`
