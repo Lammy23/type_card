@@ -21,6 +21,8 @@ export interface Settings {
   modelSize: number
   /** How large pictures are drawn during play: an index into `IMAGE_SIZES`. */
   imageSize: number
+  /** How large cards of words and formulas are drawn during play: an index into `TEXT_SIZES`. */
+  textSize: number
   /** An on-screen keyboard under the answer line during play. */
   keyboard: boolean
   /** Move on as soon as the typed answer is right. Off, every card waits for Enter. */
@@ -89,6 +91,13 @@ export const MODEL_SIZES = [
 export const IMAGE_SIZES = MODEL_SIZES
 
 /**
+ * The sizes on offer for cards of words, sums and formulas during play,
+ * smallest first, in the same steps as pictures and models. Medium is the
+ * size cards had before this was a setting.
+ */
+export const TEXT_SIZES = MODEL_SIZES
+
+/**
  * How many semitones the note for a clean answer is raised at each length of
  * streak. It climbs a five-note scale, which sounds like a tune going up
  * rather than a siren. The `streakTop` setting says how far up it goes.
@@ -96,7 +105,7 @@ export const IMAGE_SIZES = MODEL_SIZES
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true, zoom: 100 }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, textSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true, zoom: 100 }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -134,6 +143,9 @@ function load(): Settings {
     }
     if (typeof saved.imageSize === 'number' && Number.isInteger(saved.imageSize) && saved.imageSize >= 0 && saved.imageSize < IMAGE_SIZES.length) {
       settings.imageSize = saved.imageSize
+    }
+    if (typeof saved.textSize === 'number' && Number.isInteger(saved.textSize) && saved.textSize >= 0 && saved.textSize < TEXT_SIZES.length) {
+      settings.textSize = saved.textSize
     }
     if (typeof saved.theme === 'string' && THEMES.some((theme) => theme.id === saved.theme)) settings.theme = saved.theme
     if (isHexColor(saved.accent)) settings.accent = saved.accent.toLowerCase()
@@ -206,6 +218,11 @@ export function imageScale(): number {
   return IMAGE_SIZES[current.imageSize]?.scale ?? 1
 }
 
+/** How much larger than Medium cards of words and formulas are drawn. */
+export function textScale(): number {
+  return TEXT_SIZES[current.textSize]?.scale ?? 1
+}
+
 /**
  * Put the settings that are about how the page looks onto the page itself,
  * as CSS variables, now and whenever they change. It is called before the
@@ -216,6 +233,7 @@ export function showSettingsOnPage(root: HTMLElement = document.documentElement)
   const apply = () => {
     root.style.setProperty('--model-scale', String(modelScale()))
     root.style.setProperty('--image-scale', String(imageScale()))
+    root.style.setProperty('--text-scale', String(textScale()))
     showTheme(themeOf(current.theme), current.accent, root)
     showFonts(fontsOf(current.fonts), root)
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
+import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, TEXT_SIZES, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
 import { NEW_PER_DAY } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
@@ -158,6 +158,20 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
             !settings.sound || !settings.streakSound,
           )}
         </>
+      ),
+    },
+    {
+      id: 'cards',
+      title: 'Cards',
+      body: range(
+        'setting-text-size',
+        'Card size',
+        'How large cards of words, sums and formulas are drawn during play. A review that mixes them with pictures or models draws everything at the largest of the three sizes, so they line up.',
+        settings.textSize,
+        0,
+        TEXT_SIZES.length - 1,
+        TEXT_SIZES[settings.textSize].label,
+        (textSize) => updateSettings({ textSize }),
       ),
     },
     {

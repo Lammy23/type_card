@@ -702,19 +702,17 @@ kbd {
 
 /* The pad is the whole typing surface. The real input lies over it, unseen. */
 .pad {
-  --slide-w: 300px;
-  --slide-h: 184px;
+  /* A card of words at Medium, and its box inside the padding and borders, as
+     plain numbers: what is written on a card is sized against these, so it
+     grows with the card (see --em). */
+  --card-w0: 300px;
+  --card-h0: 184px;
+  --card-cw0: 266;
+  --card-ch0: 156;
   /* The most room a picture gets at Medium. It takes the largest box of its own shape that fits. */
   --base-h: min(256px, 36vh);
-  /* A picture's box and a 3D model's box: that room times the size chosen for
-     each in Settings, but never wider than most of the window, nor taller
-     than the window can spare once the header, the answer line and the hint
-     have their room. */
+  /* How much height the window can spare once the header, the answer line and the hint have their room. */
   --spare-h: calc(100vh - 300px);
-  --image-w: min(calc(400px * var(--image-scale, 1)), calc(50vw * var(--image-scale, 1)), 86vw);
-  --image-h: max(min(160px, var(--base-h)), min(calc(256px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), var(--spare-h)));
-  --model-w: min(calc(400px * var(--model-scale, 1)), calc(50vw * var(--model-scale, 1)), 86vw);
-  --model-h: max(min(160px, var(--base-h)), min(calc(256px * var(--model-scale, 1)), calc(36vh * var(--model-scale, 1)), var(--spare-h)));
   position: relative;
   margin: 0;
   display: grid;
@@ -763,7 +761,19 @@ kbd {
   color: var(--ink-soft);
 }
 
+/*
+ * The box of each kind of card: its size at Medium times the size chosen for
+ * it in Settings, but never wider than most of the window, nor taller than
+ * the window can spare. They are worked out here and not on the pad, so that
+ * a review can put one scale in place of the three (see [data-shared]).
+ */
 .carousel {
+  --slide-w: min(calc(var(--card-w0) * var(--text-scale, 1)), 86vw);
+  --slide-h: min(calc(var(--card-h0) * var(--text-scale, 1)), max(var(--card-h0), var(--spare-h)));
+  --image-w: min(calc(400px * var(--image-scale, 1)), calc(50vw * var(--image-scale, 1)), 86vw);
+  --image-h: max(min(160px, var(--base-h)), min(calc(256px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), var(--spare-h)));
+  --model-w: min(calc(400px * var(--model-scale, 1)), calc(50vw * var(--model-scale, 1)), 86vw);
+  --model-h: max(min(160px, var(--base-h)), min(calc(256px * var(--model-scale, 1)), calc(36vh * var(--model-scale, 1)), var(--spare-h)));
   --carousel-h: var(--slide-h);
   position: relative;
   width: 100%;
@@ -781,9 +791,59 @@ kbd {
   --carousel-h: max(var(--slide-h), var(--image-h), var(--model-h));
 }
 
+/*
+ * The width of what is in the middle. The cards either side are placed from
+ * it, not from their own width: a review can put a small card of words beside
+ * a large model, and placed from its own width the card slid under the model.
+ */
+.carousel {
+  --current-w: var(--slide-w);
+  /* The room between two pictures compared side by side. */
+  --pair-gap: 24px;
+}
+
+.carousel[data-current='image'] {
+  --current-w: var(--image-w);
+}
+
+.carousel[data-current='model'] {
+  --current-w: var(--model-w);
+}
+
+/*
+ * A review that mixes words, pictures and models draws every card at one
+ * scale, the largest of their sizes, and in the same box: a card of words
+ * takes a picture's box. Then all of them are as wide as each other, and the
+ * cards either side are the same size and the same distance away, whatever
+ * comes next.
+ */
+.carousel[data-shared] {
+  --text-scale: var(--shared-scale);
+  --image-scale: var(--shared-scale);
+  --model-scale: var(--shared-scale);
+  --slide-w: var(--image-w);
+  --slide-h: var(--image-h);
+}
+
+.carousel[data-shared] .slide {
+  --s: 0.44;
+  --gap: 28px;
+}
+
+/* A picture with its lookalikes beside it, each as large as a picture alone, as far as the window allows. */
+.carousel[data-current='pair'] {
+  --current-w: min(calc((var(--image-w) + var(--pair-gap)) * (var(--twins) + 1) - var(--pair-gap)), 90vw);
+}
+
 .slide {
   --w: var(--slide-w);
   --h: var(--slide-h);
+  /* As a neighbour: how much smaller it is drawn, and its gap to the middle. */
+  --s: 0.68;
+  --gap: calc(var(--slide-w) * 0.12);
+  /* From the middle of the carousel to the middle of a neighbour. */
+  --beside: calc(var(--current-w) / 2 + var(--gap) + var(--w) * var(--s) / 2);
+  --beyond: calc(var(--beside) + var(--w) * var(--s));
   position: absolute;
   top: calc(8px + (var(--carousel-h) - var(--h)) / 2);
   left: 50%;
@@ -811,24 +871,24 @@ kbd {
 }
 
 .slide[data-slot='prev'] {
-  transform: translateX(-96%) scale(0.68);
+  transform: translateX(calc(var(--beside) * -1)) scale(var(--s));
   opacity: 0.6;
 }
 
 .slide[data-slot='next'] {
-  transform: translateX(96%) scale(0.68);
+  transform: translateX(var(--beside)) scale(var(--s));
   opacity: 0.6;
 }
 
 .slide[data-slot='gone'] {
-  transform: translateX(-176%) scale(0.5);
+  transform: translateX(calc(var(--beyond) * -1)) scale(calc(var(--s) * 0.7));
   opacity: 0;
 }
 
 /* A card joining the queue comes in from the right. */
 @starting-style {
   .slide[data-slot='next'] {
-    transform: translateX(176%) scale(0.5);
+    transform: translateX(var(--beyond)) scale(calc(var(--s) * 0.7));
     opacity: 0;
   }
 }
@@ -838,8 +898,32 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/*
+ * What is written on a card grows with the card, the words more slowly than
+ * the card. --em is one pixel of a card at Medium, so the sizes below are in
+ * pixels at Medium. It follows the card's width, or its height when the
+ * window holds that back.
+ *
+ * --em-words is the same for the words on the card. Above Medium they grow by
+ * --words-grow of each step the card grows, so a large card is not filled by
+ * one huge letter beside a model or a picture. It goes by the size chosen,
+ * not by the box, so a card at Largest has the same words in a lesson and in
+ * a review that draws it in a picture's box. It never outgrows the card:
+ * below Medium, or in a window too small for the card, it shrinks with it.
+ */
+.slide:not([data-bare]) {
+  container-type: size;
+}
+
+.slide:not([data-bare]) > * {
+  --words-grow: 0.5;
+  --em: min(calc(100cqw / var(--card-cw0)), calc(100cqh / var(--card-ch0)));
+  --em-words: min(var(--em), calc((1 + (var(--text-scale, 1) - 1) * var(--words-grow)) * 1px));
+}
+
 .slide .prompt[data-prompt='latex'] {
-  font-size: 2.9rem;
+  /* 2.9rem at Medium. */
+  font-size: calc(46.4 * var(--em-words));
   line-height: 1.2;
 }
 
@@ -849,15 +933,15 @@ kbd {
 }
 
 .slide .prompt[data-size='short'] {
-  font-size: 4.2rem;
+  font-size: calc(67.2 * var(--em-words));
 }
 
 .slide .prompt[data-size='medium'] {
-  font-size: 2rem;
+  font-size: calc(32 * var(--em-words));
 }
 
 .slide .prompt[data-size='long'] {
-  font-size: 1.2rem;
+  font-size: calc(19.2 * var(--em-words));
   font-weight: 600;
 }
 
@@ -869,6 +953,9 @@ kbd {
 .slide[data-bare] {
   --w: var(--image-w);
   --h: var(--image-h);
+  /* Smaller neighbours than a card has, so they stay clear of the picture. */
+  --s: 0.44;
+  --gap: 28px;
   padding: 0;
   background: none;
   border: 0;
@@ -881,24 +968,8 @@ kbd {
   --h: var(--model-h);
 }
 
-/* Smaller neighbours than a card has, so they stay clear of the picture. */
-.slide[data-bare][data-slot='prev'] {
-  transform: translateX(calc(-72% - 28px)) scale(0.44);
-}
-
-.slide[data-bare][data-slot='next'] {
-  transform: translateX(calc(72% + 28px)) scale(0.44);
-}
-
-.slide[data-bare][data-slot='gone'] {
-  transform: translateX(calc(-150% - 28px)) scale(0.3);
-}
-
-@starting-style {
-  .slide[data-bare][data-slot='next'] {
-    transform: translateX(calc(150% + 28px)) scale(0.3);
-    opacity: 0;
-  }
+.carousel[data-current='pair'] .slide[data-slot='current'] {
+  --w: var(--current-w);
 }
 
 .slide .prompt[data-prompt='image'] {
@@ -927,10 +998,26 @@ kbd {
   --box-w: calc(var(--image-w) * 0.68);
 }
 
+/* The lookalikes are a button that sets them beside the question at its size. */
 .prompt-twins {
   display: grid;
   justify-items: center;
   gap: 6px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.prompt-twins:hover {
+  background: var(--hover);
+}
+
+.prompt-twins:hover .prompt-twins-label {
+  color: var(--ink);
 }
 
 .prompt-twins-label {
@@ -942,6 +1029,39 @@ kbd {
 .slide .prompt-twin {
   --box-w: 104px;
   --box-h: 70px;
+}
+
+/*
+ * Compared: the question and its lookalikes in a row, each in the same box,
+ * so the two are the same size and their differences plain. The label goes
+ * underneath, out of the row, so the pictures line up.
+ */
+.carousel[data-current='pair'] .slide[data-slot='current'] .prompt[data-compare] {
+  --box-w: calc((var(--current-w) - var(--twins) * var(--pair-gap)) / (var(--twins) + 1));
+  --box-h: calc(var(--image-h) - 28px);
+  gap: var(--pair-gap);
+}
+
+.carousel[data-current='pair'] .prompt-twins {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--pair-gap);
+  padding: 0;
+  background: none;
+}
+
+.carousel[data-current='pair'] .prompt-twins-label {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.carousel[data-current='pair'] .slide .prompt-twin {
+  --box-w: inherit;
+  --box-h: inherit;
 }
 
 /* What the card asks for, along its foot. It takes no room of its own, so the
@@ -965,6 +1085,16 @@ kbd {
   font: 500 1.5rem/1.2 var(--font-mono);
   color: var(--ink-soft);
   animation: appear 0.3s ease-out;
+}
+
+/* On a card, the ask grows as its words do. The answer under a card already
+   done grows with the card, as the answer under a picture does. */
+.slide:not([data-bare]) .slide-ask {
+  font-size: calc(12 * var(--em-words));
+}
+
+.slide:not([data-bare]) .slide-answer {
+  font-size: calc(24 * var(--em));
 }
 
 /* Straight under the picture, taking no room of its own so the picture does
@@ -1385,12 +1515,15 @@ td[data-tone='again'] {
 
 @media (max-width: 700px) {
   .pad {
-    --slide-w: 240px;
-    --slide-h: 160px;
+    --card-w0: 240px;
+    --card-h0: 160px;
+    --card-cw0: 206;
+    --card-ch0: 132;
   }
 
   .slide .prompt[data-prompt='latex'] {
-    font-size: 2.4rem;
+    /* 2.4rem at Medium. */
+    font-size: calc(38.4 * var(--em-words));
   }
 }
 
@@ -1436,28 +1569,28 @@ td[data-tone='again'] {
   }
 
   .pad {
-    --slide-w: 210px;
-    --slide-h: 124px;
-    --image-w: min(calc(300px * var(--image-scale, 1)), calc(62vw * var(--image-scale, 1)), 86vw);
-    --image-h: min(calc(170px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), 46vh);
-    --model-w: min(calc(300px * var(--model-scale, 1)), 86vw);
-    --model-h: min(calc(170px * var(--model-scale, 1)), 46vh);
+    --card-w0: 210px;
+    --card-h0: 124px;
+    --card-cw0: 176;
+    --card-ch0: 96;
     gap: 8px;
     padding: 2px 0 30px;
   }
 
   .carousel {
+    --image-w: min(calc(300px * var(--image-scale, 1)), calc(62vw * var(--image-scale, 1)), 86vw);
+    --image-h: min(calc(170px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), 46vh);
+    --model-w: min(calc(300px * var(--model-scale, 1)), 86vw);
+    --model-h: min(calc(170px * var(--model-scale, 1)), 46vh);
     height: calc(var(--carousel-h) + 22px);
   }
 
   /* A picture's neighbours come in closer and smaller, so they are still in
      the window, and their name is set larger to stay readable. */
-  .slide[data-bare][data-slot='prev'] {
-    transform: translateX(calc(-60% - 12px)) scale(0.28);
-  }
-
-  .slide[data-bare][data-slot='next'] {
-    transform: translateX(calc(60% + 12px)) scale(0.28);
+  .slide[data-bare],
+  .carousel[data-shared] .slide {
+    --s: 0.28;
+    --gap: 4px;
   }
 
   .slide[data-bare] .slide-answer {
@@ -1465,11 +1598,13 @@ td[data-tone='again'] {
   }
 
   .slide .prompt[data-size='short'] {
-    font-size: 3rem;
+    /* 3rem at Medium. */
+    font-size: calc(48 * var(--em-words));
   }
 
   .slide .prompt[data-prompt='latex'] {
-    font-size: 2.1rem;
+    /* 2.1rem at Medium. */
+    font-size: calc(33.6 * var(--em-words));
   }
 
   .answer {

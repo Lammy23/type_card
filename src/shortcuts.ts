@@ -7,7 +7,7 @@
  * as an arrow, Home, End or a function key.
  */
 
-export type ShortcutId = 'edit' | 'back' | 'forward' | 'current'
+export type ShortcutId = 'edit' | 'back' | 'forward' | 'current' | 'compare'
 
 export interface ShortcutInfo {
   id: ShortcutId
@@ -46,6 +46,13 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
     about: 'Returns from looking back straight to the card being asked. Typing does the same.',
     where: 'Play',
     fallback: 'End',
+  },
+  {
+    id: 'compare',
+    label: 'Compare side by side',
+    about: 'Puts the small "Not this one" picture beside the question at the same size, or back again. It stays that way for the rest of the session.',
+    where: 'Play',
+    fallback: 'ArrowUp',
   },
 ]
 

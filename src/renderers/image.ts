@@ -15,6 +15,12 @@ import type { PromptRenderer } from './types.ts'
  * unnamed, beside the image. Chad and Romania cannot be told apart from one
  * picture, but side by side the darker blue is plain to see. No letters of
  * the answer are given, so it is still a full recall.
+ *
+ * The lookalikes are a button (`data-action="compare"`): the play screen
+ * listens for it and, with its own key, sets them beside the question at the
+ * same size. They stay unnamed when large too, since in a group of two the
+ * other's name would give the answer away. The button never takes the focus,
+ * which belongs to the answer line.
  */
 export const imageRenderer: PromptRenderer = {
   type: 'image',
@@ -34,8 +40,12 @@ export const imageRenderer: PromptRenderer = {
     }
 
     el.dataset.compare = 'true'
-    const aside = document.createElement('span')
+    const aside = document.createElement('button')
+    aside.type = 'button'
     aside.className = 'prompt-twins'
+    aside.dataset.action = 'compare'
+    aside.tabIndex = -1
+    aside.addEventListener('mousedown', (event) => event.preventDefault())
     const label = document.createElement('span')
     label.className = 'prompt-twins-label'
     label.textContent = twins.length === 1 ? 'Not this one' : 'Not these'

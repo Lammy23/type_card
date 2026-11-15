@@ -1,11 +1,9 @@
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { SlotCard } from '../core/session.ts'
-import type { Prompt } from '../core/types.ts'
+import { shortcuts } from '../settings.ts'
+import { describe } from '../shortcuts.ts'
 import { PromptView } from './PromptView.tsx'
-
-/** Words and formulas go on a card. A picture stands on its own. */
-export function isPicture(prompt: Prompt): boolean {
-  return prompt.type === 'image' || prompt.type === 'model3d'
-}
+import { centreOf, isPicture, twinsOf } from './slides.ts'
 
 /**
  * The previous, current and next cards. Each card keeps its element as it
@@ -14,10 +12,56 @@ export function isPicture(prompt: Prompt): boolean {
  * `pictures` says the sitting has pictures somewhere in it: images or 3D
  * models. Those are drawn without a card and need a taller stage. `models`
  * says some are 3D, which have a size of their own, set in Settings.
+ *
+ * The cards either side are placed from the width of the one in the middle,
+ * whatever their own width, so a review that mixes words, pictures and
+ * models at any size keeps the same gap on both sides and nothing overlaps.
+ *
+ * `comparing` sets a picture's lookalikes beside it at its own size, instead
+ * of small. It holds for every such picture until it is turned off.
+ *
+ * `scale`, when given, draws every card at that one size, in the same box,
+ * whatever its kind (see `sharedScale`).
  */
-export function Carousel({ cards, pictures, models = false }: { cards: SlotCard[]; pictures: boolean; models?: boolean }) {
+export function Carousel({
+  cards,
+  pictures,
+  models = false,
+  comparing = false,
+  scale = null,
+}: {
+  cards: SlotCard[]
+  pictures: boolean
+  models?: boolean
+  comparing?: boolean
+  scale?: number | null
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const centre = centreOf(cards, comparing)
+  const current = cards.find((card) => card.slot === 'current')
+  const vars: Record<string, number> = {}
+  if (centre === 'pair' && current) vars['--twins'] = twinsOf(current.item)
+  if (scale !== null) vars['--shared-scale'] = scale
+  const style = Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined
+
+  // The lookalikes are drawn by the image renderer, so their button is told here whether it is pressed.
+  useLayoutEffect(() => {
+    const button = ref.current?.querySelector<HTMLButtonElement>(".slide[data-slot='current'] [data-action='compare']")
+    if (!button) return
+    button.setAttribute('aria-pressed', String(comparing))
+    button.title = `${comparing ? 'Make small again' : 'Compare side by side'} (${describe(shortcuts().compare)})`
+  })
+
   return (
-    <div className="carousel" data-pictures={pictures || undefined} data-models={models || undefined}>
+    <div
+      ref={ref}
+      className="carousel"
+      data-pictures={pictures || undefined}
+      data-models={models || undefined}
+      data-current={centre}
+      data-shared={scale !== null || undefined}
+      style={style}
+    >
       {cards.map((card) => {
         const behind = card.slot === 'prev' || card.slot === 'gone'
         return (

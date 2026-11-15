@@ -27,6 +27,7 @@ describe('shortcut chords', () => {
       back: 'Ctrl+ArrowLeft',
       forward: 'ArrowRight',
       current: 'End',
+      compare: 'ArrowUp',
     })
   })
 })

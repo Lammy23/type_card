@@ -4,7 +4,8 @@ import { runTime } from '../core/runs.ts'
 import { Session, type PastCard, type PlayingSnapshot, type SavedSession, type SessionPlan, type Snapshot } from '../core/session.ts'
 import type { Deck, Item, Outcome, Stage, StudyMode } from '../core/types.ts'
 import { AnswerLine } from './AnswerLine.tsx'
-import { Carousel, isPicture } from './Carousel.tsx'
+import { Carousel } from './Carousel.tsx'
+import { isPicture, sharedScale, twinsOf } from './slides.ts'
 import { PromptView } from './PromptView.tsx'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { play, setMuted, useMuted } from './sound.ts'
@@ -12,7 +13,7 @@ import { Window, WindowBar } from './WindowBar.tsx'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
-import { getSettings, shortcuts, spellingRules } from '../settings.ts'
+import { getSettings, imageScale, modelScale, shortcuts, spellingRules, textScale } from '../settings.ts'
 import { describe, pressed, QUIT_CHORD } from '../shortcuts.ts'
 import { EditScreen } from './EditScreen.tsx'
 import { Keyboard } from './Keyboard.tsx'
@@ -70,14 +71,29 @@ export function PlayScreen(props: Props) {
   // Looking back at a card already done: its key, or null while on the card being asked.
   const [viewKey, setViewKey] = useState<number | null>(null)
   const [editing, setEditing] = useState<{ deck: Deck; item: Item } | null>(null)
+  // Looking back stops at the start of the round being played (see Session.history).
   const history = snapshot.status === 'playing' ? session.history() : []
   const viewIndex = viewKey === null ? -1 : history.findIndex((past) => past.key === viewKey)
   const viewed: PastCard | null = viewIndex >= 0 ? history[viewIndex] : null
+  // A picture's "Not this one" lookalikes, set beside it at the same size. Once
+  // chosen it holds for the rest of the sitting, so a set of near twins, such as
+  // dog breeds, does not have to be asked for card after card.
+  const [comparing, setComparing] = useState(false)
+  const shown = viewed?.item ?? (snapshot.status === 'playing' ? snapshot.item : null)
+  const canCompare = shown !== null && twinsOf(shown) > 0
   const [pictures] = useState(() =>
     plan.segments.some((segment) => segment.cards.some((card) => isPicture(card.item.prompt))),
   )
   const [models] = useState(() =>
     plan.segments.some((segment) => segment.cards.some((card) => card.item.prompt.type === 'model3d')),
+  )
+  // A review that mixes words, pictures and models draws them all at one size.
+  const [scale] = useState(() =>
+    sharedScale(
+      plan.kind,
+      plan.segments.flatMap((segment) => segment.cards.map((card) => card.item.prompt)),
+      { card: textScale(), image: imageScale(), model: modelScale() },
+    ),
   )
 
   // In development the session is reachable from the console, so a sitting
@@ -186,6 +202,12 @@ export function PlayScreen(props: Props) {
         return step(viewIndex < 0 || viewIndex >= history.length - 1 ? null : history[viewIndex + 1].key)
       }
       if (pressed(event, keys.current)) return step(null)
+      if (pressed(event, keys.compare)) {
+        event.preventDefault()
+        event.stopPropagation()
+        if (canCompare) setComparing((on) => !on)
+        return
+      }
       if (viewed) {
         // Enter on a card looked back at returns to the question. It never answers it.
         if (event.key === 'Enter') return step(null)
@@ -341,13 +363,23 @@ export function PlayScreen(props: Props) {
             }}
             data-looking-back={viewed ? true : undefined}
             data-keyboard={(getSettings().keyboard && !compact) || undefined}
+            onClick={(event) => {
+              // The lookalikes beside a picture are drawn by its renderer, as a button that says so.
+              if (event.target instanceof Element && event.target.closest("[data-action='compare']")) setComparing((on) => !on)
+            }}
             onSubmit={(event) => {
               event.preventDefault()
               if (viewed) setViewKey(null)
               else session.enter()
             }}
           >
-            <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} models={models} />
+            <Carousel
+              cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards}
+              pictures={pictures}
+              models={models}
+              comparing={comparing}
+              scale={scale}
+            />
             {viewed ? (
               <PastLine past={viewed} />
             ) : (
@@ -412,6 +444,12 @@ export function PlayScreen(props: Props) {
                 <>
                   {hintFor(snapshot)}
                   {canTurn && ' · drag to turn'}
+                  {canCompare && (
+                    <>
+                      {' '}
+                      · <kbd>{describe(keys.compare)}</kbd> {comparing ? 'make small again' : 'compare side by side'}
+                    </>
+                  )}
                   {history.length > 0 && (
                     <>
                       {' '}

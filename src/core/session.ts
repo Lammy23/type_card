@@ -169,6 +169,14 @@ export function savedProgress(saved: SavedSession): { stage: Stage; done: number
   return { stage: at.stage, done: before.length, total: inRound.length }
 }
 
+/** Where each card around the one in the middle sits in the carousel, by its offset in the queue. */
+const SLOTS: readonly [number, Slot][] = [
+  [-2, 'gone'],
+  [-1, 'prev'],
+  [0, 'current'],
+  [1, 'next'],
+]
+
 /** A pause on one card longer than this does not count against speed. */
 export const IDLE_CAP_MS = 15_000
 const SPEED_MIN_CARDS = 3
@@ -353,9 +361,16 @@ export class Session {
     return recorded
   }
 
-  /** The cards done so far in this session, oldest first. They can be looked at, not answered again. */
+  /**
+   * The cards done so far in the round being played, oldest first. They can
+   * be looked at, not answered again. Looking back stops at the start of the
+   * round: in Recall, a card from Cue or Copy would show the answer to a
+   * question still to be asked.
+   */
   history(): PastCard[] {
-    return this.queue.done().map((entry) => {
+    const round = this.queue.current?.segment
+    if (round === undefined) return []
+    return this.queue.done().filter((entry) => entry.segment === round).map((entry) => {
       const how = this.outcomes.get(entry.key)
       return {
         ...entry.card,
@@ -370,21 +385,28 @@ export class Session {
 
   /**
    * The carousel as it would stand with the showing `key` in the middle: for
-   * looking back at a card already done. Null if there is no such showing.
+   * looking back at a card already done. Null if there is no such showing in
+   * the round being played.
    */
   cardsAround(key: number): SlotCard[] | null {
     const at = this.queue.indexOf(key)
-    if (at < 0) return null
-    const slots: [number, Slot][] = [
-      [-2, 'gone'],
-      [-1, 'prev'],
-      [0, 'current'],
-      [1, 'next'],
-    ]
+    const round = this.queue.current?.segment
+    if (at < 0 || this.queue.at(at)?.segment !== round) return null
+    return this.slotsAround(at)
+  }
+
+  /**
+   * The cards beside the showing at a place in the queue. Those behind it
+   * come only from its own round, so a new round never opens with the last
+   * round's card, and its answer, still in view.
+   */
+  private slotsAround(at: number): SlotCard[] {
+    const round = this.queue.at(at)?.segment
     const cards: SlotCard[] = []
-    for (const [offset, slot] of slots) {
+    for (const [offset, slot] of SLOTS) {
       const entry = this.queue.at(at + offset)
-      if (entry) cards.push({ ...entry.card, key: entry.key, stage: entry.stage, slot })
+      if (!entry || (offset < 0 && entry.segment !== round)) continue
+      cards.push({ ...entry.card, key: entry.key, stage: entry.stage, slot })
     }
     return cards
   }
@@ -456,23 +478,11 @@ export class Session {
     const current = this.queue.current
     if (!input || !current) return { status: 'done', ...base }
 
-    const slots: [number, Slot][] = [
-      [-2, 'gone'],
-      [-1, 'prev'],
-      [0, 'current'],
-      [1, 'next'],
-    ]
-    const cards: SlotCard[] = []
-    for (const [offset, slot] of slots) {
-      const entry = this.queue.peek(offset)
-      if (entry) cards.push({ ...entry.card, key: entry.key, stage: entry.stage, slot })
-    }
-
     return {
       status: 'playing',
       ...base,
       stage: input.stage,
-      cards,
+      cards: this.slotsAround(this.queue.indexOf(current.key)),
       deck: current.card.deck,
       item: input.item,
       mode: input.mode,

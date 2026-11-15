@@ -123,11 +123,6 @@ export class SessionQueue {
     return this.entries[this.pos] ?? null
   }
 
-  /** The entry `offset` places from the current one: -1 is the previous card. */
-  peek(offset: number): Entry | null {
-    return this.entries[this.pos + offset] ?? null
-  }
-
   /** Move to the next showing. Returns null when the session is over. */
   advance(): Entry | null {
     const finished = this.entries[this.pos]
