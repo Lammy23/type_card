@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BusyButton } from './BusyButton.tsx'
+import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
 
 interface Props {
@@ -10,13 +11,16 @@ interface Props {
 
 /**
  * Shown when no vault is open. A vault is a folder of the person's choosing
- * that holds their sets and, in a hidden folder, their progress.
+ * that holds their sets and, in a hidden folder, their progress. The vaults
+ * opened before are listed first, so one is a key press away and need not be
+ * found on disk again.
  */
 export function VaultScreen({ error, onOpen }: Props) {
   const [name, setName] = useState('Type Card')
   const [parent, setParent] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(error)
+  const [known, setKnown] = useState(knownVaults)
 
   useEffect(() => {
     void defaultVaultParent().then((path) => setParent((current) => current ?? path))
@@ -53,11 +57,10 @@ export function VaultScreen({ error, onOpen }: Props) {
   return (
     <main className="screen vault" data-arrow-nav>
       <header className="masthead">
-        <p className="eyebrow">Spaced repetition, typed</p>
-        <h1>Type Card</h1>
+        <h1 translate="no">Type Card</h1>
         <p className="lede">
-          Your sets and your progress live together in one folder, called a vault. Put it wherever you keep things you
-          want to hold on to.
+          Spaced repetition, typed. Your sets and your progress live together in one folder, called a vault. Put it
+          wherever you keep things you want to hold on to.
         </p>
       </header>
 
@@ -65,6 +68,40 @@ export function VaultScreen({ error, onOpen }: Props) {
         <p className="problem" role="alert">
           {problem}
         </p>
+      )}
+
+      {known.length > 0 && (
+        <section className="group" aria-labelledby="vaults-title">
+          <h2 className="eyebrow" id="vaults-title">
+            Your vaults
+          </h2>
+          <ul className="rows">
+            {known.map((path, index) => (
+              <li key={path}>
+                <span className="row-name">
+                  <b>{vaultName(path)}</b>
+                </span>
+                <span className="row-how path" title={path}>
+                  {path}
+                </span>
+                <button type="button" className={index === 0 ? 'btn btn-primary' : 'btn'} autoFocus={index === 0} disabled={busy} onClick={() => onOpen(path)}>
+                  Open
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet"
+                  title="Takes it off this list. The folder is not touched."
+                  onClick={() => {
+                    forgetVault(path)
+                    setKnown(knownVaults())
+                  }}
+                >
+                  Forget
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <div className="vault-choices">
@@ -79,7 +116,7 @@ export function VaultScreen({ error, onOpen }: Props) {
           <p className="note">A new folder with the example sets in it: flags of the world, times tables and element symbols.</p>
           <label className="field">
             <span>Name</span>
-            <input value={name} onChange={(event) => setName(event.target.value)} spellCheck={false} autoFocus />
+            <input name="vault-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} spellCheck={false} autoFocus={known.length === 0} />
           </label>
           <div className="field">
             <span>Location</span>
@@ -90,7 +127,7 @@ export function VaultScreen({ error, onOpen }: Props) {
               </BusyButton>
             </div>
           </div>
-          <BusyButton type="submit" className="btn btn-primary" busy={busy} busyLabel="Creating…" disabled={!parent || name.trim() === ''} onClick={() => {}}>
+          <BusyButton type="submit" className={known.length === 0 ? 'btn btn-primary' : 'btn'} busy={busy} busyLabel="Creating…" disabled={!parent || name.trim() === ''} onClick={() => {}}>
             Create vault
           </BusyButton>
         </form>

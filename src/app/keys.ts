@@ -18,6 +18,11 @@ const CONTROLS = ['button:not(:disabled)', 'input:not(:disabled)', 'select:not(:
   .map((selector) => `${selector}:not([tabindex="-1"])`)
   .join(', ')
 
+/** The first control Up and Down would step to inside `root`, if it has one. */
+export function firstControl(root: HTMLElement | null): HTMLElement | null {
+  return [...(root?.querySelectorAll<HTMLElement>(CONTROLS) ?? [])].find((control) => control.offsetParent !== null) ?? null
+}
+
 function isTextField(target: EventTarget | null): boolean {
   if (target instanceof HTMLTextAreaElement) return true
   return target instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button', 'submit'].includes(target.type)

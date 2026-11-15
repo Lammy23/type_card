@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { IMAGE_SIZES, MODEL_SIZES, STREAK_CLIMB, SWAY_SPEEDS, getSettings, onSettingsChange, updateSettings, type Settings } from '../settings.ts'
+import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
+import { NEW_PER_DAY } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
+import { colorsOf, FONT_THEMES, themeOf, THEMES } from '../theme.ts'
 import { BusyButton } from './BusyButton.tsx'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { PromptView } from './PromptView.tsx'
@@ -89,6 +91,52 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
       ),
     },
     {
+      id: 'lessons',
+      title: 'Lessons',
+      body: (
+        <div className="setting">
+          <div className="setting-text">
+            <span id="setting-new-label">New items a day</span>
+            <p>
+              Once this many have been learned in a day, another lesson is still there but is no longer the next thing to do. The app starts at {NEW_PER_DAY}.
+            </p>
+          </div>
+          <div className="setting-control setting-row">
+            {settings.newPerDay !== NEW_PER_DAY && (
+              <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ newPerDay: NEW_PER_DAY })}>
+                Use {NEW_PER_DAY}
+              </button>
+            )}
+            <div className="stepper" role="group" aria-labelledby="setting-new-label">
+              <button
+                type="button"
+                className="btn btn-square"
+                data-repeat
+                aria-label="Fewer"
+                disabled={settings.newPerDay <= NEW_PER_DAY_RANGE.min}
+                onClick={() => updateSettings({ newPerDay: Math.max(NEW_PER_DAY_RANGE.min, getSettings().newPerDay - 1) })}
+              >
+                −
+              </button>
+              <output className="stepper-value" aria-live="polite">
+                {settings.newPerDay}
+              </output>
+              <button
+                type="button"
+                className="btn btn-square"
+                data-repeat
+                aria-label="More"
+                disabled={settings.newPerDay >= NEW_PER_DAY_RANGE.max}
+                onClick={() => updateSettings({ newPerDay: Math.min(NEW_PER_DAY_RANGE.max, getSettings().newPerDay + 1) })}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    {
       id: 'sound',
       title: 'Sound',
       body: (
@@ -167,9 +215,83 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           {sample && sampleItem && (
             <div className="setting-preview" aria-hidden="true">
               {/* Remounted when the sway is switched on or off, so the picture starts or stops. */}
-              <PromptView key={settings.sway === 0 ? 'still' : 'moving'} deck={sample} item={sampleItem} slot="current" stage="copy" />
+              <PromptView key={`${settings.sway === 0 ? 'still' : 'moving'} ${settings.theme} ${settings.accent}`} deck={sample} item={sampleItem} slot="current" stage="copy" />
             </div>
           )}
+        </>
+      ),
+    },
+    {
+      id: 'appearance',
+      title: 'Appearance',
+      body: (
+        <>
+          <div className="setting setting-stacked">
+            <div className="setting-text">
+              <span id="setting-theme-label">Theme</span>
+              <p>The colours of the whole app. Lammy 10K is its own.</p>
+            </div>
+            <div className="setting-control theme-pick" role="group" aria-labelledby="setting-theme-label">
+              {THEMES.map((theme) => (
+                <button key={theme.id} type="button" className="btn" aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
+                  {/* The theme as itself, whatever theme is on now. */}
+                  <span className="theme-swatch" aria-hidden="true" style={{ background: theme.colors.ground, color: theme.colors['accent-ink'], borderColor: theme.colors['rule-strong'] }}>
+                    10K
+                  </span>
+                  {theme.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="setting setting-stacked">
+            <div className="setting-text">
+              <span id="setting-fonts-label">Fonts</span>
+              <p>The faces of the whole app: one for names, one for everything read. The answer line stays in its own.</p>
+            </div>
+            <div className="setting-control theme-pick" role="group" aria-labelledby="setting-fonts-label">
+              {FONT_THEMES.map((fonts) => (
+                <button key={fonts.id} type="button" className="btn" aria-pressed={settings.fonts === fonts.id} onClick={() => updateSettings({ fonts: fonts.id })}>
+                  {/* The pair as itself: a capital in the face for names, a small letter in the face for text. */}
+                  <span className="font-sample" aria-hidden="true">
+                    <span style={{ fontFamily: fonts.display, fontWeight: fonts.weight }}>A</span>
+                    <span style={{ fontFamily: fonts.body }}>a</span>
+                  </span>
+                  {fonts.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <label htmlFor="setting-accent">Accent</label>
+              <p>The colour of the next thing to do, of what is due and of what is chosen. Any colour stays readable.</p>
+            </div>
+            <div className="setting-control setting-row accent-pick">
+              {settings.accent && (
+                <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ accent: null })}>
+                  Use the theme's
+                </button>
+              )}
+              <input
+                id="setting-accent"
+                name="accent"
+                type="color"
+                value={colorsOf(themeOf(settings.theme), settings.accent).accent}
+                onChange={(event) => updateSettings({ accent: event.target.value.toLowerCase() })}
+              />
+            </div>
+          </div>
+          <div className="setting">
+            <div className="setting-text">
+              <span>The brand's look</span>
+              <p>Lammy 10K's own theme, gold accent and fonts, as the app came.</p>
+            </div>
+            <div className="setting-control">
+              <button type="button" className="btn" disabled={isBrandLook(settings)} onClick={resetLook}>
+                Reset to brand
+              </button>
+            </div>
+          </div>
         </>
       ),
     },
@@ -246,6 +368,38 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           },
         ]
       : []),
+    {
+      id: 'about',
+      title: 'About',
+      body: (
+        <div className="about">
+          <p className="about-name" translate="no">
+            Type Card
+          </p>
+          <p className="about-by" translate="no">
+            Made by Lammy <b>10K</b>
+          </p>
+          <dl>
+            <div>
+              <dt>Version {__APP_VERSION__}</dt>
+              <dd>Spaced repetition where every answer is typed.</dd>
+            </div>
+            <div>
+              <dt>Collects no data</dt>
+              <dd>Nothing you do here is measured or sent anywhere. The app makes no connection to the internet.</dd>
+            </div>
+            <div>
+              <dt>Yours, on your computer</dt>
+              <dd>Your sets and your progress are files in your vault folder. They stay there, and can be read without this app.</dd>
+            </div>
+            <div>
+              <dt>Open source</dt>
+              <dd>The code is under the MIT licence. The example sets carry the licences of where they came from.</dd>
+            </div>
+          </dl>
+        </div>
+      ),
+    },
   ]
   const section = sections.find((candidate) => candidate.id === open) ?? sections[0]
 

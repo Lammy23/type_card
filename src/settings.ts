@@ -1,5 +1,7 @@
 import { SPELLING_RULES, type SpellingRule } from './core/spelling.ts'
 import { resolveShortcuts, SHORTCUTS, type ShortcutId } from './shortcuts.ts'
+import { NEW_PER_DAY } from './core/today.ts'
+import { DEFAULT_FONTS, DEFAULT_THEME, FONT_THEMES, fontsOf, isHexColor, showFonts, showTheme, themeOf, THEMES } from './theme.ts'
 
 /**
  * The choices a person makes about how the app behaves, kept on this
@@ -27,7 +29,24 @@ export interface Settings {
   spelling: Record<SpellingRule, boolean>
   /** Shortcuts the person has reassigned. One left out keeps its fallback. */
   shortcuts: Partial<Record<ShortcutId, string>>
+  /** The colours of the app: the id of one of `THEMES`. */
+  theme: string
+  /** An accent colour of the person's own, as `#rrggbb`, in place of the theme's. Null keeps the theme's. */
+  accent: string | null
+  /** The faces of the app: the id of one of `FONT_THEMES`. */
+  fonts: string
+  /** How many new items a day's lessons teach before another lesson stops being the next thing to do. */
+  newPerDay: number
+  /** How wide the sidebar is, in pixels, and whether it is showing. */
+  sidebarWidth: number
+  sidebarOpen: boolean
 }
+
+/** The fewest and the most new items a day can be set to take. */
+export const NEW_PER_DAY_RANGE = { min: 1, max: 99 } as const
+
+/** The widths the sidebar can be dragged between, and the one it starts at and goes back to. */
+export const SIDEBAR_WIDTH = { min: 168, usual: 228, max: 420 } as const
 
 /**
  * The speeds on offer, slowest first. `seconds` is how long one swing from
@@ -69,7 +88,7 @@ export const IMAGE_SIZES = MODEL_SIZES
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {} }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -108,6 +127,16 @@ function load(): Settings {
     if (typeof saved.imageSize === 'number' && Number.isInteger(saved.imageSize) && saved.imageSize >= 0 && saved.imageSize < IMAGE_SIZES.length) {
       settings.imageSize = saved.imageSize
     }
+    if (typeof saved.theme === 'string' && THEMES.some((theme) => theme.id === saved.theme)) settings.theme = saved.theme
+    if (isHexColor(saved.accent)) settings.accent = saved.accent.toLowerCase()
+    if (typeof saved.fonts === 'string' && FONT_THEMES.some((fonts) => fonts.id === saved.fonts)) settings.fonts = saved.fonts
+    if (typeof saved.newPerDay === 'number' && Number.isInteger(saved.newPerDay) && saved.newPerDay >= NEW_PER_DAY_RANGE.min && saved.newPerDay <= NEW_PER_DAY_RANGE.max) {
+      settings.newPerDay = saved.newPerDay
+    }
+    if (typeof saved.sidebarWidth === 'number' && saved.sidebarWidth >= SIDEBAR_WIDTH.min && saved.sidebarWidth <= SIDEBAR_WIDTH.max) {
+      settings.sidebarWidth = Math.round(saved.sidebarWidth)
+    }
+    if (typeof saved.sidebarOpen === 'boolean') settings.sidebarOpen = saved.sidebarOpen
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway
     }
@@ -138,6 +167,16 @@ export function onSettingsChange(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+/** Whether the app looks as the brand made it: its theme, its accent and its fonts. */
+export function isBrandLook(settings: Settings = current): boolean {
+  return settings.theme === DEFAULT_THEME && settings.accent === null && settings.fonts === DEFAULT_FONTS
+}
+
+/** Put the app back to the brand's colours and fonts. Nothing else is touched. */
+export function resetLook(): void {
+  updateSettings({ theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS })
+}
+
 /** Every shortcut's chord as it stands now. */
 export function shortcuts(): Record<ShortcutId, string> {
   return resolveShortcuts(current.shortcuts)
@@ -160,12 +199,16 @@ export function imageScale(): number {
 
 /**
  * Put the settings that are about how the page looks onto the page itself,
- * as CSS variables, now and whenever they change.
+ * as CSS variables, now and whenever they change. It is called before the
+ * first screen is drawn, so the app never shows for a moment in another
+ * theme than the one chosen.
  */
 export function showSettingsOnPage(root: HTMLElement = document.documentElement): () => void {
   const apply = () => {
     root.style.setProperty('--model-scale', String(modelScale()))
     root.style.setProperty('--image-scale', String(imageScale()))
+    showTheme(themeOf(current.theme), current.accent, root)
+    showFonts(fontsOf(current.fonts), root)
   }
   apply()
   return onSettingsChange(apply)

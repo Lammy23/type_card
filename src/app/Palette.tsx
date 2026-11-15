@@ -78,10 +78,11 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
       <input
         className="palette-input"
         type="text"
+        name="command"
         autoFocus
         autoComplete="off"
         spellCheck={false}
-        placeholder="Type a set or an action"
+        placeholder="Type a set or an action…"
         aria-label="Set or action"
         value={query}
         onChange={(event) => {

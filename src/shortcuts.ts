@@ -50,7 +50,20 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
 ]
 
 /** Keys the app uses for something fixed, so none can be taken for a shortcut. */
-const RESERVED = new Set(['Escape', 'Enter', 'Tab', 'Backspace', 'Delete', ' ', 'F2', 'F3'])
+const RESERVED = new Set(['Escape', 'Enter', 'Tab', 'Backspace', 'Delete', ' ', 'F1', 'F2', 'F3'])
+
+/**
+ * The chords that open the list of every key, wherever you are. They are
+ * fixed, so the way to find out what a key does can never be lost.
+ * "Ctrl+?" is Ctrl+/ with Shift held.
+ */
+export const HELP_CHORDS: readonly string[] = ['F1', 'Ctrl+/', 'Ctrl+?']
+
+/** Leaves a session for good: a lesson is dropped, where Escape would keep it to resume. Fixed, as Escape is. */
+export const QUIT_CHORD = 'Ctrl+Q'
+
+/** Shows the sidebar or puts it away. Fixed, as it is in every desktop program that has one. */
+export const SIDEBAR_CHORD = 'Ctrl+B'
 
 const MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'CapsLock', 'OS'])
 
@@ -73,7 +86,7 @@ export function problemWith(chord: string, id: ShortcutId, assigned: Record<Shor
   const parts = chord.split('+')
   const key = parts.at(-1) ?? ''
   const modified = parts.includes('Ctrl') || parts.includes('Alt') || parts.includes('Meta')
-  if (RESERVED.has(key === 'Space' ? ' ' : key) && !modified) return `${describe(chord)} already does something fixed.`
+  if ((RESERVED.has(key === 'Space' ? ' ' : key) && !modified) || HELP_CHORDS.includes(chord) || chord === QUIT_CHORD || chord === SIDEBAR_CHORD) return `${describe(chord)} already does something fixed.`
   if (key.length === 1 && !modified) return 'A key that types something is needed for answers. Hold Ctrl or Alt with it.'
   for (const other of SHORTCUTS) {
     if (other.id !== id && assigned[other.id] === chord) return `${describe(chord)} is already used for ${other.label}.`

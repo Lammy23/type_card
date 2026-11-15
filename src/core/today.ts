@@ -3,7 +3,7 @@ import { lessonSegments, shuffled, spreadRecords, type Card, type Rng } from './
 import type { SessionPlan } from './session.ts'
 import type { Deck, Item } from './types.ts'
 
-/** New items come in lessons of the set's size, up to this many a day. */
+/** New items come in lessons of the set's size, up to this many a day unless the person has set another number. */
 export const NEW_PER_DAY = 16
 
 /** An item counts as mastered once its interval has passed this many days. */
@@ -94,7 +94,7 @@ export function speedrunPlan(deck: Deck, rng: Rng = Math.random): SessionPlan {
   return { kind: 'speedrun', segments: [{ stage: 'recall', cards: spreadRecords(shuffled(cards, rng)) }], returnMisses: false }
 }
 
-/** How many more new items today's limit allows. */
-export function newItemsLeft(memory: Memory, day: number): number {
-  return Math.max(0, NEW_PER_DAY - memory.learnedOn(day))
+/** How many more new items today's limit allows. The limit is the person's own, or the usual one. */
+export function newItemsLeft(memory: Memory, day: number, limit: number = NEW_PER_DAY): number {
+  return Math.max(0, limit - memory.learnedOn(day))
 }

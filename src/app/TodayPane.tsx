@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { savedProgress, type SavedSession } from '../core/session.ts'
 import type { Checking } from '../core/review.ts'
-import { NEW_PER_DAY, lessonLength, type DeckStatus } from '../core/today.ts'
+import { lessonLength, type DeckStatus } from '../core/today.ts'
 import type { Deck, Stage } from '../core/types.ts'
 import { BusyButton } from './BusyButton.tsx'
 import { plural } from './format.ts'
@@ -21,8 +21,9 @@ interface Props {
   checking: ReadonlyMap<string, Checking>
   /** Each set's unfinished lesson, by set id. */
   paused: ReadonlyMap<string, SavedSession>
-  /** How many more new items today's limit allows. */
+  /** How many more new items today's limit allows, and the limit. */
   newLeft: number
+  newLimit: number
   notices: readonly Notice[]
   onOpen: (deck: Deck) => void
   onReview: () => void
@@ -37,7 +38,7 @@ export const ROUND_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', rec
  * Today: what there is to do, in the order it is best done. Reviews that are
  * due, lessons left part-way, sets waiting to be checked, then new lessons.
  */
-export function TodayPane({ statuses, checking, paused, newLeft, notices, onOpen, onReview, onReviewSet, onLearn, onCheck }: Props) {
+export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notices, onOpen, onReview, onReviewSet, onLearn, onCheck }: Props) {
   const due = statuses.filter((status) => status.due.length > 0)
   const total = due.reduce((sum, status) => sum + status.due.length, 0)
   const resumable = statuses.flatMap((status) => {
@@ -69,7 +70,10 @@ export function TodayPane({ statuses, checking, paused, newLeft, notices, onOpen
         <div>
           <h1>Today</h1>
           <p className="pane-meta">
-            {total > 0 ? `${total} due in ${plural(due.length, 'set')}` : 'Nothing due'} · {NEW_PER_DAY - newLeft} of {NEW_PER_DAY} new items learned
+            <span>{total > 0 ? `${total} due in ${plural(due.length, 'set')}` : 'Nothing due'}</span>
+            <span>
+              {Math.max(0, newLimit - newLeft)} of {newLimit} new items learned
+            </span>
           </p>
         </div>
         {total > 0 && (

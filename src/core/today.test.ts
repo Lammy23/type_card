@@ -165,6 +165,15 @@ describe('the daily limit on new items', () => {
     expect(newItemsLeft(memory, today())).toBe(2)
   })
 
+  it('is the number the person set, where they set one', () => {
+    const { memory, today, run } = setup()
+    expect(newItemsLeft(memory, today(), 24)).toBe(24)
+    run(lessonPlan(flags, memory, today(), seededRng(1)))
+    expect(newItemsLeft(memory, today(), 24)).toBe(16)
+    // A limit below what has been learned already leaves nothing, not less than nothing.
+    expect(newItemsLeft(memory, today(), 5)).toBe(0)
+  })
+
   it('is back to 16 the next day', () => {
     const { clock, memory, today, run } = setup()
     run(lessonPlan(flags, memory, today(), seededRng(1)))

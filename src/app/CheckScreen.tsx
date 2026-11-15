@@ -148,7 +148,7 @@ function RecordTable({ deck, cards, rows, unseen }: { deck: Deck; cards: readonl
         {cards.map((card) => (
           <dd key={card.id}>
             <b>{card.name}</b>: shows <span className="num">{card.show}</span>
-            {card.ask ? ` with "${card.ask}"` : ''}, asks for <span className="num">{card.type}</span>
+            {card.ask ? ` with “${card.ask}”` : ''}, asks for <span className="num">{card.type}</span>
           </dd>
         ))}
       </dl>

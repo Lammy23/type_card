@@ -46,6 +46,12 @@ describe('which chords can be shortcuts', () => {
     expect(problemWith('F2', 'back', now)).toMatch(/fixed/)
   })
 
+  it('keeps the keys that open the list of keys, quit a session and toggle the sidebar', () => {
+    expect(chordOf(press('/', { ctrlKey: true }))).toBe('Ctrl+/')
+    expect(chordOf(press('?', { ctrlKey: true, shiftKey: true }))).toBe('Ctrl+?')
+    for (const chord of ['F1', 'Ctrl+/', 'Ctrl+?', 'Ctrl+Q', 'Ctrl+B']) expect(problemWith(chord, 'edit', now)).toMatch(/fixed/)
+  })
+
   it('refuses a chord another shortcut has', () => {
     expect(problemWith('End', 'edit', now)).toMatch(/Back to the question/)
     expect(problemWith('End', 'current', now)).toBeNull()

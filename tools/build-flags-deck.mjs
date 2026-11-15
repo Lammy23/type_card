@@ -30,6 +30,28 @@ const TERRITORIES = new Set(
    nf gb-nir mp pn pr re bl sh pm gb-sct sx gs tw tk tc vi gb-wls wf eh`.split(/\s+/),
 )
 
+/**
+ * The order the flags are taught in: the ones most people already half know
+ * first, then steadily less familiar ones, so the first lessons are easy wins
+ * and the hard flags come once the habit is there. Alpha testers asked for
+ * this. It is a judgement, in bands, and the order inside a band means little.
+ * Every flag must be listed: the build stops if one is missing.
+ */
+const FAMILIAR_FIRST = `
+  us gb ca fr de it es jp cn br in au mx ru kr ch se nl gr tr ar za eg ie pt
+  no dk fi be at pl ua il sa ae nz jm cu cl co pe ng ke th vn id ph pk sg my ir iq kp cz hu
+  is ro bg hr rs sk si ee lv lt by lu mc va ma dz tn et gh ve uy ec bo py pa cr do ht bd lk np af kz qa lb sy jo
+  cy mt al ba mk me md ge am az uz mn mm kh la kw bh om ye ly sd so tz ug zw zm ao mz cm ci sn ml cd mg na bw rw
+  gt hn sv ni bs bb tt fj pg bt mv ps
+  ad li sm tm tj kg bn tl ss er dj bi mw ls sz ga cg gq cf td ne bf bj tg gn gw sl lr gm mr cv st km sc mu
+  bz gy sr ag dm gd kn lc vc ws to tv ki nr pw fm mh sb vu
+
+  gb-eng gb-sct gb-wls gb-nir hk tw pr gl xk mo aq gi bm ky fo gu vi aw cw pf nc im je gg fk
+  as mp vg ai tc ms sx bq bl gp mq gf re yt pm wf ck nu tk pn nf cx cc io sh gs tf ax eh
+`
+  .trim()
+  .split(/\s+/)
+
 /** Other names that should be accepted, by ISO code. */
 const ALIASES = {
   ax: ['Åland Islands'],
@@ -131,18 +153,23 @@ const items = notes.map(([front, back]) => {
   return item
 })
 
-// Countries first, then territories. The Anki deck is already alphabetical.
-items.sort((a, b) => a.group - b.group)
+// Countries first, then territories, and each from the best known to the least.
+const place = new Map(FAMILIAR_FIRST.map((code, index) => [code, index]))
+if (place.size !== FAMILIAR_FIRST.length) throw new Error('a flag is listed twice in FAMILIAR_FIRST')
+for (const item of items) {
+  if (!place.has(item.id)) throw new Error(`"${item.id}" has no place in FAMILIAR_FIRST`)
+}
+items.sort((a, b) => a.group - b.group || place.get(a.id) - place.get(b.id))
 
 const codes = new Set(items.map((item) => item.id))
-for (const code of [...TERRITORIES, ...Object.keys(ALIASES), ...Object.keys(explainByCode)]) {
+for (const code of [...TERRITORIES, ...FAMILIAR_FIRST, ...Object.keys(ALIASES), ...Object.keys(explainByCode)]) {
   if (!codes.has(code)) throw new Error(`"${code}" is in this script's tables but not in the Anki deck`)
 }
 
 const deck = {
   id: 'flags',
   name: 'Flags of the world',
-  description: `${items.filter((item) => item.group === 1).length} countries, then ${
+  description: `${items.filter((item) => item.group === 1).length} countries, the best known first, then ${
     items.filter((item) => item.group === 2).length
   } territories and other flags.`,
   source: 'Converted from the Anki deck "Country Flags of the World" by tools/build-flags-deck.mjs.',

@@ -17,6 +17,7 @@ Type Card shows you something (a flag, a formula, a bone lit up on a 3D skull, a
 - [Command line](#command-line)
 - [Working on the app](#working-on-the-app)
 - [Not built yet](#not-built-yet)
+- [Licence](#licence)
 
 ## Run it
 
@@ -54,7 +55,7 @@ The rules behind them:
 - **After a miss the answer is shown and you retype it.** In a lesson or a review the card comes back after two others. In a speedrun it does not.
 - **Speed never affects a grade.**
 - **Scheduling is FSRS** (the `ts-fsrs` library) with its default parameters and a target of 90% recall.
-- **New items are limited to 16 a day** across all sets. Past that, another lesson is still offered but is no longer the default.
+- **New items are limited to 16 a day** across all sets, or to the number you set in Settings. Past that, another lesson is still offered but is no longer the default.
 - **A lesson is 8 new items** unless the set or you say otherwise. A lesson left part-way is kept and resumed on the same card, even after a restart.
 - **A study day starts at 04:00**, so a session that runs past midnight stays in one day.
 - **Learned** means graded at least once. **Mastered** means the interval has passed 21 days.
@@ -63,9 +64,10 @@ During play: `Esc` leaves, `←` looks back at cards already done (read-only), `
 
 ## The window
 
-Everything except play sits in one frame.
+Everything except play sits in one frame. The window has no titlebar of the system's: the bar along the top is the app's own, and the window is dragged by it.
 
-- **Sidebar.** Today, then every set. A number is how many items are due. An amber "check" means the set has items waiting for you to approve.
+- **The bar.** The button that shows or hides the sidebar, the app's name, the box to go anywhere, and at the right the window's minimise, maximise and close buttons.
+- **Sidebar.** Today, then every set. A number is how many items are due. An orange "check" means the set has items waiting for you to approve. Drag its right edge to make it wider or narrower (double-click the edge to put it back), or put the focus on the edge and use the arrow keys. `Ctrl+B` hides it and shows it. Its width is remembered.
 - **Today.** What there is to do, in order: reviews due, lessons left part-way, sets to check, new lessons. Offers from the app (new example sets, a newer copy of one, the files for agents) and problems (a set that could not be read) show at the top.
 - **A set.** Its name, one line of facts, and one filled button for the next thing to do. Its tabs:
   - **Overview:** a cell for every item, coloured by its chance of recall today; the most mixed-up pairs; speedrun times; lesson size, order of new items, Reset progress and Remove set.
@@ -74,10 +76,11 @@ Everything except play sits in one frame.
   - **Items:** the set's items as a table you can change. See [Changing a set in the app](#changing-a-set-in-the-app).
   - **Answers:** each item's other accepted answers, with a switch for each.
   - **Check:** only while something waits to be approved.
-- **Command palette.** `Ctrl+P`, or the box at the top of the sidebar. Type a few letters of a set or an action. Every action of the frame is in it, with its key where it has one.
+- **Command palette.** `Ctrl+P`, or the box in the middle of the bar. Type a few letters of a set or an action. Every action of the frame is in it, with its key where it has one.
 - **Status bar.** The vault, what is due, new items learned today, sound, and the compact window.
-- **Play** takes the whole window, under one thin bar.
-- **A narrow window** hides the sidebar and puts the palette box at the top of the pane. The compact window (`F3`) is a small window that stays on top, for typing beside a video.
+- **Play** takes the whole window, under one thin bar, which is the window's bar while a session lasts.
+- **Only the content scrolls.** The bar, the sidebar and the status bar stay where they are.
+- **A narrow window** hides the sidebar. The compact window (`F3`) is a small window that stays on top, for typing beside a video.
 
 Removing a set moves its folder to the Recycle Bin and keeps its progress. Resetting progress erases every attempt on the set and cannot be undone.
 
@@ -246,12 +249,17 @@ my-vault/
 | Sound | Key sounds; streak sounds, where each clean answer in a row sounds a step higher; how high the streak climbs |
 | Pictures | How large pictures are drawn during play, Small to Largest |
 | 3D models | How large models are drawn; how fast they sway, down to Still |
+| Lessons | How many new items a day, from the usual 16 |
+| Appearance | The theme (Lammy 10K, Paper or Slate), the fonts (Lammy 10K, Classic, Book or Mono), an accent colour of your own, and a button that puts all three back to the brand's |
 | Shortcuts | The keys you can reassign |
 | Agents | Whether the vault has the files for agents, and a button to add them |
 | MCP server | The lines to paste into a chat app |
 | Window | The compact window |
+| About | The version, who made it, and what it does with your data: nothing |
 
 ## Keys
+
+`F1` or `Ctrl+/` lists every key, from anywhere, with the keys of the place you are in first. In the frame `?` does the same.
 
 In the frame:
 
@@ -259,7 +267,9 @@ In the frame:
 | --- | --- |
 | `Ctrl+P` or `Ctrl+K` | Command palette |
 | `Ctrl+,` or `,` | Settings |
-| `↑` `↓` or `K` `J` | Walk the sidebar. Inside the pane they walk its controls, and `Esc` steps back out |
+| `Ctrl+B` | Show or hide the sidebar |
+| `↑` `↓` or `K` `J` | Walk the sidebar. Inside the pane they walk its controls |
+| `→` | From the sidebar into the pane. `Esc` steps back out |
 | `Enter` | The next thing to do: check a waiting set, resume a lesson, review what is due, then learn |
 | `R` | Review everything due |
 | `L` `P` `S` | Lesson, pre-test, speedrun for the open set |
@@ -272,7 +282,8 @@ During play:
 
 | Key | Does |
 | --- | --- |
-| `Esc` | Leave |
+| `Esc` | Leave. A lesson is kept, to resume later |
+| `Ctrl+Q` | Quit. A lesson is dropped, and the next one starts afresh |
 | `Enter` | Check the answer, or give up on it |
 | `←` `→` | Look back at cards already done, and forward again |
 | `End`, or typing | Back to the question |
@@ -334,12 +345,15 @@ cd src-tauri && cargo test --lib
 | `tools` | Scripts that build the example sets and the generated files |
 | `tests` | Broken sets the checker has to name the fault in |
 | `design` | The mock the frame was built from |
+| `.claude/skills` | The four skills that guide interface work: design direction, motion, a review, and the house rules |
 
 - **The format is written down once**, in `src/core/format.ts`. After changing it, run `npm run format-docs` to regenerate `docs/format.md` and `schema/`. A test fails while they are out of date, and another holds the schema to the loader.
-- **Colours, spacing and type are tokens** at the top of `src/app/styles.css`. `src/app/frame.css` lays out the frame from them.
+- **Colours are themes, and so are fonts.** A colour theme is an object in `src/theme.ts` with a value for each of fifteen names, and a font theme is one with three faces and how the display face is set. Adding either means adding an object; a new face also needs its package imported in `src/main.tsx`, since every face ships in the app. The names become CSS variables at the top of `src/app/styles.css`, with spacing and type beside them, and `src/app/frame.css` lays out the frame from them. A test fails if a colour is written anywhere else.
+- **It is a desktop program.** Buttons keep the arrow cursor, the app's own words cannot be selected, the window is dragged by its bar and only the content scrolls. The rules are in `.claude/skills/lammy-10k/SKILL.md`, and `src/app/desktop.node.test.ts` holds the code to them.
+- **Interface work follows four skills** in `.claude/skills`, which Claude Code picks up when it is opened here. `README.md` in that folder says where each came from.
 - **A new screen** goes in the pane as `<main className="screen …" data-arrow-nav="focus">`. A new action goes in the palette's list in `src/app/App.tsx`. A test fails if a screen cannot be walked with `J` and `K`.
 - **The example sets are built by scripts:** `tools/build-flags-deck.mjs` and `tools/build-canada-deck.mjs` from Anki decks in `anki_decks_playground/` (not in the repository), `tools/build-anatomy-decks.mjs` from the Z-Anatomy model, and `tools/build-solids-deck.mjs`.
-- **The plans** are `plan.html` (the first version) and `plan-next.html` (what came after, with a record of what was built and what was not).
+- **The plans** are `plan.html` (the first version), `plan-next.html` (what came after, with a record of what was built and what was not) and `plan-3.html` (what comes now).
 
 ## Not built yet
 
@@ -347,6 +361,12 @@ cd src-tauri && cargo test --lib
 - **Picking a 3D view by turning the model,** and a part by clicking it. Views are picked from a menu.
 - **Editing a record from `Ctrl+M`.** The edit page changes one card of it, in the database.
 - **Switching a kind of card off** for a set of records.
-- **A help page.**
+- **A walkthrough for first-time users.** The list of keys (`F1`) is the only help so far. It is planned last, in `plan-3.html`.
 - **Image occlusion, a general Anki import, audio prompts, a hint key, fitting the scheduler to your own log, backup.** These are in the plan's Later list.
 - **An installer.** `npm run tauri build` is untried.
+
+## Licence
+
+Type Card is made by Lammy 10K and is open source under the MIT licence: see `LICENSE`. That covers the code. The example sets carry the licences of where they came from, as [Sets](#sets) says.
+
+It collects no data. Nothing you do in it is measured or sent anywhere, and it makes no connection to the internet. Your sets and your progress are files in your vault.

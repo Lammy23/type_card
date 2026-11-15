@@ -5,11 +5,11 @@ import { stampOf } from '../core/review.ts'
 import { judge, openSet, withItemEdit, withList, type SetSource } from '../core/set-edit.ts'
 import { restorePlan, type SavedSession, type SessionPlan } from '../core/session.ts'
 import { bestRun, runsOf } from '../core/runs.ts'
-import { NEW_PER_DAY, lessonLength, lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
+import { lessonLength, lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
 import type { Store } from '../storage/store.ts'
 import { openBrowserVault, removeBrowserDeck, restoreBrowserDecks } from '../vault/browser.ts'
-import { isDesktop, rememberedVault, rememberVault } from '../vault/index.ts'
+import { isDesktop, knownVaults, rememberedVault, rememberVault, vaultName } from '../vault/index.ts'
 import {
   addAgentKit,
   addExamples,
@@ -26,13 +26,17 @@ import {
   updateExamples,
 } from '../vault/tauri.ts'
 import { canCompact, restoreCompact, setCompact, useCompact } from './compact.ts'
-import { Frame, TODAY, type NavRow } from './Frame.tsx'
+import { Frame, TODAY, toggleSidebar, type NavRow } from './Frame.tsx'
 import { useHoldRepeat } from './hold.ts'
+import { isBrandLook, resetLook, updateSettings } from '../settings.ts'
+import { chordOf, HELP_CHORDS } from '../shortcuts.ts'
+import { FONT_THEMES, THEMES } from '../theme.ts'
 import { useArrowNav } from './keys.ts'
+import { KeysPanel } from './KeysPanel.tsx'
 import { Palette, type Command } from './Palette.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
 import { SetPane, type SetTab } from './SetPane.tsx'
-import { SettingsScreen } from './SettingsScreen.tsx'
+import { SettingsScreen, useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
 import {
   approveDeck,
@@ -51,6 +55,7 @@ import {
 import type { SummaryActions } from './Summary.tsx'
 import { TodayPane, type Notice } from './TodayPane.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
+import { Window } from './WindowBar.tsx'
 
 type Boot =
   | { status: 'loading' }
@@ -84,6 +89,8 @@ export function App() {
   const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
   const muted = useMuted()
   const compact = useCompact()
+  const settings = useSettings()
+  const { sidebarOpen, theme: themeId, fonts: fontsId, newPerDay } = settings
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
   const [staleClosed, setStaleClosed] = useState(false)
@@ -91,12 +98,29 @@ export function App() {
   useArrowNav()
   useHoldRepeat()
 
+  /** The list of every key, open over whatever is on screen: the frame, a session, Settings. */
+  const [keysOpen, setKeysOpen] = useState(false)
+  const ready = boot.status === 'ready'
+  useEffect(() => {
+    if (!ready) return
+    // Heard last, after every screen has had its say, so a key being taken as a new shortcut never gets here.
+    const onKey = (event: KeyboardEvent) => {
+      const chord = chordOf(event)
+      if (event.defaultPrevented || !chord || !HELP_CHORDS.includes(chord)) return
+      event.preventDefault()
+      setKeysOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [ready])
+
   /** `keep` leaves the screen and the chosen set as they are: the same vault is being read again. */
   const open = async (load: () => Promise<Study>, describe: string, keep = false) => {
     if (!keep) setBoot({ status: 'loading' })
     try {
       const study = await load()
-      rememberVault(study.vault.path)
+      // The browser preview has no folder, so there is nothing to remember.
+      if (study.vault.path !== null) rememberVault(study.vault.path)
       setSaveError(null)
       if (!keep) {
         setOfferClosed(false)
@@ -180,13 +204,19 @@ export function App() {
 
   if (boot.status === 'loading') {
     return (
-      <main className="screen splash">
-        <p className="note">Opening…</p>
-      </main>
+      <Window>
+        <main className="screen splash">
+          <p className="note">Opening…</p>
+        </main>
+      </Window>
     )
   }
   if (boot.status === 'choose') {
-    return <VaultScreen error={boot.error} onOpen={openPath} />
+    return (
+      <Window>
+        <VaultScreen error={boot.error} onOpen={openPath} />
+      </Window>
+    )
   }
 
   const { study } = boot
@@ -194,6 +224,7 @@ export function App() {
   const memory = progress.memory
   const today = dayOf(Date.now())
   const home = () => setRoute({ name: 'home' })
+  const keysPanel = keysOpen && <KeysPanel onClose={() => setKeysOpen(false)} />
   const offered = !offerClosed ? (vault.newExamples ?? []).filter((example) => example.fresh) : []
   const stale = !staleClosed ? (vault.staleExamples ?? []) : []
 
@@ -379,34 +410,45 @@ export function App() {
       const hasMore = statusOf(deck, memory, day).fresh.length > 0
       if (!hasMore) return { primary: { label: 'Done', run: home } }
       // Past the day's limit the next lesson is still there, but no longer the default.
-      return newItemsLeft(memory, day) > 0
+      return newItemsLeft(memory, day, newPerDay) > 0
         ? { primary: { label: 'Next lesson', run: () => learn(deck) } }
         : { primary: { label: 'Done', run: home }, secondary: { label: 'One more lesson', run: () => learn(deck) } }
     }
     return (
-      <PlayScreen
-        key={route.run}
-        plan={route.plan}
-        title={route.title}
-        recorder={progress}
-        today={today}
-        bestMs={route.bestMs}
-        restore={route.restore}
-        editor={editor}
-        onPause={
-          route.plan.kind === 'lesson' && route.deckId !== null
-            ? (saved) => keepPaused(study, route.deckId ?? '', saved, setSaveError)
-            : undefined
-        }
-        actions={actions}
-        onExit={home}
-      />
+      <>
+        <PlayScreen
+          key={route.run}
+          plan={route.plan}
+          title={route.title}
+          recorder={progress}
+          today={today}
+          bestMs={route.bestMs}
+          restore={route.restore}
+          editor={editor}
+          onPause={
+            route.plan.kind === 'lesson' && route.deckId !== null
+              ? (saved) => keepPaused(study, route.deckId ?? '', saved, setSaveError)
+              : undefined
+          }
+          onQuit={
+            route.plan.kind === 'lesson' && route.deckId !== null
+              ? () => {
+                  keepPaused(study, route.deckId ?? '', null, setSaveError)
+                  home()
+                }
+              : undefined
+          }
+          actions={actions}
+          onExit={home}
+        />
+        {keysPanel}
+      </>
     )
   }
 
   const statuses = vault.decks.map((deck) => statusOf(deck, memory, today))
   const dueTotal = statuses.reduce((sum, status) => sum + status.due.length, 0)
-  const newLeft = newItemsLeft(memory, today)
+  const newLeft = newItemsLeft(memory, today, newPerDay)
   const current = vault.decks.find((deck) => deck.id === openId) ?? null
   /** The open set, when it has items waiting to be looked over. Nothing new from it is taught until then. */
   const toCheck = current && checking.has(current.id) ? current : null
@@ -544,6 +586,18 @@ export function App() {
         ...(waiting ? [{ label: `Check: ${deck.name}`, keys: 'C', run: () => check(deck) }] : []),
         ...(status.due.length > 0 ? [{ label: `Review: ${deck.name} (${status.due.length})`, run: () => reviewSet(deck) }] : []),
         ...(!waiting && study.paused.has(deck.id) ? [{ label: `Resume lesson: ${deck.name}`, keys: 'L', run: () => learn(deck) }] : []),
+        // A lesson left with Escape is kept as it was. Dropping it lets the next one start afresh, with the set as it is now.
+        ...(study.paused.has(deck.id)
+          ? [
+              {
+                label: `Drop lesson: ${deck.name}`,
+                run: () => {
+                  keepPaused(study, deck.id, null, setSaveError)
+                  refresh()
+                },
+              },
+            ]
+          : []),
         ...(!waiting && !study.paused.has(deck.id) && lesson > 0 ? [{ label: `Learn: ${deck.name}`, keys: 'L', run: () => learn(deck) }] : []),
         ...(!waiting && status.untested.length > 0 ? [{ label: `Pre-test: ${deck.name}`, keys: 'P', run: () => pretest(deck) }] : []),
         ...(!waiting ? [{ label: `Speedrun: ${deck.name}`, keys: 'S', run: () => speedrun(deck) }] : []),
@@ -568,9 +622,26 @@ export function App() {
       ]
     }),
     { label: 'Settings', keys: 'Ctrl+,', run: () => setOverlay('settings') },
+    { label: 'Keys and shortcuts', keys: 'F1', run: () => setKeysOpen(true) },
+    { label: sidebarOpen ? 'Sidebar: hide' : 'Sidebar: show', keys: 'Ctrl+B', run: toggleSidebar },
+    ...THEMES.filter((theme) => theme.id !== themeId).map((theme) => ({ label: `Theme: ${theme.name}`, run: () => updateSettings({ theme: theme.id }) })),
+    ...FONT_THEMES.filter((fonts) => fonts.id !== fontsId).map((fonts) => ({ label: `Fonts: ${fonts.name}`, run: () => updateSettings({ fonts: fonts.id }) })),
+    ...(isBrandLook(settings) ? [] : [{ label: 'Appearance: reset to the brand colours and fonts', run: resetLook }]),
     { label: muted ? 'Sound: turn on' : 'Sound: turn off', keys: 'F2', run: () => setMuted(!muted) },
     ...(canCompact ? [{ label: compact ? 'Window: full size' : 'Window: compact, on top', keys: 'F3', run: () => void setCompact(!compact) }] : []),
     ...(switchVault ? [{ label: 'Switch vault', run: switchVault }] : []),
+    // The other vaults opened on this computer, each one step away.
+    ...(isDesktop
+      ? knownVaults()
+          .filter((path) => path !== vault.path)
+          .map((path) => ({
+            label: `Open vault: ${vaultName(path)}`,
+            run: () => {
+              void vault.store.close().catch(() => {})
+              void openPath(path)
+            },
+          }))
+      : []),
     ...(vault.agentKit === 'absent' && vault.path !== null ? [{ label: 'Add the files for agents to this vault', run: () => void addKit().catch(report) }] : []),
     ...(vault.newExamples ?? []).map((example) => ({ label: `Add example set: ${example.name}`, run: () => void addSets([example]).catch(report) })),
   ]
@@ -591,11 +662,12 @@ export function App() {
         open={current ? current.id : TODAY}
         onOpen={show}
         dueTotal={dueTotal}
-        newDone={NEW_PER_DAY - newLeft}
-        newLimit={NEW_PER_DAY}
+        newDone={Math.max(0, newPerDay - newLeft)}
+        newLimit={newPerDay}
         saveError={saveError}
         onPalette={() => setOverlay('palette')}
         onSettings={() => setOverlay('settings')}
+        onKeys={() => setKeysOpen(true)}
         onSwitchVault={switchVault}
         onKey={onKey}
       >
@@ -654,6 +726,7 @@ export function App() {
             checking={checking}
             paused={study.paused}
             newLeft={newLeft}
+            newLimit={newPerDay}
             notices={notices}
             onOpen={(deck) => show(deck.id)}
             onReview={review}
@@ -671,6 +744,7 @@ export function App() {
           onExit={() => setOverlay(null)}
         />
       )}
+      {keysPanel}
     </>
   )
 }

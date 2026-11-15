@@ -245,7 +245,11 @@ export function SetPane(props: Props) {
       <header className="pane-head">
         <div>
           <h1>{deck.name}</h1>
-          <p className="pane-meta">{facts.join(' · ')}</p>
+          <p className="pane-meta">
+            {facts.map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </p>
         </div>
         <div className="pane-actions">
           {/* On the Check tab the button to press is Approve, in the table's own head. */}

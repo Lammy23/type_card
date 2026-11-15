@@ -6,6 +6,9 @@ import { cliBundle } from './tools/bundle-cli.ts'
 const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
+  // The version in package.json, for the About panel.
+  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '') },
+
   plugins: [react(), cliBundle()],
 
   // Keep Rust compiler output visible when Vite starts under `tauri dev`.

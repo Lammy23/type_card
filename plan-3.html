@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Type Card Plan Three</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column with a section rail on wide screens. Index-card ruled
+   lines are the only ornament; the typing pad is the single raised object. */
+:root {
+  --paper: #F5F7FA;
+  --card: #FFFFFF;
+  --ink: #17202B;
+  --ink-soft: #4C596B;
+  --rule: #D3DDEB;
+  --rule-strong: #AEBDD4;
+  --accent: #2353C4;
+  --margin: #C7403A;
+  --again: #BC3832;
+  --hard: #96590A;
+  --good: #1C7A4B;
+  --easy: #1B6AA8;
+  --key: #EDF1F6;
+  --code: #EBEFF5;
+  --shadow: rgba(23, 32, 43, 0.22);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+    --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+    --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+    --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10141A; --card: #171D26; --ink: #E5EAF1; --ink-soft: #98A5B6;
+  --rule: #252F3F; --rule-strong: #3B4960; --accent: #8DAEFF; --margin: #EE746D;
+  --again: #F07C75; --hard: #E3A450; --good: #5FCB92; --easy: #7DB9EE;
+  --key: #212936; --code: #1A212C; --shadow: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--font-body); }
+.page {
+  max-width: 1120px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 48px;
+}
+.main { display: grid; gap: 56px; min-width: 0; }
+.main > section, .masthead { display: grid; gap: 16px; min-width: 0; }
+.main > section > *, .masthead > * { min-width: 0; }
+
+/* rail */
+.rail ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.rail a { color: var(--ink-soft); text-decoration: none; font-size: 0.85rem; }
+.rail a:hover { color: var(--accent); }
+.rail-label { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 8px; }
+@media (min-width: 1080px) {
+  .page { grid-template-columns: 170px minmax(0, 1fr); }
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; }
+  .rail ul { flex-direction: column; gap: 7px; }
+}
+
+/* type */
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.1rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; border-top: 1px solid var(--rule); padding-top: 20px; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 8px; }
+h4 { font-size: 0.72rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+ul, ol { margin: 0; padding-left: 1.25em; max-width: 68ch; display: grid; gap: 8px; }
+code { font: 0.86em var(--font-mono); background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { margin: 0; background: var(--code); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 0.8rem/1.55 var(--font-mono); }
+pre code { background: none; padding: 0; font-size: 1em; }
+.eyebrow { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.note { color: var(--ink-soft); font-size: 0.9rem; }
+
+/* masthead: index-card margin line */
+.masthead { border-top: 3px solid var(--margin); padding-top: 22px; }
+.lede { font-size: 1.15rem; line-height: 1.55; max-width: 60ch; }
+.decisions { margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 0 28px; }
+.decisions > div { border-top: 1px solid var(--rule); padding: 14px 0 6px; display: grid; gap: 4px; align-content: start; }
+.decisions dt { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.decisions dd { margin: 0; }
+.decisions .pick { font: 600 1.05rem/1.3 var(--font-display); }
+.decisions .why { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5; }
+
+/* tables */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+.scroll table { min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); }
+th:last-child, td:last-child { padding-right: 0; }
+thead th { font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); border-bottom-color: var(--rule-strong); white-space: nowrap; }
+tbody th { font-weight: 600; }
+.num { font-family: var(--font-mono); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.chip { display: inline-block; font: 600 0.74rem var(--font-body); letter-spacing: 0.03em; padding: 1px 9px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+.chip-again { color: var(--again); } .chip-hard { color: var(--hard); }
+.chip-good { color: var(--good); } .chip-easy { color: var(--easy); }
+
+/* rule list */
+.rules { margin: 0; display: grid; gap: 0; }
+.rules > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 24px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.rules dt { font-weight: 600; }
+.rules dd { margin: 0; max-width: 62ch; }
+@media (min-width: 720px) { .rules > div { grid-template-columns: 190px minmax(0, 1fr); } }
+
+/* demo */
+.demo { background: var(--card); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: 0 14px 34px -22px var(--shadow); overflow: hidden; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
+.demo-round { font: 500 0.84rem var(--font-mono); }
+.demo-count { font: 400 0.84rem var(--font-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.demo-spacer { flex: 1 1 auto; }
+.btn { font: 500 0.84rem var(--font-body); color: var(--ink); background: var(--key); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.pad { position: relative; margin: 0; padding: 30px 16px 34px; min-height: 268px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; place-items: center; }
+.pad:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pad-card { display: grid; justify-items: center; gap: 16px; min-width: 0; max-width: 100%; }
+.tile { position: relative; width: 92px; height: 92px; border: 1.5px solid var(--ink); border-radius: 4px; display: grid; place-items: center; }
+.tile-num { position: absolute; top: 6px; left: 8px; font: 500 0.7rem var(--font-mono); color: var(--ink-soft); }
+.tile-sym { font: 700 2.5rem/1 var(--font-display); }
+.answer { font: 500 clamp(1.5rem, 6vw, 2.3rem)/1.25 var(--font-mono); letter-spacing: 0.02em; min-height: 1.25em; white-space: pre; max-width: 100%; overflow: hidden; }
+.answer .typed { font-weight: 700; }
+.answer .ghost { color: var(--ink-soft); font-weight: 400; }
+.answer .ghost.small { font-size: 0.5em; letter-spacing: 0; vertical-align: 0.25em; color: var(--ink-soft); }
+.answer.is-fix .ghost { color: var(--again); }
+.caret { display: inline-block; width: 2px; height: 1em; margin: 0 1px; background: var(--accent); vertical-align: -0.14em; visibility: hidden; }
+.pad:focus-within .caret { visibility: visible; animation: blink 1.1s steps(1) infinite; }
+.clue { margin: 0; min-height: 1.6em; text-align: center; color: var(--ink-soft); font-size: 0.94rem; }
+.answer.is-fix + .clue { color: var(--ink); }
+.pad-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; cursor: text; }
+.pad-hint { position: absolute; left: 0; right: 0; bottom: 9px; margin: 0; text-align: center; max-width: none; font: 500 0.8rem var(--font-body); color: var(--accent); pointer-events: none; }
+.pad:focus-within .pad-hint { visibility: hidden; }
+.summary { padding: 18px 16px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; gap: 12px; }
+.demo-log { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.demo-log ol { list-style: none; padding: 0; max-width: none; gap: 5px; min-height: 9.4em; align-content: start; }
+.demo-log li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 0.8rem/1.5 var(--font-mono); }
+.demo-log .tag { color: var(--ink-soft); }
+.demo-log .empty { font-family: var(--font-body); color: var(--ink-soft); }
+.pad-card.is-new { animation: slide 0.2s ease-out; }
+.answer.is-wrong { animation: shake 0.16s linear; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes slide { from { transform: translateX(26px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .pad-card.is-new, .answer.is-wrong, .pad:focus-within .caret { animation: none; } }
+
+/* figures */
+.fig { margin: 0; display: grid; gap: 10px; }
+.fig > *, .summary > * { min-width: 0; }
+.fig figcaption { color: var(--ink-soft); font-size: 0.9rem; max-width: 68ch; }
+.dg { display: block; width: 100%; min-width: 660px; height: auto; color: var(--ink); }
+.dg text { font-family: var(--font-body); font-size: 12px; fill: currentColor; }
+.dg .t { font-weight: 600; font-size: 12.5px; }
+.dg .sub { fill: var(--ink-soft); font-size: 11px; }
+.dg .cap { fill: var(--ink-soft); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; }
+.dg .box { fill: var(--card); stroke: currentColor; stroke-width: 1.2; }
+.dg .box-hot { fill: var(--card); stroke: var(--accent); stroke-width: 2.2; }
+.dg .frame { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.dg .ln { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.dg .ln-soft { fill: none; stroke: var(--rule-strong); stroke-width: 1.2; }
+.dg .ln-hot { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.dg .ah { fill: currentColor; }
+.dg .ah-hot { fill: var(--accent); }
+.dg .hot-text { fill: var(--accent); font-weight: 600; }
+
+/* milestones */
+.ms { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+.ms-id { font: 700 1.15rem/1.3 var(--font-display); color: var(--accent); }
+.ms-size { display: block; font: 600 0.68rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.ms-body { display: grid; gap: 6px; min-width: 0; }
+.ms-body h3 { margin: 0; }
+.ms-body p { max-width: 66ch; }
+.done { font-size: 0.92rem; }
+.done b { font-weight: 600; }
+.sources { font-size: 0.86rem; color: var(--ink-soft); border-top: 1px solid var(--rule); padding-top: 18px; display: grid; gap: 8px; }
+.sources ul { gap: 4px; max-width: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail-label">On this page</p>
+    <ul>
+      <li><a href="#top">Where things stand</a></li>
+      <li><a href="#built">Built so far</a></li>
+      <li><a href="#walkthrough">Walkthrough</a></li>
+      <li><a href="#order">Order of work</a></li>
+      <li><a href="#carried">Carried over</a></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+    <header class="masthead" id="top">
+      <p class="eyebrow">Plan three · started 14 November 2026</p>
+      <h1>Type Card, the road to other people</h1>
+      <p class="lede">The first plan built the app and the second built what surrounds it: agents, the frame, the MCP server and the editor. Alpha testers are now using it, so this plan is for what they ask for and for what a first-time user needs. It has one scheduled piece so far, the walkthrough, and that one is deliberately last.</p>
+    </header>
+
+    <section id="built">
+      <h2>Built so far</h2>
+      <p>Asked for on 14 November and built the same day, before this plan had milestones.</p>
+      <dl class="rules">
+        <div><dt>Design 3.0</dt><dd>The brand's look: Lammy 10K's near-black, white and gold, its tall display face for names and for the line a session ends on, and the <code>10K</code> mark in the corner. Colours are themes now, plain objects in <code>src/theme.ts</code>: Lammy 10K, Paper and Slate, with an accent of your own in Settings. Fonts are themes too, chosen apart from the colours: the brand's pair, Classic, Book and Mono. One button puts colours and fonts back to the brand's. The window has a bar of its own that it is dragged by, with the box to go anywhere in the middle of it. The sidebar can be dragged wider, and put away with <code>Ctrl+B</code>. Buttons keep the arrow, the app's own words do not select, and only the content scrolls. Four skills in <code>.claude/skills</code> guided it and guide what comes next: <code>frontend-design</code>, <code>emil-design-eng</code>, <code>web-design-guidelines</code> and <code>lammy-10k</code>, the last written for this and for every other program of yours.</dd></div>
+        <div><dt>New items a day</dt><dd>The limit of 16 is a setting now, under Lessons, from 1 to 99.</dd></div>
+        <div><dt>The list of keys</dt><dd><code>F1</code> or <code>Ctrl+/</code> from anywhere, and <code>?</code> in the frame, lists every key with the keys of the place you are in first. <code>→</code> now steps from the sidebar into the pane.</dd></div>
+        <div><dt>Known vaults</dt><dd>Every vault you open is remembered. The screen for choosing a vault lists them, most recent first, and so does the palette. A vault can be taken off the list without touching its folder.</dd></div>
+        <div><dt>Quitting a session</dt><dd><code>Esc</code> still leaves and keeps a lesson to resume. <code>Ctrl+Q</code>, or the Quit button, leaves and drops it, so the next lesson starts afresh. A lesson already left can be dropped from the palette.</dd></div>
+        <div><dt>Flags, best known first</dt><dd>Alpha testers asked for it. Flags of the world now teaches the widely known countries first and works out to the obscure ones, then the territories. Only that set changed.</dd></div>
+      </dl>
+    </section>
+
+    <section id="walkthrough">
+      <h2>Walkthrough</h2>
+      <p>An interactive first run, so a new user knows where everything is: the sidebar and the pane, the palette, a first lesson through Copy, Cue and Recall, where progress shows, and where the list of keys is.</p>
+      <p>It is scheduled for the end of development, on purpose. A walkthrough points at things on screen, and every change to the frame would break it. It is written once the screens have stopped moving.</p>
+      <dl class="rules">
+        <div><dt>Open questions</dt><dd>Whether it is a tour laid over the real app or a short set that teaches the app by being studied. Whether it can be run again later, from the palette. What it does in a vault that already has progress.</dd></div>
+      </dl>
+    </section>
+
+    <section id="order">
+      <h2>Order of work</h2>
+      <p>Milestones are added here as they are agreed. The walkthrough stays at the bottom.</p>
+      <div>
+        <div class="ms">
+          <div><span class="ms-id">P-last</span><span class="ms-size">Medium</span></div>
+          <div class="ms-body">
+            <h3>Interactive walkthrough <span class="chip chip-hard">At the end</span></h3>
+            <p>The first run described above.</p>
+            <p class="done"><b>Done when</b> someone who has never seen the app opens it, is shown the frame, the palette and the keys, finishes one lesson, and can find all of them again without help.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="carried">
+      <h2>Carried over</h2>
+      <p>Still open from the second plan, <code>plan-next.html</code>. None is scheduled here yet.</p>
+      <dl class="rules">
+        <div><dt>Sync-safe progress (N4)</dt><dd>Per-device logs and a merge on open, so a vault in a synced folder is safe on two desktops. Put off on 14 November.</dd></div>
+        <div><dt>Turning a 3D model to set its view</dt><dd>Left out when N6 was closed. It needs the format to hold an exact angle, not only one of six names.</dd></div>
+        <div><dt>The Later list</dt><dd>Image occlusion, Anki import, audio prompts, a hint key, fitting the scheduler, backup.</dd></div>
+        <div><dt>Settings by keyboard</dt><dd>The sections of Settings cannot be reached with the arrows, only with <code>Tab</code>. Found while writing the list of keys.</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+</body>
+</html>

@@ -8,11 +8,12 @@ import { Carousel, isPicture } from './Carousel.tsx'
 import { PromptView } from './PromptView.tsx'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { play, setMuted, useMuted } from './sound.ts'
+import { Window, WindowBar } from './WindowBar.tsx'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from './format.ts'
 import { getSettings, shortcuts, spellingRules } from '../settings.ts'
-import { describe, pressed } from '../shortcuts.ts'
+import { describe, pressed, QUIT_CHORD } from '../shortcuts.ts'
 import { EditScreen } from './EditScreen.tsx'
 import { Keyboard } from './Keyboard.tsx'
 import { nextKey } from './keyboard-layout.ts'
@@ -34,6 +35,12 @@ interface Props {
    * null once it is over, so an unfinished lesson can be taken up later.
    */
   onPause?: (saved: SavedSession | null) => void
+  /**
+   * Leave for good: whatever was kept to resume is dropped. Given for a
+   * lesson, which is the one kind of session Escape keeps. Without it,
+   * quitting is the same as leaving.
+   */
+  onQuit?: () => void
   /** Opens questions for editing. Without it the edit shortcut does nothing. */
   editor?: ItemEditor
   /** What the summary offers next. Called once the session is over. */
@@ -46,7 +53,7 @@ const SINGLE_ROUND_NAME: Record<StudyMode, string> = { lesson: 'Recall', review:
 
 /** One sitting, played on the keyboard alone. */
 export function PlayScreen(props: Props) {
-  const { plan, title, recorder, today, bestMs = null, restore = null, onPause, editor, actions, onExit } = props
+  const { plan, title, recorder, today, bestMs = null, restore = null, onPause, onQuit, editor, actions, onExit } = props
   const [session] = useState(
     () =>
       new Session(plan, {
@@ -154,8 +161,8 @@ export function PlayScreen(props: Props) {
   }, [pendingUntil, session])
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    // The edit page has the keyboard while it is open.
-    if (editing) return
+    // The edit page has the keyboard while it is open, and so does a panel over the session: the list of keys.
+    if (editing || document.querySelector('dialog[open]')) return
     const keys = shortcuts()
     if (editor && pressed(event, keys.edit)) {
       event.preventDefault()
@@ -190,6 +197,14 @@ export function PlayScreen(props: Props) {
       event.preventDefault()
       event.stopPropagation()
       onExit()
+      return
+    }
+    if (pressed(event, QUIT_CHORD)) {
+      event.preventDefault()
+      event.stopPropagation()
+      // Once the session is over there is nothing left to drop.
+      if (snapshot.status === 'playing' && onQuit) onQuit()
+      else onExit()
       return
     }
     // Letters are for answers, so the mute is on a key that types nothing.
@@ -233,19 +248,21 @@ export function PlayScreen(props: Props) {
   if (editing && editor) {
     const state = editor.state(editing.deck, editing.item)
     return (
-      <EditScreen
-        deck={editing.deck}
-        item={editing.item}
-        original={state.original}
-        edit={state.edit}
-        turnedOff={state.turnedOff}
-        onSave={(edit, turnedOff) => {
-          editor.save(editing.deck, editing.item, edit, turnedOff)
-          // The card being asked takes up the new answers at once.
-          session.refresh()
-        }}
-        onClose={() => setEditing(null)}
-      />
+      <Window>
+        <EditScreen
+          deck={editing.deck}
+          item={editing.item}
+          original={state.original}
+          edit={state.edit}
+          turnedOff={state.turnedOff}
+          onSave={(edit, turnedOff) => {
+            editor.save(editing.deck, editing.item, edit, turnedOff)
+            // The card being asked takes up the new answers at once.
+            session.refresh()
+          }}
+          onClose={() => setEditing(null)}
+        />
+      </Window>
     )
   }
   const keys = shortcuts()
@@ -254,12 +271,18 @@ export function PlayScreen(props: Props) {
   const heading = snapshot.status === 'playing' && plan.kind === 'review' ? `${title} · ${snapshot.deck.name}` : title
 
   return (
-    <main className="screen play">
-      {/* One thin bar: the way out, what is being played, how far along it is, and how it is going. */}
-      <header className="playbar">
+    <div className="window">
+      {/* One thin bar, which is the window's own: the way out, what is being played, how far along it is, and how it is going. */}
+      <WindowBar className="playbar">
         <button type="button" className="btn btn-quiet" tabIndex={-1} onClick={onExit}>
           Esc
         </button>
+        {/* Escape keeps a lesson to resume. This drops it, so the next one starts afresh. */}
+        {onQuit && snapshot.status === 'playing' && (
+          <button type="button" className="btn btn-quiet" tabIndex={-1} title={`Leave and drop this lesson (${QUIT_CHORD})`} onClick={onQuit}>
+            Quit
+          </button>
+        )}
         <h1 className="playbar-title">{heading}</h1>
         <ol className="rounds" aria-label="Progress">
           {snapshot.rounds.map((round, index) => {
@@ -273,7 +296,7 @@ export function PlayScreen(props: Props) {
                   {active ? round.done + 1 : round.done} / {round.total}
                 </span>
                 <span className="round-bar">
-                  <span style={{ width: `${(round.done / round.total) * 100}%` }} />
+                  <span style={{ transform: `scaleX(${round.done / round.total})` }} />
                 </span>
               </li>
             )
@@ -298,119 +321,121 @@ export function PlayScreen(props: Props) {
             <dd>{formatPercent(snapshot.stats.accuracy)}</dd>
           </div>
         </dl>
-      </header>
+      </WindowBar>
 
-      {snapshot.status === 'playing' ? (
-        <form
-          className="pad"
-          ref={padRef}
-          data-turns={canTurn || undefined}
-          autoComplete="off"
-          onPointerDown={(event) => {
-            if (canTurn && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
-          }}
-          onPointerMove={(event) => {
-            // A prompt with depth turns under the pointer while the button is down.
-            if (!canTurn || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-            const prompt = padRef.current?.querySelector<HTMLElement>(".slide[data-slot='current'] .prompt")
-            if (prompt) rendererFor(snapshot.item.prompt.type).turn?.(prompt, event.movementX, event.movementY)
-          }}
-          data-looking-back={viewed ? true : undefined}
-          data-keyboard={(getSettings().keyboard && !compact) || undefined}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (viewed) setViewKey(null)
-            else session.enter()
-          }}
-        >
-          <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} models={models} />
-          {viewed ? (
-            <PastLine past={viewed} />
-          ) : (
-            <>
-              <AnswerLine snapshot={snapshot} />
-              <Message snapshot={snapshot} />
-            </>
-          )}
-          {getSettings().keyboard && !compact && (
-            <Keyboard
-              next={
-                viewed
-                  ? null
-                  : nextKey({
-                      mode: snapshot.mode,
-                      target: snapshot.target,
-                      buffer: snapshot.buffer,
-                      folding: snapshot.deck.fold,
-                      autoCheck: getSettings().autoCheck,
-                    })
-              }
-              rejections={snapshot.rejections}
-            />
-          )}
-          <input
-            ref={inputRef}
-            className="pad-input"
-            type="text"
-            inputMode="text"
-            autoFocus
+      <main className="screen play">
+        {snapshot.status === 'playing' ? (
+          <form
+            className="pad"
+            ref={padRef}
+            data-turns={canTurn || undefined}
             autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="Type the answer. Press Enter to check, or when you do not know."
-            value={snapshot.buffer}
-            onChange={(event) => {
-              setViewKey(null)
-              session.setText(event.target.value)
+            onPointerDown={(event) => {
+              if (canTurn && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
             }}
-            onKeyDown={(event) => {
-              // The caret always sits at the end of the line.
-              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
-                event.preventDefault()
-              }
+            onPointerMove={(event) => {
+              // A prompt with depth turns under the pointer while the button is down.
+              if (!canTurn || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+              const prompt = padRef.current?.querySelector<HTMLElement>(".slide[data-slot='current'] .prompt")
+              if (prompt) rendererFor(snapshot.item.prompt.type).turn?.(prompt, event.movementX, event.movementY)
             }}
-          />
-          <p className="pad-hint">
+            data-looking-back={viewed ? true : undefined}
+            data-keyboard={(getSettings().keyboard && !compact) || undefined}
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (viewed) setViewKey(null)
+              else session.enter()
+            }}
+          >
+            <Carousel cards={(viewed && session.cardsAround(viewed.key)) || snapshot.cards} pictures={pictures} models={models} />
             {viewed ? (
-              <>
-                Looking back, {history.length - viewIndex} {history.length - viewIndex === 1 ? 'card' : 'cards'} before the
-                question · <kbd>{describe(keys.back)}</kbd> <kbd>{describe(keys.forward)}</kbd> to move ·{' '}
-                <kbd>{describe(keys.current)}</kbd> or type to return
-                {editor && (
-                  <>
-                    {' '}
-                    · <kbd>{describe(keys.edit)}</kbd> to edit
-                  </>
-                )}
-              </>
+              <PastLine past={viewed} />
             ) : (
               <>
-                {hintFor(snapshot)}
-                {canTurn && ' · drag to turn'}
-                {history.length > 0 && (
-                  <>
-                    {' '}
-                    · <kbd>{describe(keys.back)}</kbd> look back
-                  </>
-                )}
+                <AnswerLine snapshot={snapshot} />
+                <Message snapshot={snapshot} />
               </>
             )}
-          </p>
-        </form>
-      ) : (
-        next && (
-          <Summary
-            snapshot={snapshot}
-            title={title}
-            today={today}
-            run={plan.kind === 'speedrun' ? { ...clockOf(session), best: bestMs } : undefined}
-            actions={next}
-            onExit={onExit}
-          />
-        )
-      )}
-    </main>
+            {getSettings().keyboard && !compact && (
+              <Keyboard
+                next={
+                  viewed
+                    ? null
+                    : nextKey({
+                        mode: snapshot.mode,
+                        target: snapshot.target,
+                        buffer: snapshot.buffer,
+                        folding: snapshot.deck.fold,
+                        autoCheck: getSettings().autoCheck,
+                      })
+                }
+                rejections={snapshot.rejections}
+              />
+            )}
+            <input
+              ref={inputRef}
+              className="pad-input"
+              type="text"
+              inputMode="text"
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Type the answer. Press Enter to check, or when you do not know."
+              value={snapshot.buffer}
+              onChange={(event) => {
+                setViewKey(null)
+                session.setText(event.target.value)
+              }}
+              onKeyDown={(event) => {
+                // The caret always sits at the end of the line.
+                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+                  event.preventDefault()
+                }
+              }}
+            />
+            <p className="pad-hint">
+              {viewed ? (
+                <>
+                  Looking back, {history.length - viewIndex} {history.length - viewIndex === 1 ? 'card' : 'cards'} before the
+                  question · <kbd>{describe(keys.back)}</kbd> <kbd>{describe(keys.forward)}</kbd> to move ·{' '}
+                  <kbd>{describe(keys.current)}</kbd> or type to return
+                  {editor && (
+                    <>
+                      {' '}
+                      · <kbd>{describe(keys.edit)}</kbd> to edit
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  {hintFor(snapshot)}
+                  {canTurn && ' · drag to turn'}
+                  {history.length > 0 && (
+                    <>
+                      {' '}
+                      · <kbd>{describe(keys.back)}</kbd> look back
+                    </>
+                  )}
+                </>
+              )}
+            </p>
+          </form>
+        ) : (
+          next && (
+            <Summary
+              snapshot={snapshot}
+              title={title}
+              today={today}
+              run={plan.kind === 'speedrun' ? { ...clockOf(session), best: bestMs } : undefined}
+              actions={next}
+              onExit={onExit}
+            />
+          )
+        )}
+      </main>
+    </div>
   )
 }
 

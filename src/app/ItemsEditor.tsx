@@ -19,6 +19,13 @@ interface Props {
   onPickPicture: (() => Promise<string | null>) | null
 }
 
+/**
+ * Drafts that are not on disk yet, by set: one with something still to fix,
+ * or one left before it was written. They last until the app is closed, and
+ * are dropped if the set's files change in the meantime.
+ */
+const unwritten = new Map<string, { rows: { key: number; entry: Json }[]; fresh: ReadonlySet<number>; deckJson: unknown; itemsJson: unknown }>()
+
 /** How long after the last change a draft that checks is written. */
 const SAVE_AFTER_MS = 600
 
@@ -32,11 +39,16 @@ const SAVE_AFTER_MS = 600
 export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Props) {
   const set = useMemo(() => (source ? openSet(source) : null), [source])
   // Each row keeps a key of its own, so a row that moves keeps its inputs and the focus in them.
-  const nextKey = useRef(0)
+  // A draft left unwritten the last time this set's table was open, if the files are still as they were then.
+  const [held] = useState(() => {
+    const draft = unwritten.get(deck.id)
+    return draft && draft.deckJson === source?.deckJson && draft.itemsJson === source?.itemsJson ? draft : null
+  })
+  const nextKey = useRef(held ? Math.max(-1, ...held.rows.map((row) => row.key)) + 1 : 0)
   const keyed = (list: readonly Json[]) => list.map((entry) => ({ key: nextKey.current++, entry }))
-  const [rows, setRows] = useState(() => keyed(set?.list ?? []))
+  const [rows, setRows] = useState(() => held?.rows ?? keyed(set?.list ?? []))
   /** Rows added here and not yet written with an id of the person's choosing. Only these may change their id. */
-  const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set())
+  const [fresh, setFresh] = useState<ReadonlySet<number>>(held?.fresh ?? new Set())
   const [confirming, setConfirming] = useState<number | null>(null)
   const [state, setState] = useState<'saved' | 'saving' | 'failed'>('saved')
   const [failure, setFailure] = useState<string | null>(null)
@@ -57,6 +69,13 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
   const judged = useMemo(() => (set ? judge(set, list) : null), [set, list])
   const after = useMemo(() => (set && onDisk.current ? withList(set, onDisk.current, list) : null), [set, list])
   const dirty = after !== null && onDisk.current !== undefined && (after.deckJson !== onDisk.current.deckJson || after.itemsJson !== onDisk.current.itemsJson)
+
+  // What is not on disk yet is kept for as long as it is not, so going to another tab or set and back loses nothing.
+  useEffect(() => {
+    const base = onDisk.current
+    if (dirty && base && !locked) unwritten.set(deck.id, { rows, fresh, deckJson: base.deckJson, itemsJson: base.itemsJson })
+    else unwritten.delete(deck.id)
+  }, [rows, fresh, dirty])
 
   // The files changed under the editor: an agent wrote the set, or the app read back what was saved here.
   useEffect(() => {
