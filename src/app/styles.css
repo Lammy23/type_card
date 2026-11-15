@@ -1,6 +1,8 @@
 /* Tokens and type come from the build plan (plan.html), so the app and the
    plan read as one thing. The red rule along the top of a card is the one
-   ornament: it is the margin line of an index card. */
+   ornament: it is the margin line of an index card.
+   Every token is defined here, once. frame.css, loaded after this file, lays
+   out the frame the working screens sit in and uses nothing but these. */
 :root {
   --paper: #f5f7fa;
   --card: #ffffff;
@@ -29,6 +31,20 @@
      On paper the edges are an ink line. */
   --model-fill: #cdb98f;
   --model-edge: #17202b;
+  /* Text on the accent, the fills under the pointer and under what is chosen, and the dimming behind a panel. */
+  --on-accent: #ffffff;
+  --hover: rgba(35, 83, 196, 0.06);
+  --selected: rgba(35, 83, 196, 0.11);
+  --scrim: rgba(23, 32, 43, 0.28);
+  /* One spacing scale, one radius and one height for a row or a button. Everything in the frame is built from these. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --radius: 4px;
+  --row: 28px;
   --font-display: 'Space Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
@@ -51,6 +67,10 @@
     --easy: #7db9ee;
     --key: #212936;
     --shadow: rgba(0, 0, 0, 0.6);
+    --on-accent: #0e1420;
+    --hover: rgba(141, 174, 255, 0.07);
+    --selected: rgba(141, 174, 255, 0.14);
+    --scrim: rgba(0, 0, 0, 0.5);
     /* On a dark surface the ramp runs the other way: brighter means stronger. */
     --recall-1: #184f95;
     --recall-2: #256abf;
@@ -82,7 +102,8 @@ body {
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 16px/1.6 var(--font-body);
+  /* The interface is one face at one size. The display face is for the card, the mono face for the answer. */
+  font: 13px/1.45 var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -208,28 +229,6 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 4px;
   padding: 0 5px;
-}
-
-/* ---- settings ------------------------------------------------------------ */
-
-.settings {
-  display: grid;
-  gap: 26px;
-  align-content: start;
-  max-width: 760px;
-}
-
-.setting-group {
-  display: grid;
-}
-
-.setting-group h2 {
-  font: 600 0.72rem var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--rule-strong);
 }
 
 .setting {
@@ -438,9 +437,7 @@ kbd {
 
 /* ---- home and vault screens ---------------------------------------------- */
 
-.home,
-.vault,
-.grid-screen {
+.vault {
   display: grid;
   gap: 22px;
   align-content: start;
@@ -464,189 +461,16 @@ kbd {
   letter-spacing: -0.02em;
 }
 
-.home-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-
-.vault-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  min-width: 0;
-  font-weight: 500;
-}
-
-.vault-name .btn {
-  white-space: nowrap;
-}
-
 .lede {
   font-size: 1.08rem;
   line-height: 1.55;
   max-width: 62ch;
 }
 
-.today {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 24px;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  padding: 16px 0;
-}
-
-.today-text {
-  display: grid;
-  gap: 2px;
-}
-
-.today h2 {
-  font: 600 0.72rem var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.today-count {
-  font: 500 1.5rem/1.3 var(--font-display);
-}
-
-.today-count b {
-  font-weight: 700;
-}
-
-.deck-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-}
-
-.deck {
-  display: grid;
-  gap: 8px;
-  background: var(--card);
-  border: 1px solid var(--rule-strong);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.deck[data-selected='true'] {
-  border-color: var(--accent);
-  box-shadow:
-    0 0 0 1px var(--accent),
-    0 14px 34px -22px var(--shadow);
-}
-
-.deck-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.deck-head h3 {
-  font-size: 1.3rem;
-  font-weight: 600;
-}
-
-.deck-size {
-  font: 0.84rem var(--font-mono);
-  color: var(--ink-soft);
-}
-
-.deck-about {
-  color: var(--ink-soft);
-  max-width: 68ch;
-}
-
-/* Part of the whole: mastered, then learned, with what is still new left empty. */
-.mastery {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 3px;
-  background: var(--rule);
-  overflow: hidden;
-}
-
-.mastery span {
-  display: block;
-  height: 100%;
-}
-
-.mastery-mastered {
-  background: var(--recall-5);
-}
-
-.mastery-learned {
-  background: var(--recall-2);
-}
-
-.deck-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  font: 0.84rem var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-}
-
-.deck-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-soft);
-  font-size: 0.86rem;
-}
-
-.keys-gap {
-  width: 14px;
-}
-
 .problem {
   border-left: 3px solid var(--again);
   padding: 4px 0 4px 14px;
   font-size: 0.92rem;
-}
-
-/* A quiet line offering example sets that are newer than the vault. */
-.offer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-  border-left: 3px solid var(--accent);
-  padding: 4px 0 4px 14px;
-  font-size: 0.92rem;
-}
-
-.offer b {
-  font-weight: 600;
-}
-
-.offer-actions {
-  display: flex;
-  gap: 8px;
 }
 
 .problem ul {
@@ -786,12 +610,6 @@ kbd {
   font-weight: 600;
 }
 
-.round-number {
-  font-family: var(--font-mono);
-  color: var(--ink-soft);
-  margin-right: 2px;
-}
-
 .round-count {
   font: 0.8rem var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -827,7 +645,7 @@ kbd {
      each in Settings, but never wider than most of the window, nor taller
      than the window can spare once the header, the answer line and the hint
      have their room. */
-  --spare-h: calc(100vh - 390px);
+  --spare-h: calc(100vh - 300px);
   --image-w: min(calc(400px * var(--image-scale, 1)), calc(50vw * var(--image-scale, 1)), 86vw);
   --image-h: max(min(160px, var(--base-h)), min(calc(256px * var(--image-scale, 1)), calc(36vh * var(--image-scale, 1)), var(--spare-h)));
   --model-w: min(calc(400px * var(--model-scale, 1)), calc(50vw * var(--model-scale, 1)), 86vw);
@@ -845,7 +663,7 @@ kbd {
 
 /* The on-screen keyboard takes some of that room. */
 .pad[data-keyboard] {
-  --spare-h: calc(100vh - 570px);
+  --spare-h: calc(100vh - 480px);
 }
 
 .pad-input {
@@ -1339,12 +1157,6 @@ td[data-tone='again'] {
   color: var(--ink-soft);
 }
 
-.legend-title {
-  font: 600 0.72rem var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .legend-key {
   display: inline-flex;
   align-items: center;
@@ -1537,21 +1349,8 @@ td[data-tone='again'] {
     gap: 8px;
   }
 
-  /* The home screen keeps its controls and gives up its title. */
-  .home {
-    gap: 12px;
-  }
-
-  .home-head > div:first-child {
-    display: none;
-  }
-
   .masthead {
     padding-top: 10px;
-  }
-
-  .deck-list {
-    gap: 10px;
   }
 
   .play-head {
@@ -1642,31 +1441,6 @@ td[data-tone='again'] {
   }
 }
 
-/* ---- managing a set ------------------------------------------------------ */
-
-.set-manage {
-  display: grid;
-  gap: 10px;
-  border-top: 1px solid var(--rule);
-  padding-top: 18px;
-  margin-top: 8px;
-}
-
-.set-manage h2 {
-  font: 600 0.72rem var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.set-manage-actions,
-.more-sets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .btn-danger {
   background: var(--again);
   border-color: var(--again);
@@ -1716,24 +1490,6 @@ td[data-tone='again'] {
   margin-top: 20px;
 }
 
-.set-option {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 24px;
-  padding-bottom: 6px;
-}
-
-.set-option .setting-text span {
-  font-weight: 600;
-}
-
-.set-option .setting-text p {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-}
-
 .stepper {
   display: flex;
   align-items: center;
@@ -1747,22 +1503,11 @@ td[data-tone='again'] {
   font-variant-numeric: tabular-nums;
 }
 
-.setting-group-about {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  padding: 10px 0 2px;
-  max-width: 62ch;
-}
-
 /* ---- a set's accepted answers -------------------------------------------- */
 
 .answers {
   display: grid;
   gap: 16px;
-}
-
-.answers-about {
-  max-width: 68ch;
 }
 
 .answer-kinds {
@@ -2115,14 +1860,10 @@ td[data-tone='again'] {
   justify-self: start;
 }
 
-.check-table td {
-  font-size: 0.9rem;
-}
 
 /* The answer is the thing being checked, so it is the strongest text in the row. */
 .check-table td .num {
   display: block;
-  font-size: 1rem;
   font-weight: 600;
 }
 
@@ -2136,10 +1877,4 @@ td[data-tone='again'] {
 .check-table tr[data-waiting] th {
   box-shadow: inset 3px 0 0 var(--accent);
   padding-left: 12px;
-}
-
-/* A set on the home screen that is waiting to be checked. */
-.deck-waiting {
-  font-size: 0.9rem;
-  color: var(--accent);
 }

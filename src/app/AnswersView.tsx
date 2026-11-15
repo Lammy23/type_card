@@ -52,7 +52,7 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
   }
 
   if (rows.length === 0) {
-    return <p className="note">Every item in this set has one answer, so there is nothing to choose here.</p>
+    return <p className="note">Every item in this set has one answer</p>
   }
 
   const kinds = (['short', 'other'] as const).map((kind) => {
@@ -62,11 +62,6 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
 
   return (
     <div className="answers">
-      <p className="note answers-about">
-        Besides each item's main answer, this set accepts the answers below. Turn one off and the main answer has to be
-        typed in full instead. Short spellings such as St for Saint apply to every set and are in Settings.
-      </p>
-
       <div className="answer-kinds">
         {kinds
           .filter(({ all }) => all.length > 0)

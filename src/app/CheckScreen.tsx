@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { contentFindings } from '../core/check.ts'
 import type { ItemFields } from '../core/edit.ts'
 import type { Checking, Waiting } from '../core/review.ts'
@@ -13,7 +13,6 @@ interface Props {
   /** Each item as the set's own files give it, before anything changed in the app. */
   original: (item: Item) => ItemFields
   onApprove: () => void
-  onExit: () => void
 }
 
 const WAITING_NAME: Record<Waiting, string> = { new: 'New', changed: 'Changed' }
@@ -22,9 +21,10 @@ const WAITING_NAME: Record<Waiting, string> = { new: 'New', changed: 'Changed' }
  * A set laid out as a table for the person to read before it is taught.
  * Whoever wrote the set, a person or an agent, may have got a fact wrong, and
  * this is where that is caught: nothing new from the set is taught until
- * Approve is pressed.
+ * Approve is pressed. Approve is a button to be pressed on purpose: no key
+ * pressed elsewhere in the window sets it off.
  */
-export function CheckScreen({ deck, checking, original, onApprove, onExit }: Props) {
+export function CheckScreen({ deck, checking, original, onApprove }: Props) {
   const unseen = checking.state === 'unseen'
   // A set seen for the first time shows everything. One that changed shows what changed.
   const [all, setAll] = useState(unseen)
@@ -38,35 +38,15 @@ export function CheckScreen({ deck, checking, original, onApprove, onExit }: Pro
   const records = useMemo(() => recordRows(deck, checking), [deck, checking])
   const shownRecords = records?.filter((row) => all || row.why !== undefined)
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
-      if (event.key === 'Escape') onExit()
-      // A focused button answers Enter itself.
-      else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) onApprove()
-      else return
-      event.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onApprove, onExit])
-
   return (
-    <main className="screen check-screen" data-arrow-nav>
-      <header className="play-head">
-        <button type="button" className="btn" onClick={onExit}>
-          <kbd>Esc</kbd> Home
-        </button>
-        <h1 className="play-title">{deck.name} · Check</h1>
-        <button type="button" className="btn btn-primary" id="check-approve" onClick={onApprove}>
-          Approve {plural(waiting, 'item')} <kbd>Enter</kbd>
-        </button>
-      </header>
-
+    <div className="check-screen">
       <section className="check-about">
-        <p className="eyebrow">{unseen ? 'New set' : `${plural(waiting, 'item')} new or changed`}</p>
-        {deck.description && <p>{deck.description}</p>}
-        <p className="note">Nothing here is taught until you approve it. A wrong answer in a set is learned as well as a right one.</p>
+        <div className="check-approve">
+          <p className="eyebrow">{unseen ? 'New set · nothing is taught until it is approved' : `${plural(waiting, 'item')} new or changed · not taught until approved`}</p>
+          <button type="button" className="btn btn-primary" id="check-approve" onClick={onApprove}>
+            Approve {plural(waiting, 'item')}
+          </button>
+        </div>
         <dl className="check-source">
           <dt className="eyebrow">Source</dt>
           <dd data-missing={deck.source ? undefined : true}>{deck.source || 'The set does not say where its facts came from.'}</dd>
@@ -134,7 +114,7 @@ export function CheckScreen({ deck, checking, original, onApprove, onExit }: Pro
         </table>
       </div>
       )}
-    </main>
+    </div>
   )
 }
 

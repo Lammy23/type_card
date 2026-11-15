@@ -12,7 +12,6 @@ import { describe, expect, it } from 'vitest'
 const EXEMPT: Record<string, string> = {
   splash: 'shows "Opening…" for a moment and has no controls',
   play: 'every key is typing; Esc, Enter and the summary keys are handled by the screen',
-  home: 'J and K choose a set, and each set names its own keys',
 }
 
 const dir = join(import.meta.dirname, '.')
@@ -30,7 +29,7 @@ const screens = readdirSync(dir)
 describe('keyboard navigation on every screen', () => {
   it('finds the screens', () => {
     expect(screens.map((screen) => screen.name)).toEqual(
-      expect.arrayContaining(['home', 'play', 'settings', 'vault', 'grid-screen']),
+      expect.arrayContaining(['today-pane', 'set-pane', 'play', 'vault', 'edit']),
     )
   })
 
@@ -44,6 +43,16 @@ describe('keyboard navigation on every screen', () => {
 
   it('lists no exemption for a screen that no longer exists', () => {
     for (const name of Object.keys(EXEMPT)) expect(screens.map((screen) => screen.name)).toContain(name)
+  })
+})
+
+/**
+ * A panel over the frame is a dialog, not a screen, so the test above does not
+ * see it. Settings is the one with controls to walk, and has to opt in too.
+ */
+describe('keyboard navigation in the settings panel', () => {
+  it('can be walked with J and K', () => {
+    expect(readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
   })
 })
 

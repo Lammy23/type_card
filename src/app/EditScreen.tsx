@@ -104,7 +104,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
     <main className="screen edit" data-arrow-nav>
       <header className="play-head">
         <button type="button" className="btn" onClick={leave}>
-          <kbd>Esc</kbd> Back
+          Back
         </button>
         <h1 className="play-title">{deck.name} · Edit question</h1>
       </header>
@@ -212,7 +212,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
 
         <div className="edit-actions">
           <button type="submit" className="btn btn-primary">
-            Save <kbd>Ctrl+S</kbd>
+            Save
           </button>
           <button type="button" className="btn" onClick={leave}>
             Cancel

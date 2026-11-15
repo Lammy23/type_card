@@ -1,0 +1,971 @@
+/*
+ * The frame and what sits in it: the sidebar, the pane, the status bar, the
+ * palette and the settings panel. Loaded after styles.css, whose :root holds
+ * every token used here.
+ *
+ * The rules of the frame: one face for the interface at 13px, hairlines and
+ * spacing to tell things apart, no shadows, one radius, one accent. A filled
+ * button is the one next thing to do. The typing card in styles.css is the
+ * only raised object in the app.
+ */
+
+/* ---- the small parts everything is made of ------------------------------- */
+
+.btn {
+  height: var(--row);
+  padding: 0 var(--s3);
+  gap: var(--s2);
+  font: 500 13px var(--font-body);
+  background: transparent;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.btn-danger {
+  background: var(--again);
+  color: var(--on-accent);
+}
+
+/* A thing that can be done, but is not the next thing to do. */
+.btn-quiet {
+  padding: 0 var(--s2);
+  border-color: transparent;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.btn-quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--hover);
+}
+
+.btn-square {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.btn:focus-visible,
+.setting input:focus-visible {
+  outline-offset: 1px;
+}
+
+kbd,
+.keyhint {
+  font: 500 11px var(--font-body);
+  color: var(--ink-soft);
+}
+
+kbd {
+  padding: 0 var(--s1);
+  background: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+}
+
+.eyebrow {
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+}
+
+.note {
+  font-size: inherit;
+}
+
+table {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+th,
+td {
+  padding: 6px var(--s3) 6px 0;
+  vertical-align: middle;
+}
+
+thead th {
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+}
+
+tbody th {
+  font-size: 13px;
+}
+
+/* Figures line up in columns. The mono face is kept for answers being typed. */
+.num {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  font-size: 11px;
+}
+
+.toggle .btn:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.toggle .btn:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.toggle .btn[aria-pressed='true'] {
+  background: var(--selected);
+}
+
+.stepper-value {
+  font: 600 13px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.problem {
+  font-size: 13px;
+}
+
+/* ---- the frame ----------------------------------------------------------- */
+
+.frame {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 24px;
+  height: 100vh;
+  background: var(--card);
+}
+
+.side {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+}
+
+.side button,
+.pane-find,
+.status button,
+.row-name,
+.tab {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.side-vault {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 40px;
+  padding: 0 var(--s4);
+  font-weight: 600;
+  border-bottom: 1px solid var(--rule);
+}
+
+.side button.side-vault {
+  padding: 0 var(--s4);
+  font-weight: 600;
+}
+
+.side-vault:disabled {
+  cursor: default;
+}
+
+.side button.side-find,
+.pane-find {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  height: var(--row);
+  margin: var(--s2);
+  padding: 0 var(--s2);
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.side-find:hover,
+.pane-find:hover {
+  border-color: var(--rule-strong);
+}
+
+.side nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  padding: 0 var(--s2) var(--s2);
+  overflow: hidden auto;
+}
+
+.side nav .eyebrow {
+  padding: var(--s3) var(--s2) var(--s1);
+}
+
+.side-foot {
+  padding: var(--s2);
+  border-top: 1px solid var(--rule);
+}
+
+.navrow,
+.side button.navrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+}
+
+.navrow {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.navrow:hover {
+  background: var(--hover);
+}
+
+.navrow[aria-current='page'] {
+  background: var(--selected);
+  font-weight: 500;
+}
+
+.navrow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navrow-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.navrow-count[data-kind='due'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.navrow-count[data-kind='check'] {
+  color: var(--hard);
+  font-weight: 600;
+}
+
+.pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--card);
+}
+
+/* A screen in the pane fills it. The pane does the scrolling and the spacing is the screen's own. */
+.pane .screen {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pane .screen.edit {
+  max-width: 760px;
+  padding: var(--s4) var(--s5) var(--s6);
+}
+
+/* Only a window too narrow for the sidebar shows this. */
+.pane-find {
+  display: none;
+  width: calc(100% - 2 * var(--s2));
+}
+
+.status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: 0 var(--s3);
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.status-gap {
+  flex: 1;
+}
+
+.status-problem {
+  color: var(--again);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status button:hover {
+  color: var(--ink);
+}
+
+/* ---- what a pane is made of ---------------------------------------------- */
+
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+  padding: var(--s4) var(--s5) var(--s3);
+}
+
+.pane-head h1,
+.play-title {
+  font: 600 16px/1.3 var(--font-body);
+}
+
+.pane-meta {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.pane-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--s4);
+  padding: 0 var(--s5);
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+}
+
+.tab {
+  flex: none;
+  height: 32px;
+  margin-bottom: -1px;
+  color: var(--ink-soft);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 500;
+  border-bottom-color: var(--accent);
+}
+
+.pane-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s5);
+  padding: var(--s4) var(--s5) var(--s6);
+}
+
+.pane-body-ruled {
+  border-top: 1px solid var(--rule);
+}
+
+.group {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s5);
+}
+
+/* A list of things, one to a line: what it is, how it stands, and what can be done. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-height: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.row-name:hover {
+  color: var(--accent);
+}
+
+.row-name b {
+  font-weight: 500;
+}
+
+.row-wrap {
+  padding: 6px 0;
+  color: var(--ink-soft);
+  white-space: normal;
+}
+
+.row-how {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.notice-text {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.notice-text b {
+  font-weight: 600;
+}
+
+.notice[data-problem] .notice-text {
+  color: var(--again);
+}
+
+/* ---- a set's cells ------------------------------------------------------- */
+
+.cells {
+  gap: var(--s2);
+}
+
+.cell-block {
+  display: block;
+}
+
+/* In a set of records, each kind of card is a line: its name, then its cells. */
+.cell-block[data-kind] {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3);
+}
+
+.cell-kind {
+  margin: 0;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.cell-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.cell[data-mastered='true']::after {
+  width: 4px;
+  height: 4px;
+}
+
+.cell-swatch[data-mastered='true']::after {
+  width: 3px;
+  height: 3px;
+}
+
+.legend {
+  gap: var(--s1) var(--s3);
+  font-size: 12px;
+}
+
+.legend-key {
+  gap: var(--s1);
+}
+
+.tip {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.tip-facts dd {
+  font-family: inherit;
+}
+
+/* ---- checking a set ------------------------------------------------------ */
+
+.check-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.check-about {
+  max-width: none;
+}
+
+.check-approve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.check-source dd,
+.check-cards dd {
+  font-size: 13px;
+}
+
+/* ---- choosing a vault, before there is a frame to sit in ------------------ */
+
+.vault {
+  max-width: 760px;
+  gap: var(--s5);
+}
+
+.masthead {
+  gap: var(--s1);
+  padding-top: var(--s5);
+  border-top: 0;
+}
+
+.masthead h1 {
+  font: 600 20px/1.3 var(--font-body);
+  letter-spacing: 0;
+}
+
+.lede {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.panel {
+  gap: var(--s3);
+  padding: var(--s4);
+  background: none;
+  border-color: var(--rule);
+  border-radius: 6px;
+}
+
+.panel h2 {
+  font: 600 14px var(--font-body);
+}
+
+.field {
+  font: 600 11px var(--font-body);
+  letter-spacing: 0.06em;
+}
+
+.field input {
+  height: var(--row);
+  padding: 0 var(--s2);
+  font: 13px var(--font-body);
+  border-radius: var(--radius);
+}
+
+.path {
+  font: 12px var(--font-body);
+}
+
+/* ---- panels over the frame: a hairline box on a dimmed window ------------- */
+
+.palette,
+.settings,
+.confirm {
+  padding: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.palette::backdrop,
+.settings::backdrop,
+.confirm::backdrop {
+  background: var(--scrim);
+}
+
+.palette {
+  width: min(560px, calc(100vw - 2 * var(--s4)));
+  margin: 56px auto auto;
+  overflow: hidden;
+}
+
+.palette-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s3);
+  font: 14px var(--font-body);
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  outline: none;
+}
+
+.palette-list {
+  list-style: none;
+  max-height: min(340px, 60vh);
+  margin: 0;
+  padding: var(--s1);
+  overflow: auto;
+}
+
+.palette-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: var(--row);
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.palette-list li[aria-selected='true'] {
+  background: var(--selected);
+}
+
+.palette-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-verb,
+.palette-list .palette-none {
+  color: var(--ink-soft);
+}
+
+.palette-list .palette-none {
+  cursor: default;
+}
+
+.settings {
+  width: min(720px, calc(100vw - 2 * var(--s4)));
+  height: min(480px, calc(100vh - 2 * var(--s4)));
+  overflow: hidden;
+}
+
+.settings[open] {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+}
+
+.settings-nav {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: var(--s2);
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+  overflow: auto;
+}
+
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: var(--s3) var(--s5) var(--s5);
+  overflow: auto;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--s2);
+}
+
+.settings-head h2 {
+  font: 600 14px var(--font-body);
+}
+
+.setting {
+  gap: var(--s2) var(--s5);
+  min-height: 44px;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.setting-text label,
+.setting-text span {
+  font-weight: 500;
+}
+
+.setting-text p {
+  font-size: 12px;
+}
+
+.setting-range {
+  gap: var(--s2);
+}
+
+.setting-range input {
+  width: 120px;
+}
+
+.setting-value,
+.switch {
+  font: 12px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.setting-value {
+  min-width: 6.5em;
+}
+
+.switch-knob {
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.switch-knob::after {
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+}
+
+.switch[aria-checked='true'] .switch-knob::after {
+  translate: 14px 0;
+}
+
+.confirm {
+  max-width: min(440px, calc(100vw - 2 * var(--s4)));
+  padding: var(--s4) var(--s5);
+}
+
+.confirm h2 {
+  font: 600 14px var(--font-body);
+  margin-bottom: var(--s2);
+}
+
+.confirm-body {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  margin-top: var(--s4);
+}
+
+/* ---- play: the whole window, under one thin bar --------------------------- */
+
+.play {
+  max-width: none;
+  min-height: 100vh;
+  padding: 0;
+  gap: 0;
+  grid-template-rows: auto 1fr;
+}
+
+.playbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  height: 36px;
+  padding: 0 var(--s3) 0 var(--s1);
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.playbar-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 500 13px var(--font-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playbar .rounds {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.playbar .rounds li {
+  flex: 0 1 120px;
+  gap: 3px var(--s2);
+  min-width: 24px;
+  font-size: 12px;
+}
+
+.playbar .round-name,
+.playbar .round-count {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.playbar .rounds li[data-state='active'] .round-name {
+  font-weight: 500;
+}
+
+.playbar .round-bar {
+  height: 2px;
+}
+
+.playbar .stats {
+  gap: var(--s3);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.playbar .stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+}
+
+.playbar .stats dt {
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.playbar .stats dd {
+  font: inherit;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The typing surface keeps the type it has always had. */
+.pad {
+  font-size: 16px;
+  line-height: 1.6;
+  padding: var(--s5) var(--s4) 44px;
+}
+
+.play .summary,
+.play .edit {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--s5);
+}
+
+/* What came of a sitting: plain figures, with nothing on the page but them. */
+.summary {
+  gap: var(--s5);
+}
+
+.summary-head {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.summary-head h2 {
+  font: 600 20px/1.3 var(--font-body);
+  letter-spacing: 0;
+}
+
+.stats-large {
+  gap: var(--s3) var(--s6);
+}
+
+.stats-large dd {
+  font: 600 16px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-actions {
+  gap: var(--s2);
+}
+
+/* The page for changing one question. */
+.play-head {
+  gap: var(--s3);
+  padding-bottom: var(--s3);
+}
+
+/* ---- a window too narrow for the sidebar, such as the compact window ------ */
+
+@media (max-width: 640px) {
+  .frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    display: none;
+  }
+
+  .pane-find {
+    display: flex;
+  }
+
+  .pane-head,
+  .pane-body {
+    padding-left: var(--s3);
+    padding-right: var(--s3);
+  }
+
+  .tabs {
+    padding: 0 var(--s3);
+  }
+
+  .cell-block[data-kind] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+
+  .settings[open] {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .playbar-title {
+    display: none;
+  }
+}

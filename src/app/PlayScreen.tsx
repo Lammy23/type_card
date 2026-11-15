@@ -255,14 +255,30 @@ export function PlayScreen(props: Props) {
 
   return (
     <main className="screen play">
-      <header className="play-head">
-        <button type="button" className="btn" tabIndex={-1} onClick={onExit}>
-          <kbd>Esc</kbd> Home
+      {/* One thin bar: the way out, what is being played, how far along it is, and how it is going. */}
+      <header className="playbar">
+        <button type="button" className="btn btn-quiet" tabIndex={-1} onClick={onExit}>
+          Esc
         </button>
-        <h1 className="play-title">{heading}</h1>
-        <button type="button" className="btn btn-quiet" tabIndex={-1} aria-pressed={!muted} onClick={() => setMuted(!muted)}>
-          Sound {muted ? 'off' : 'on'} <kbd>F2</kbd>
-        </button>
+        <h1 className="playbar-title">{heading}</h1>
+        <ol className="rounds" aria-label="Progress">
+          {snapshot.rounds.map((round, index) => {
+            const active = snapshot.status === 'playing' && snapshot.round === index
+            const state = active ? 'active' : round.done >= round.total ? 'done' : 'todo'
+            const name = snapshot.rounds.length === 1 ? SINGLE_ROUND_NAME[plan.kind] : STAGE_NAME[round.stage]
+            return (
+              <li key={index} data-state={state} aria-current={active ? 'step' : undefined}>
+                <span className="round-name">{name}</span>
+                <span className="round-count">
+                  {active ? round.done + 1 : round.done} / {round.total}
+                </span>
+                <span className="round-bar">
+                  <span style={{ width: `${(round.done / round.total) * 100}%` }} />
+                </span>
+              </li>
+            )
+          })}
+        </ol>
         <dl className="stats">
           {plan.kind === 'speedrun' ? (
             <div>
@@ -283,27 +299,6 @@ export function PlayScreen(props: Props) {
           </div>
         </dl>
       </header>
-
-      <ol className="rounds" aria-label="Progress" style={{ gridTemplateColumns: `repeat(${snapshot.rounds.length}, minmax(0, 1fr))` }}>
-        {snapshot.rounds.map((round, index) => {
-          const active = snapshot.status === 'playing' && snapshot.round === index
-          const state = active ? 'active' : round.done >= round.total ? 'done' : 'todo'
-          const name = snapshot.rounds.length === 1 ? SINGLE_ROUND_NAME[plan.kind] : STAGE_NAME[round.stage]
-          return (
-            <li key={index} data-state={state} aria-current={active ? 'step' : undefined}>
-              <span className="round-name">
-                {snapshot.rounds.length > 1 && <span className="round-number">{index + 1}</span>} {name}
-              </span>
-              <span className="round-count">
-                {active ? round.done + 1 : round.done} / {round.total}
-              </span>
-              <span className="round-bar">
-                <span style={{ width: `${(round.done / round.total) * 100}%` }} />
-              </span>
-            </li>
-          )
-        })}
-      </ol>
 
       {snapshot.status === 'playing' ? (
         <form

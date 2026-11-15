@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { dayOf } from '../core/day.ts'
 import { restorePlan, type SavedSession, type SessionPlan } from '../core/session.ts'
 import { bestRun, runsOf } from '../core/runs.ts'
-import { lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
+import { NEW_PER_DAY, lessonLength, lessonPlan, newItemsLeft, pretestPlan, reviewPlan, speedrunPlan, statusOf } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
 import type { Store } from '../storage/store.ts'
 import { openBrowserVault, removeBrowserDeck, restoreBrowserDecks } from '../vault/browser.ts'
@@ -20,14 +20,15 @@ import {
   removeDeck,
   updateExamples,
 } from '../vault/tauri.ts'
-import { CheckScreen } from './CheckScreen.tsx'
-import { restoreCompact } from './compact.ts'
-import { GridScreen } from './GridScreen.tsx'
+import { canCompact, restoreCompact, setCompact, useCompact } from './compact.ts'
+import { Frame, TODAY, type NavRow } from './Frame.tsx'
 import { useHoldRepeat } from './hold.ts'
 import { useArrowNav } from './keys.ts'
-import { HomeScreen } from './HomeScreen.tsx'
+import { Palette, type Command } from './Palette.tsx'
 import { PlayScreen } from './PlayScreen.tsx'
+import { SetPane, type SetTab } from './SetPane.tsx'
 import { SettingsScreen } from './SettingsScreen.tsx'
+import { setMuted, useMuted } from './sound.ts'
 import {
   approveDeck,
   changeOptions,
@@ -43,6 +44,7 @@ import {
   type Study,
 } from './study.ts'
 import type { SummaryActions } from './Summary.tsx'
+import { TodayPane, type Notice } from './TodayPane.tsx'
 import { VaultScreen } from './VaultScreen.tsx'
 
 type Boot =
@@ -51,6 +53,7 @@ type Boot =
   | { status: 'choose'; error: string | null }
   | { status: 'ready'; study: Study }
 
+/** The frame, with Today or a set open in it, or a sitting, which has the window to itself. */
 type Route =
   | { name: 'home' }
   /** `run` changes on every start, so each session gets a fresh screen. */
@@ -64,15 +67,18 @@ type Route =
       /** An unfinished lesson being taken up again, exactly where it stopped. */
       restore: SavedSession | null
     }
-  | { name: 'grid'; deckId: string }
-  /** A set laid out to be read through and approved before it is taught. */
-  | { name: 'check'; deckId: string }
-  | { name: 'settings' }
 
 export function App() {
   const [boot, setBoot] = useState<Boot>({ status: 'loading' })
   const [route, setRoute] = useState<Route>({ name: 'home' })
-  const [selected, setSelected] = useState(0)
+  /** What is open in the frame: Today, or a set by its id. */
+  const [openId, setOpenId] = useState<string>(TODAY)
+  const [tab, setTab] = useState<SetTab>('overview')
+  /** The panel open over the frame, if one is. */
+  const [overlay, setOverlay] = useState<'palette' | 'settings' | null>(null)
+  const [asking, setAsking] = useState<'reset' | 'remove' | null>(null)
+  const muted = useMuted()
+  const compact = useCompact()
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
   const [staleClosed, setStaleClosed] = useState(false)
@@ -92,7 +98,9 @@ export function App() {
         setStaleClosed(false)
         setKitClosed(false)
         setRoute({ name: 'home' })
-        setSelected(0)
+        setOpenId(TODAY)
+        setOverlay(null)
+        setAsking(null)
       }
       setBoot({ status: 'ready', study })
     } catch (error) {
@@ -214,7 +222,8 @@ export function App() {
     if (vault.path === null) removeBrowserDeck(folder)
     else await removeDeck(vault.path, folder)
     setRoute({ name: 'home' })
-    setSelected((index) => Math.max(0, Math.min(index, vault.decks.length - 2)))
+    setOpenId(TODAY)
+    setAsking(null)
     await reread()
   }
   const editor: ItemEditor = {
@@ -248,6 +257,8 @@ export function App() {
     return null
   }
   const review = () => play(reviewPlan(vault.decks, memory, dayOf(Date.now())), 'Review', null)
+  /** What is due in one set, and nothing from the others. */
+  const reviewSet = (deck: Deck) => play(reviewPlan([deck], memory, dayOf(Date.now())), `${deck.name} · Review`, deck)
   const learn = (deck: Deck) => {
     // A lesson left part-way is taken up where it stopped, as Anki keeps cards in learning.
     const paused = pausedPlan(deck)
@@ -263,15 +274,15 @@ export function App() {
     const actions = (): SummaryActions => {
       const day = dayOf(Date.now())
       if (route.plan.kind === 'speedrun' && deck) {
-        return { primary: { label: 'Home', run: home }, secondary: { label: 'Run again', run: () => speedrun(deck) } }
+        return { primary: { label: 'Done', run: home }, secondary: { label: 'Run again', run: () => speedrun(deck) } }
       }
-      if (route.plan.kind !== 'lesson' || !deck) return { primary: { label: 'Home', run: home } }
+      if (route.plan.kind !== 'lesson' || !deck) return { primary: { label: 'Done', run: home } }
       const hasMore = statusOf(deck, memory, day).fresh.length > 0
-      if (!hasMore) return { primary: { label: 'Home', run: home } }
+      if (!hasMore) return { primary: { label: 'Done', run: home } }
       // Past the day's limit the next lesson is still there, but no longer the default.
       return newItemsLeft(memory, day) > 0
         ? { primary: { label: 'Next lesson', run: () => learn(deck) } }
-        : { primary: { label: 'Home', run: home }, secondary: { label: 'One more lesson', run: () => learn(deck) } }
+        : { primary: { label: 'Done', run: home }, secondary: { label: 'One more lesson', run: () => learn(deck) } }
     }
     return (
       <PlayScreen
@@ -294,121 +305,269 @@ export function App() {
     )
   }
 
-  if (route.name === 'settings') {
-    return (
-      <SettingsScreen
-        decks={vault.decks}
-        agentKit={vault.agentKit && vault.path !== null ? { state: vault.agentKit, onAdd: addKit } : null}
-        onExit={home}
-      />
-    )
+  const statuses = vault.decks.map((deck) => statusOf(deck, memory, today))
+  const dueTotal = statuses.reduce((sum, status) => sum + status.due.length, 0)
+  const newLeft = newItemsLeft(memory, today)
+  const current = vault.decks.find((deck) => deck.id === openId) ?? null
+  /** The open set, when it has items waiting to be looked over. Nothing new from it is taught until then. */
+  const toCheck = current && checking.has(current.id) ? current : null
+  const refresh = () => setBoot({ status: 'ready', study: { ...study } })
+  const report = (error: unknown) => setSaveError(message(error))
+
+  /** Open Today or a set. A set with something to check opens on it. */
+  const show = (id: string, on?: SetTab) => {
+    setOpenId(id)
+    setTab(on ?? (checking.has(id) ? 'check' : 'overview'))
+    setAsking(null)
+  }
+  const check = (deck: Deck) => show(deck.id, 'check')
+  const switchVault = isDesktop
+    ? () => {
+        void vault.store.close().catch(() => {})
+        setBoot({ status: 'choose', error: null })
+      }
+    : null
+
+  /** The keys that act on what is open. Each is also in the palette, which is where they are shown. */
+  const onKey = (key: string): boolean => {
+    if (key === 'r' && dueTotal > 0) review()
+    else if (key === 'c' && toCheck) setTab('check')
+    else if (['l', 'p', 's'].includes(key) && toCheck) return false
+    else if (key === 'l' && current) learn(current)
+    else if (key === 'p' && current) pretest(current)
+    else if (key === 's' && current) speedrun(current)
+    else if (key === 'g' && current) setTab('mastery')
+    else if (key === 'Enter') {
+      // Enter is the next thing to do: a set that is waiting to be checked,
+      // then a lesson this set left part-way, then reviews, then new items
+      // up to the day's limit. It goes as far as the Approve button and no
+      // further: approving is pressed on purpose.
+      if (toCheck) {
+        setTab('check')
+        window.setTimeout(() => document.getElementById('check-approve')?.focus(), 0)
+      } else if (current && study.paused.has(current.id)) learn(current)
+      else if (dueTotal > 0) review()
+      else if (current && newLeft > 0) learn(current)
+      else return false
+    } else return false
+    return true
   }
 
-  if (route.name === 'check') {
-    const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
-    const state = deck ? checking.get(deck.id) : undefined
-    if (deck && state) {
-      return (
-        <CheckScreen
-          deck={deck}
-          checking={state}
-          original={originalOf}
-          onApprove={() => {
-            approveDeck(study, deck, setSaveError)
-            setBoot({ status: 'ready', study: { ...study } })
-            home()
-          }}
-          onExit={home}
-        />
-      )
-    }
-  }
+  const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name).join(', ')
+  const notices: Notice[] = [
+    ...(saveError ? [{ id: 'save', problem: true, text: `Progress could not be saved: ${saveError}` }] : []),
+    ...vault.problems.map((problem) => ({ id: `problem ${problem}`, problem: true, text: problem })),
+    ...(offered.length > 0
+      ? [
+          {
+            id: 'examples',
+            text: (
+              <>
+                {offered.length === 1 ? 'A new example set: ' : 'New example sets: '}
+                <b>{names(offered)}</b>
+              </>
+            ),
+            actions: [
+              { label: 'Add to this vault', busyLabel: 'Adding…', run: () => addSets(offered).catch(report) },
+              {
+                label: 'Not now',
+                run: () => {
+                  if (vault.path !== null) declineExamples(vault.path, offered)
+                  setOfferClosed(true)
+                },
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(stale.length > 0
+      ? [
+          {
+            id: 'stale',
+            text: (
+              <>
+                The app has a newer copy of <b>{names(stale)}</b>. Updating keeps your progress.
+              </>
+            ),
+            actions: [
+              {
+                label: 'Update',
+                busyLabel: 'Updating…',
+                run: async () => {
+                  if (vault.path !== null) await updateExamples(vault.path, stale).then(reread, report)
+                },
+              },
+              {
+                label: 'Keep mine',
+                run: async () => {
+                  if (vault.path !== null) await keepExamples(vault.path, stale)
+                  setStaleClosed(true)
+                },
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(offerKit
+      ? [
+          {
+            id: 'kit',
+            text: (
+              <>
+                Files that explain this vault to an agent such as Claude Code: <b>AGENTS.md</b> and a <b>.claude</b> folder
+              </>
+            ),
+            actions: [
+              { label: 'Add them', busyLabel: 'Adding…', run: () => addKit().catch(report) },
+              {
+                label: 'Not now',
+                run: () => {
+                  if (vault.path !== null) declineAgentKit(vault.path)
+                  setKitClosed(true)
+                },
+              },
+            ],
+          },
+        ]
+      : []),
+  ]
 
-  if (route.name === 'grid') {
-    const deck = vault.decks.find((candidate) => candidate.id === route.deckId)
-    if (deck) {
-      return (
-        <GridScreen
-          deck={deck}
-          memory={memory}
-          attempts={study.log}
-          today={today}
-          isExample={exampleFolders().includes(vault.folders[deck.id] ?? '')}
-          inBrowser={vault.path === null}
-          onReset={() => resetDeck(deck)}
-          onRemove={() => removeSet(deck)}
-          defaultLessonSize={defaultLessonSize(deck)}
-          onLessonSize={async (size) => {
-            changeOptions(study, deck, { lessonSize: size ?? undefined }, setSaveError)
-            setBoot({ status: 'ready', study: { ...study } })
-          }}
-          defaultNewOrder={defaultNewOrder(deck)}
-          onNewOrder={(newOrder) => {
-            changeOptions(study, deck, { newOrder }, setSaveError)
-            setBoot({ status: 'ready', study: { ...study } })
-          }}
-          turnedOff={study.options[deck.id]?.turnedOff ?? {}}
-          editor={editor}
-          onTurnedOff={(turnedOff) => {
-            changeOptions(study, deck, { turnedOff }, setSaveError)
-            setBoot({ status: 'ready', study: { ...study } })
-          }}
-          onExit={home}
-        />
-      )
-    }
-  }
+  // Every action there is, for the palette. A key named here does the same from the frame for the set that is open.
+  const commands: Command[] = [
+    ...(dueTotal > 0 ? [{ label: `Review everything due (${dueTotal})`, keys: 'R', run: review }] : []),
+    { label: 'Open: Today', run: () => show(TODAY) },
+    ...vault.decks.flatMap((deck, index): Command[] => {
+      const status = statuses[index]
+      const waiting = checking.get(deck.id)
+      const lesson = lessonLength(deck, status.fresh)
+      return [
+        { label: `Open: ${deck.name}`, run: () => show(deck.id) },
+        ...(waiting ? [{ label: `Check: ${deck.name}`, keys: 'C', run: () => check(deck) }] : []),
+        ...(status.due.length > 0 ? [{ label: `Review: ${deck.name} (${status.due.length})`, run: () => reviewSet(deck) }] : []),
+        ...(!waiting && study.paused.has(deck.id) ? [{ label: `Resume lesson: ${deck.name}`, keys: 'L', run: () => learn(deck) }] : []),
+        ...(!waiting && !study.paused.has(deck.id) && lesson > 0 ? [{ label: `Learn: ${deck.name}`, keys: 'L', run: () => learn(deck) }] : []),
+        ...(!waiting && status.untested.length > 0 ? [{ label: `Pre-test: ${deck.name}`, keys: 'P', run: () => pretest(deck) }] : []),
+        ...(!waiting ? [{ label: `Speedrun: ${deck.name}`, keys: 'S', run: () => speedrun(deck) }] : []),
+        { label: `Mastery: ${deck.name}`, keys: 'G', run: () => show(deck.id, 'mastery') },
+        { label: `Mix-ups: ${deck.name}`, run: () => show(deck.id, 'mixups') },
+        { label: `Answers: ${deck.name}`, run: () => show(deck.id, 'items') },
+        {
+          label: `Reset progress: ${deck.name}`,
+          run: () => {
+            show(deck.id, 'overview')
+            setAsking('reset')
+          },
+        },
+        {
+          label: `Remove set: ${deck.name}`,
+          run: () => {
+            show(deck.id, 'overview')
+            setAsking('remove')
+          },
+        },
+      ]
+    }),
+    { label: 'Settings', keys: 'Ctrl+,', run: () => setOverlay('settings') },
+    { label: muted ? 'Sound: turn on' : 'Sound: turn off', keys: 'F2', run: () => setMuted(!muted) },
+    ...(canCompact ? [{ label: compact ? 'Window: full size' : 'Window: compact, on top', keys: 'F3', run: () => void setCompact(!compact) }] : []),
+    ...(switchVault ? [{ label: 'Switch vault', run: switchVault }] : []),
+    ...(vault.agentKit === 'absent' && vault.path !== null ? [{ label: 'Add the files for agents to this vault', run: () => void addKit().catch(report) }] : []),
+    ...(vault.newExamples ?? []).map((example) => ({ label: `Add example set: ${example.name}`, run: () => void addSets([example]).catch(report) })),
+  ]
+
+  const rows: NavRow[] = statuses.map((status) => ({
+    id: status.deck.id,
+    name: status.deck.name,
+    due: status.due.length,
+    check: checking.get(status.deck.id)?.waiting.size ?? 0,
+  }))
 
   return (
-    <HomeScreen
-      vault={vault}
-      memory={memory}
-      today={today}
-      selected={Math.min(selected, Math.max(0, vault.decks.length - 1))}
-      saveError={saveError}
-      newExamples={offered.map((example) => example.name)}
-      onAddExamples={() => addSets(offered).catch((error: unknown) => setSaveError(message(error)))}
-      onDeclineExamples={() => {
-        if (vault.path !== null) declineExamples(vault.path, offered)
-        setOfferClosed(true)
-      }}
-      missingExamples={(vault.newExamples ?? []).filter((example) => !offered.includes(example))}
-      onAddExample={(example) => addSets([example]).catch((error: unknown) => setSaveError(message(error)))}
-      staleExamples={stale.map((example) => example.name)}
-      onUpdateExamples={async () => {
-        if (vault.path === null) return
-        await updateExamples(vault.path, stale).then(reread, (error: unknown) => setSaveError(message(error)))
-      }}
-      onKeepExamples={async () => {
-        if (vault.path !== null) await keepExamples(vault.path, stale)
-        setStaleClosed(true)
-      }}
-      offerKit={offerKit}
-      onAddKit={() => addKit().catch((error: unknown) => setSaveError(message(error)))}
-      onDeclineKit={() => {
-        if (vault.path !== null) declineAgentKit(vault.path)
-        setKitClosed(true)
-      }}
-      checking={checking}
-      onCheck={(deck) => setRoute({ name: 'check', deckId: deck.id })}
-      onSelect={setSelected}
-      onReview={review}
-      onLearn={learn}
-      paused={new Map(vault.decks.flatMap((deck) => (study.paused.has(deck.id) ? [[deck.id, study.paused.get(deck.id)!] as const] : [])))}
-      onPretest={pretest}
-      onSpeedrun={speedrun}
-      onSettings={() => setRoute({ name: 'settings' })}
-      bests={new Map(vault.decks.flatMap((deck) => (bestOf(deck) === null ? [] : [[deck.id, bestOf(deck) ?? 0] as const])))}
-      onGrid={(deck) => setRoute({ name: 'grid', deckId: deck.id })}
-      onSwitchVault={
-        isDesktop
-          ? () => {
-              void vault.store.close().catch(() => {})
-              setBoot({ status: 'choose', error: null })
-            }
-          : null
-      }
-    />
+    <>
+      <Frame
+        vaultName={vault.name}
+        vaultPath={vault.path}
+        rows={rows}
+        open={current ? current.id : TODAY}
+        onOpen={show}
+        dueTotal={dueTotal}
+        newDone={NEW_PER_DAY - newLeft}
+        newLimit={NEW_PER_DAY}
+        saveError={saveError}
+        onPalette={() => setOverlay('palette')}
+        onSettings={() => setOverlay('settings')}
+        onSwitchVault={switchVault}
+        onKey={onKey}
+      >
+        {current ? (
+          <SetPane
+            key={current.id}
+            deck={current}
+            memory={memory}
+            attempts={study.log}
+            today={today}
+            status={statuses[vault.decks.indexOf(current)]}
+            checking={checking.get(current.id)}
+            paused={study.paused.get(current.id)}
+            original={originalOf}
+            tab={tab}
+            onTab={setTab}
+            asking={asking}
+            onAsk={setAsking}
+            isExample={exampleFolders().includes(vault.folders[current.id] ?? '')}
+            inBrowser={vault.path === null}
+            onReset={() => resetDeck(current)}
+            onRemove={() => removeSet(current)}
+            defaultLessonSize={defaultLessonSize(current)}
+            onLessonSize={(size) => {
+              changeOptions(study, current, { lessonSize: size ?? undefined }, setSaveError)
+              refresh()
+            }}
+            defaultNewOrder={defaultNewOrder(current)}
+            onNewOrder={(newOrder) => {
+              changeOptions(study, current, { newOrder }, setSaveError)
+              refresh()
+            }}
+            turnedOff={study.options[current.id]?.turnedOff ?? {}}
+            onTurnedOff={(turnedOff) => {
+              changeOptions(study, current, { turnedOff }, setSaveError)
+              refresh()
+            }}
+            editor={editor}
+            onReview={() => reviewSet(current)}
+            onLearn={() => learn(current)}
+            onPretest={() => pretest(current)}
+            onSpeedrun={() => speedrun(current)}
+            onApprove={() => {
+              approveDeck(study, current, setSaveError)
+              setTab('overview')
+              refresh()
+            }}
+          />
+        ) : (
+          <TodayPane
+            statuses={statuses}
+            checking={checking}
+            paused={study.paused}
+            newLeft={newLeft}
+            notices={notices}
+            onOpen={(deck) => show(deck.id)}
+            onReview={review}
+            onReviewSet={reviewSet}
+            onLearn={learn}
+            onCheck={check}
+          />
+        )}
+      </Frame>
+      {overlay === 'palette' && <Palette commands={commands} onClose={() => setOverlay(null)} />}
+      {overlay === 'settings' && (
+        <SettingsScreen
+          decks={vault.decks}
+          agentKit={vault.agentKit && vault.path !== null ? { state: vault.agentKit, onAdd: addKit } : null}
+          onExit={() => setOverlay(null)}
+        />
+      )}
+    </>
   )
 }
 

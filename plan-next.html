@@ -204,7 +204,7 @@ tbody th { font-weight: 600; }
 
   <main class="main">
     <header class="masthead" id="answers">
-      <p class="eyebrow">Plan · 14 November 2026 · N1, N2 and sets of records built</p>
+      <p class="eyebrow">Plan · 14 November 2026 · N1, N2, sets of records and the design pass built</p>
       <h1>Type Card, what comes next</h1>
       <p class="lede">Milestones 0 to 4 are built. This covers the four things you raised: agents that build sets, sync, an editor, and a cleaner design. They share one foundation. A set is a folder of plain files, and every one of these gets easier once that format is written down and can be checked by a program. That foundation, N1, and the agent kit on top of it, N2, are now built, and so are sets of records, for decks like the provinces of Canada where one thing has several facts: see <a href="#order">Order of work</a>.</p>
       <dl class="decisions">
@@ -456,9 +456,15 @@ tbody th { font-weight: 600; }
         <div class="ms">
           <div><span class="ms-id">N3</span><span class="ms-size">Large</span></div>
           <div class="ms-body">
-            <h3>Design pass</h3>
+            <h3>Design pass <span class="chip chip-good">Built</span></h3>
             <p>Mock, tokens, the frame and the palette, then each screen moved into it. It comes before sync because sync adds a status line and a settings section, and those should land in the new frame.</p>
             <p class="done"><b>Done when</b> every screen sits in the one frame, every action is in the palette, and no screen carries a sentence of help.</p>
+            <p class="done"><b>What was built.</b> A clickable mock came first (<code>design/frame-mock.html</code>), and you said to build it as shown. The app now has one frame: the sets down the left with what is due or waiting to be checked, one pane, and a status bar. Today is the first line of the sidebar and lists what there is to do: reviews due, lessons left part-way, sets to check, then new lessons. A set opens in the pane with its name, one line of facts, the next thing to do as the one filled button, and tabs for Overview, Mastery, Mix-ups, Answers and, while something waits, Check. The old Home and Mastery screens are gone.</p>
+            <p class="done"><b>The palette.</b> <code>Ctrl+P</code> opens it, as does the box at the top of the sidebar. It holds every action of the frame: review, and for each set open, learn, resume, pre-test, speedrun, check, each tab, reset and remove, then settings, sound, the compact window, switching vault, the agent files and adding an example set. The letter keys still work on the open set and are named beside each action there, so no button carries a keycap.</p>
+            <p class="done"><b>Settings and play.</b> Settings is a panel over the frame with a section for each kind of thing. Play has the whole window under one thin bar that holds the way out, the title, the rounds and the two figures. The card and the answer line are as they were. With less above them, a picture in a short window can be up to 90 pixels taller.</p>
+            <p class="done"><b>Tokens.</b> One spacing scale, one radius, one row height, one accent, defined once at the top of <code>styles.css</code>. The frame is laid out in <code>frame.css</code> and uses only those. The interface is one face at 13 pixels, the display face is only on the card and the mono face only where an answer is typed. Shadows are gone except under the card, and the red rule is only on the card.</p>
+            <p class="done"><b>Keys.</b> Outside the pane, Up and Down or K and J walk the sidebar. Inside it they walk the pane's controls, and Escape steps back out. Enter does the next thing for what is open. On a set waiting to be checked it stops at the Approve button: approving takes a second press, on purpose, since arriving at such a set now shows its table at once.</p>
+            <p class="done"><b>Short of "done when".</b> The screen for choosing a vault and the page for editing one question are restyled but still explain themselves in a sentence or two, and Settings keeps one line under each choice. What can only be done during play, looking back and editing the card on screen, is not in the palette, and neither are a set's lesson size and order, which are controls on its Overview. There is no help page. A window too narrow for the sidebar hides it and puts the palette box at the top of the pane: that was checked at the compact window's size in the browser, not in the compact window itself.</p>
           </div>
         </div>
         <div class="ms">

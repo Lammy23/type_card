@@ -34,12 +34,28 @@ export function stepOf(event: KeyboardEvent): -1 | 0 | 1 {
   return key === 'j' ? 1 : key === 'k' ? -1 : 0
 }
 
+/**
+ * The part of the window the stepping keys walk just now, or null when they
+ * are not for stepping. A panel open over the frame takes them from what is
+ * behind it. A root marked `data-arrow-nav="focus"` only has them while the
+ * focus is inside it: that is the frame's pane, which shares the window with
+ * a sidebar the same keys walk.
+ */
+function navRoot(): HTMLElement | null {
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-arrow-nav]')]
+  const dialog = document.querySelector('dialog[open]')
+  const root = dialog ? roots.findLast((candidate) => dialog.contains(candidate)) : roots.at(-1)
+  if (!root) return null
+  if (root.dataset.arrowNav === 'focus' && !root.contains(document.activeElement)) return null
+  return root
+}
+
 /** Listen once, for the whole app. Screens opt in with `data-arrow-nav`. */
 export function useArrowNav(): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      const root = document.querySelector<HTMLElement>('[data-arrow-nav]')
+      const root = navRoot()
       if (!root) return
 
       const step = stepOf(event)

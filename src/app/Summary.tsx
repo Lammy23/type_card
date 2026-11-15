@@ -152,16 +152,16 @@ export function Summary({ snapshot, title, today, run, actions, onExit }: Props)
 
       <div className="summary-actions">
         <button type="button" className="btn btn-primary" onClick={actions.primary.run}>
-          {actions.primary.label} <kbd>Enter</kbd>
+          {actions.primary.label}
         </button>
         {actions.secondary && (
           <button type="button" className="btn" onClick={actions.secondary.run}>
-            {actions.secondary.label} <kbd>N</kbd>
+            {actions.secondary.label}
           </button>
         )}
-        {actions.primary.label !== 'Home' && (
-          <button type="button" className="btn" onClick={onExit}>
-            Home <kbd>Esc</kbd>
+        {actions.primary.label !== 'Done' && (
+          <button type="button" className="btn btn-quiet" onClick={onExit}>
+            Done
           </button>
         )}
       </div>
