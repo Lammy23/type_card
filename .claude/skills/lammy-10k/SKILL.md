@@ -130,6 +130,8 @@ No shadows on flat chrome. A hairline tells two things apart.
 - Everything can be done from the keyboard. That is one of the promises above, not a nicety.
 - `J` and `K` step down and up wherever the arrow keys do, except in a text field, where they are letters.
 - A key that types a letter is never a shortcut where something is being typed. There, shortcuts are keys that type nothing: a function key, an arrow, or a letter with Ctrl.
+- Where a window has a list on one side and what is chosen on the other (a sidebar and a pane, the sections of Settings and a section), it is walked the same way everywhere: up and down move along the list, Right or Enter steps into what is chosen, and Esc steps back out one level at a time. Esc at the outermost level closes a panel.
+- One key always leads back to a known place, for when it is no longer clear where the keyboard is (`/` goes to Today in Type Card).
 - Every key is listed in one place the person can open from anywhere (F1 in Type Card).
 - The focus ring shows for the keyboard and not for the mouse (`:focus-visible`). It is never removed without a replacement.
 - A dialog takes the keyboard while it is open. Escape closes it and the focus goes back to where it was.

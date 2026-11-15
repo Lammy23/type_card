@@ -241,7 +241,7 @@ my-vault/
 
 ## Settings
 
-`Ctrl+,` opens them. Each takes effect at once.
+`Ctrl+,` opens them. Each takes effect at once. The panel is walked like the frame: `↑` `↓` or `K` `J` open the section above or below, `→` or `Enter` steps into it, `Esc` steps back out to the sections, and `Esc` again closes the panel.
 
 | Section | What is there |
 | --- | --- |
@@ -269,8 +269,8 @@ In the frame:
 | `Ctrl+,` or `,` | Settings |
 | `Ctrl+B` | Show or hide the sidebar |
 | `↑` `↓` or `K` `J` | Walk the sidebar. Inside the pane they walk its controls |
-| `→` | From the sidebar into the pane. `Esc` steps back out |
-| `Enter` | The next thing to do: check a waiting set, resume a lesson, review what is due, then learn |
+| `→` or `Enter` | From the sidebar into the pane, onto its first control, which is the next thing to do. `Esc` steps back out |
+| `/` | Back to Today, at the top of the sidebar, from wherever you are |
 | `R` | Review everything due |
 | `L` `P` `S` | Lesson, pre-test, speedrun for the open set |
 | `G` `C` | The open set's Mastery tab, its Check tab |

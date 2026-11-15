@@ -469,7 +469,7 @@ export function App() {
       }
     : null
 
-  /** The keys that act on what is open. Each is also in the palette, which is where they are shown. */
+  /** The letters that act on what is open. Each is also in the palette, which is where they are shown. */
   const onKey = (key: string): boolean => {
     if (key === 'r' && dueTotal > 0) review()
     else if (key === 'c' && toCheck) setTab('check')
@@ -478,19 +478,7 @@ export function App() {
     else if (key === 'p' && current) pretest(current)
     else if (key === 's' && current) speedrun(current)
     else if (key === 'g' && current) setTab('mastery')
-    else if (key === 'Enter') {
-      // Enter is the next thing to do: a set that is waiting to be checked,
-      // then a lesson this set left part-way, then reviews, then new items
-      // up to the day's limit. It goes as far as the Approve button and no
-      // further: approving is pressed on purpose.
-      if (toCheck) {
-        setTab('check')
-        window.setTimeout(() => document.getElementById('check-approve')?.focus(), 0)
-      } else if (current && study.paused.has(current.id)) learn(current)
-      else if (dueTotal > 0) review()
-      else if (current && newLeft > 0) learn(current)
-      else return false
-    } else return false
+    else return false
     return true
   }
 

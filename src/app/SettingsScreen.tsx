@@ -6,6 +6,7 @@ import type { Deck } from '../core/types.ts'
 import { colorsOf, FONT_THEMES, themeOf, THEMES } from '../theme.ts'
 import { BusyButton } from './BusyButton.tsx'
 import { canCompact, setCompact, useCompact } from './compact.ts'
+import { firstControl } from './keys.ts'
 import { PromptView } from './PromptView.tsx'
 import { ShortcutsTable } from './ShortcutsTable.tsx'
 import { play } from './sound.ts'
@@ -31,6 +32,8 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const settings = useSettings()
   const compact = useCompact()
   const ref = useRef<HTMLDialogElement>(null)
+  const navRef = useRef<HTMLElement>(null)
+  const bodyRef = useRef<HTMLElement>(null)
   const [open, setOpen] = useState('typing')
   const [copied, setCopied] = useState(false)
   // What a chat app such as LM Studio is given so that it can start the vault's MCP server.
@@ -403,6 +406,11 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   ]
   const section = sections.find((candidate) => candidate.id === open) ?? sections[0]
 
+  // Walking the sections with the keyboard keeps the focus on the one that is open.
+  useEffect(() => {
+    if (navRef.current?.contains(document.activeElement)) navRef.current.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+  }, [section.id])
+
   return (
     <dialog
       ref={ref}
@@ -416,18 +424,53 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         // A click on the dimmed window around the panel closes it.
         if (event.target === ref.current) onExit()
       }}
+      onKeyDown={(event) => {
+        // The panel is walked as the frame is. Among the sections, Up and Down
+        // (or K and J) open the one above or below, and Right or Enter steps
+        // into it. Inside, the same keys walk its settings (see keys.ts), and
+        // Escape steps back out to the sections. Escape there closes the panel.
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+        if (bodyRef.current?.contains(document.activeElement)) {
+          if (key !== 'Escape') return
+          event.preventDefault()
+          navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+          return
+        }
+        const step = key === 'ArrowDown' || key === 'j' ? 1 : key === 'ArrowUp' || key === 'k' ? -1 : 0
+        if (step !== 0) {
+          event.preventDefault()
+          const at = sections.findIndex((candidate) => candidate.id === section.id)
+          const next = sections[Math.max(0, Math.min(sections.length - 1, at + step))]
+          // The focus goes to the sections if it was nowhere, so the next key has somewhere to start from.
+          navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+          setOpen(next.id)
+        } else if (key === 'ArrowRight' || (key === 'Enter' && !event.repeat)) {
+          // Enter on a section that is not the open one opens it, as a click would.
+          if (key === 'Enter' && event.target instanceof HTMLButtonElement && event.target.getAttribute('aria-current') !== 'page') return
+          // A section with nothing to change, such as About, has nowhere to step into.
+          const first = firstControl(bodyRef.current)
+          if (!first) return
+          event.preventDefault()
+          first.focus()
+        } else if (key === 'Escape') {
+          event.preventDefault()
+          onExit()
+        }
+      }}
     >
-      <nav className="settings-nav" aria-label="Settings sections">
+      <nav className="settings-nav" ref={navRef} aria-label="Settings sections">
         {sections.map((candidate) => (
           <button key={candidate.id} type="button" className="navrow" aria-current={candidate.id === section.id ? 'page' : undefined} onClick={() => setOpen(candidate.id)}>
             <span className="navrow-name">{candidate.title}</span>
           </button>
         ))}
       </nav>
-      <section className="settings-body" data-arrow-nav aria-labelledby="settings-title">
+      <section className="settings-body" data-arrow-nav="focus" ref={bodyRef} aria-labelledby="settings-title">
         <header className="settings-head">
           <h2 id="settings-title">{section.title}</h2>
-          <button type="button" className="btn btn-quiet" onClick={onExit}>
+          {/* For the mouse. The keyboard has the key it names, so the arrows pass it by. */}
+          <button type="button" className="btn btn-quiet" tabIndex={-1} onClick={onExit}>
             Esc
           </button>
         </header>

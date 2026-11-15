@@ -48,6 +48,14 @@ export function toggleSidebar(): void {
   updateSettings({ sidebarOpen: !getSettings().sidebarOpen })
 }
 
+/**
+ * Whether Enter on this would press a button of its own: any button but the
+ * line of the sidebar that is already open, which has nothing left to do.
+ */
+function pressesAnother(target: EventTarget | null): boolean {
+  return target instanceof HTMLButtonElement && target.getAttribute('aria-current') !== 'page'
+}
+
 const clampWidth = (width: number) => Math.round(Math.max(SIDEBAR_WIDTH.min, Math.min(SIDEBAR_WIDTH.max, width)))
 
 /**
@@ -56,8 +64,10 @@ const clampWidth = (width: number) => Math.round(Math.max(SIDEBAR_WIDTH.min, Mat
  * along the bottom. Only the pane scrolls.
  *
  * The keyboard has two places to be. Outside the pane, Up and Down (or K and
- * J) walk the sidebar, and Right steps into the pane. Inside it they walk the
- * pane's own controls, and Escape steps back out to the sidebar.
+ * J) walk the sidebar, and Right or Enter steps into the pane. Inside it they
+ * walk the pane's own controls, and Escape steps back out to the sidebar.
+ * From anywhere, `/` goes back to Today at the top of the sidebar, for when
+ * it is no longer clear where the keyboard is.
  *
  * The sidebar is as wide as the person made it, by dragging its edge or with
  * the arrow keys on it, and can be put away altogether with Ctrl+B.
@@ -88,12 +98,20 @@ export function Frame(props: Props) {
       else if (key === 'F3' && canCompact) void setCompact(!compact)
       else if (key === ',') onSettings()
       else if (key === '?') onKeys()
-      else if (paneRef.current?.contains(document.activeElement)) {
+      else if (key === '/') {
+        // The way home: Today, with the focus on its line. The sidebar comes back if it was put away.
+        if (!getSettings().sidebarOpen) updateSettings({ sidebarOpen: true })
+        if (open !== TODAY) onOpen(TODAY)
+        // Once the sidebar is on screen again. Today is its first line.
+        requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>('.navrow')?.focus())
+      } else if (paneRef.current?.contains(document.activeElement)) {
         // Inside the pane the arrows belong to its controls. Escape steps back out.
         if (key !== 'Escape') return
         navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
-      } else if (key === 'ArrowRight') {
-        // Right steps into the pane, as Escape steps back out of it.
+      } else if (key === 'ArrowRight' || (key === 'Enter' && !pressesAnother(event.target))) {
+        // Right and Enter step into the pane, as Escape steps back out of it.
+        // It lands on the first thing there, which is the next thing to do.
+        if (event.repeat) return
         const first = firstControl(paneRef.current)
         if (!first) return
         first.focus()
