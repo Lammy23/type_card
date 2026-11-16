@@ -39,7 +39,7 @@ pub fn create(parent: &Path, name: &str) -> Result<PathBuf, String> {
   if name.is_empty() {
     return Err("Give the vault a name.".into());
   }
-  if name.starts_with('.') || name.ends_with('.') || name.chars().any(|c| r#"\/:*?"<>|"#.contains(c) || c.is_control()) {
+  if !is_folder_name(name) {
     return Err(format!("\"{name}\" cannot be used as a folder name."));
   }
   if !parent.is_dir() {
@@ -56,6 +56,12 @@ pub fn create(parent: &Path, name: &str) -> Result<PathBuf, String> {
   }
   fs::create_dir_all(vault.join(APP_DIR)).map_err(describe)?;
   Ok(vault)
+}
+
+/// Whether `name` can be one folder's name on every system the app runs on:
+/// not hidden, no characters Windows refuses, no trailing dot.
+pub fn is_folder_name(name: &str) -> bool {
+  !name.is_empty() && name.trim() == name && !name.starts_with('.') && !name.ends_with('.') && !name.chars().any(|c| r#"\/:*?"<>|"#.contains(c) || c.is_control())
 }
 
 /// Read every set in the vault. Any folder can be opened as a vault: the

@@ -509,7 +509,7 @@ export function SetPane(props: Props) {
                     Reset progress
                   </button>
                   <button type="button" className="btn btn-quiet" onClick={() => onAsk('remove')}>
-                    Remove set
+                    Delete set
                   </button>
                 </li>
               </ul>
@@ -536,7 +536,7 @@ export function SetPane(props: Props) {
         </Confirm>
       )}
       {asking === 'remove' && (
-        <Confirm title={`Remove ${deck.name}?`} action="Remove set" busyLabel="Removing…" onConfirm={onRemove} onCancel={() => onAsk(null)}>
+        <Confirm title={`Delete ${deck.name}?`} action="Delete set" busyLabel="Deleting…" onConfirm={onRemove} onCancel={() => onAsk(null)}>
           <p>
             {inBrowser ? 'The set is taken out of this preview.' : "The set's folder goes to the Recycle Bin, from where it can be put back."}{' '}
             {isExample && 'It came with the app, so it can be added again at any time. '}

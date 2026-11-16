@@ -67,6 +67,7 @@ export function keySections(keys: Record<ShortcutId, string>): Section[] {
         { keys: [['→'], ['Enter']], does: 'From the sidebar into the pane, onto the next thing to do' },
         { keys: [['Esc']], does: 'From the pane back to the sidebar' },
         { keys: [['/']], does: 'Back to Today, at the top of the sidebar, from wherever you are' },
+        { keys: [['Shift+F10'], ['Menu']], does: "On a set in the sidebar, its menu: export, rename, reset progress, delete, or import a set. A right-click opens it too" },
         { keys: [['R']], does: 'Review everything due' },
         { keys: [['?']], does: 'This list' },
       ],

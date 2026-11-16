@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
+import { menuPoint, type MenuPoint } from './ContextMenu.tsx'
 import { firstControl } from './keys.ts'
 import { useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
@@ -41,6 +42,12 @@ interface Props {
   onSwitchVault: (() => void) | null
   /** Keys that act on what is open: Enter, and the letters that start a lesson and the like. True if the key was used. */
   onKey: (key: string) => boolean
+  /**
+   * The program's own right-click menu in the sidebar: for a set's line, with
+   * the set's id, or for the rest of the list, with null. The menu key and
+   * Shift+F10 open it on the line that has the focus.
+   */
+  onMenu?: (id: string | null, at: MenuPoint) => void
   children: ReactNode
 }
 
@@ -75,7 +82,7 @@ const clampWidth = (width: number) => Math.round(Math.max(SIDEBAR_WIDTH.min, Mat
  */
 export function Frame(props: Props) {
   const { vaultName, vaultPath, rows, open, onOpen, dueTotal, newDone, newLimit, saveError } = props
-  const { onPalette, onSettings, onKeys, onSwitchVault, onKey, children } = props
+  const { onPalette, onSettings, onKeys, onSwitchVault, onKey, onMenu, children } = props
   const muted = useMuted()
   const compact = useCompact()
   const { sidebarOpen, sidebarWidth, zoom } = useSettings()
@@ -192,7 +199,22 @@ export function Frame(props: Props) {
   }
 
   const row = (id: string, name: string, due: number, check: number) => (
-    <button key={id} type="button" className="navrow" aria-current={open === id ? 'page' : undefined} onClick={() => onOpen(id)}>
+    <button
+      key={id}
+      type="button"
+      className="navrow"
+      aria-current={open === id ? 'page' : undefined}
+      onClick={() => onOpen(id)}
+      onContextMenu={
+        onMenu
+          ? (event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              onMenu(id === TODAY ? null : id, menuPoint(event))
+            }
+          : undefined
+      }
+    >
       <span className="navrow-name">{name}</span>
       {check > 0 ? <span className="navrow-count" data-kind="check">check</span> : due > 0 && <span className="navrow-count" data-kind="due">{due}</span>}
     </button>
@@ -220,7 +242,18 @@ export function Frame(props: Props) {
           <span className="navrow-name">{vaultName}</span>
           {onSwitchVault && <span className="navrow-count">Switch</span>}
         </button>
-        <nav ref={navRef} aria-label="Sets">
+        <nav
+          ref={navRef}
+          aria-label="Sets"
+          onContextMenu={
+            onMenu
+              ? (event) => {
+                  event.preventDefault()
+                  onMenu(null, { x: event.clientX, y: event.clientY })
+                }
+              : undefined
+          }
+        >
           {row(TODAY, 'Today', dueTotal, 0)}
           <p className="eyebrow">Sets</p>
           {rows.map((set) => row(set.id, set.name, set.due, set.check))}

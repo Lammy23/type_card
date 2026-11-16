@@ -18,6 +18,7 @@
     "core:window:allow-close",
     "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
+    "dialog:allow-save",
     "sql:default",
     "sql:allow-execute"
   ]
