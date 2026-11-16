@@ -243,6 +243,8 @@ my-vault/
 
 `Ctrl+,` opens them. Each takes effect at once. The panel is walked like the frame: `↑` `↓` or `K` `J` open the section above or below, `→` or `Enter` steps into it, `Esc` steps back out to the sections, and `Esc` again closes the panel.
 
+Every setting can be searched for. `Ctrl+F`, or `↑` from the first section, puts the focus in the search above the sections. A setting is found by any word in its name, in the line under it, or in its section's name, and by other words for it: *color* finds the colours, *mute* finds the sounds. What is found is shown as itself, grouped by section, and can be changed there. `Enter` steps into the first setting found, `↓` goes back to the sections, and `Esc` empties the search, then closes the panel.
+
 | Section | What is there |
 | --- | --- |
 | Typing | Auto-check; an on-screen keyboard that lights each key as it is pressed and, while the answer is on screen, the next one to press; the four short spellings |

@@ -7,8 +7,11 @@ import { useSettings } from './SettingsScreen.tsx'
  * Every shortcut that can be reassigned, with the key it is on now. Change
  * waits for the next key press and takes it, unless it is already in use or
  * would type into answers. Escape gives up.
+ *
+ * `only` keeps the rows of those shortcuts and no others: a search in
+ * Settings shows the ones it found.
  */
-export function ShortcutsTable() {
+export function ShortcutsTable({ only }: { only?: readonly ShortcutId[] } = {}) {
   useSettings()
   const keys = shortcuts()
   const [listening, setListening] = useState<ShortcutId | null>(null)
@@ -61,7 +64,7 @@ export function ShortcutsTable() {
           </tr>
         </thead>
         <tbody>
-          {SHORTCUTS.map((shortcut) => {
+          {SHORTCUTS.filter((shortcut) => !only || only.includes(shortcut.id)).map((shortcut) => {
             const chord = keys[shortcut.id]
             const changed = chord !== shortcut.fallback
             const isListening = listening === shortcut.id

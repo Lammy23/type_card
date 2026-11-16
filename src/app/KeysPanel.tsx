@@ -121,6 +121,8 @@ export function keySections(keys: Record<ShortcutId, string>): Section[] {
         { keys: STEP, does: 'The line above or below. In Go to or run, the arrows only' },
         { keys: [['Enter']], does: 'In Go to or run, run the chosen line' },
         { keys: [['→'], ['Enter']], does: 'In Settings, from the sections into the one that is open' },
+        { keys: [['Ctrl+F']], does: 'In Settings, search them. ↑ from the first section gets there too' },
+        { keys: [['Enter']], does: 'In the search, into the first setting found. ↓ goes to the sections, Esc empties it' },
         { keys: [['←', '→']], does: 'In a section of Settings, flip a switch or move a slider' },
         { keys: [['Esc']], does: 'In a section of Settings, back to the sections. Otherwise, close' },
       ],

@@ -898,14 +898,82 @@ button.row-name:hover {
   grid-template-columns: 170px minmax(0, 1fr);
 }
 
-.settings-nav {
+/* The left column: the search, then the sections. Only the sections scroll. */
+.settings-side {
   display: grid;
-  align-content: start;
-  gap: 1px;
-  padding: var(--s2);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
   background: var(--paper);
   border-right: 1px solid var(--rule);
+}
+
+.settings-search {
+  position: relative;
+  display: block;
+  padding: var(--s2) var(--s2) var(--s1);
+}
+
+.settings-search input {
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--s2);
+  font: inherit;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.settings-search input:hover {
+  border-color: var(--rule-strong);
+}
+
+.settings-search input::placeholder {
+  color: var(--ink-soft);
+}
+
+/* Escape empties the search, so the browser's own clear button is not needed. */
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.settings-search .keyhint {
+  position: absolute;
+  top: calc(var(--s2) + var(--row) / 2);
+  right: calc(var(--s2) + var(--s2));
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.settings-nav {
+  display: grid;
+  /* A name too long beside its count is cut short, never pushes the list wider than its column. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  padding: var(--s1) var(--s2) var(--s2);
   overflow: auto;
+}
+
+/* While searching, a section with nothing found in it steps back. */
+.settings-nav .navrow[data-unmatched] {
+  color: var(--ink-soft);
+}
+
+/* What a search found, under the name of the section it is in. */
+.settings-found + .settings-found {
+  margin-top: var(--s4);
+}
+
+.settings-found-title {
+  padding-bottom: var(--s1);
+  font: 600 12px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.settings-none {
+  padding-top: var(--s2);
+  color: var(--ink-soft);
 }
 
 .settings-body {

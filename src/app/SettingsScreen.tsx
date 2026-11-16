@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, TEXT_SIZES, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, updateSettings, type Settings } from '../settings.ts'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, TEXT_SIZES, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, shortcuts, updateSettings, type Settings } from '../settings.ts'
+import { describe, SHORTCUTS, type ShortcutId } from '../shortcuts.ts'
+import { searchSettings, type Findable } from './settings-search.ts'
 import { SPELLING_RULES } from '../core/spelling.ts'
 import { NEW_PER_DAY } from '../core/today.ts'
 import type { Deck } from '../core/types.ts'
@@ -26,9 +28,33 @@ interface Props {
   onExit: () => void
 }
 
+/** One setting: the words the search reads, and the row that is drawn. */
+interface Entry extends Findable {
+  node: ReactNode
+  /** For a row of the shortcuts table, which is drawn whole by the table. */
+  shortcut?: ShortcutId
+}
+
+interface Section {
+  id: string
+  title: string
+  entries: Entry[]
+  /** Draws the section's settings, or those of them a search found, where they are one control. */
+  draw?: (entries: Entry[]) => ReactNode
+}
+
+/** The section in the list that holds what a search found, while there is one. */
+const RESULTS = 'results'
+
 /**
  * Every choice about how the app behaves, in a panel over the frame with a
  * section for each kind of thing. Each choice takes effect at once.
+ *
+ * Every setting can be found by a search at the top, by a word in its name,
+ * in the line under it, in its other words or in its section's name. What is
+ * found is shown as itself, grouped by section, so it can be changed there.
+ * Each setting is made through `range`, `toggle` or `custom`, which is what
+ * puts it in the search: there is no second list to keep up to date.
  */
 export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const settings = useSettings()
@@ -36,7 +62,11 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState('typing')
+  const [query, setQuery] = useState('')
+  // The section that was open before a search, to go back to when it is emptied.
+  const beforeSearch = useRef('typing')
   const [copied, setCopied] = useState(false)
   // What a chat app such as LM Studio is given so that it can start the vault's MCP server.
   const mcp = agentKit ? JSON.stringify({ mcpServers: { typecard: { command: 'node', args: [`${agentKit.path}/.typecard/typecard.mjs`, 'mcp', agentKit.path] } } }, null, 2) : ''
@@ -46,290 +76,398 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   useEffect(() => {
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
+    // The panel opens on its sections, as it always has, so J and K walk them at once. The search is a key away.
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
     return () => dialog?.close()
   }, [])
 
-  const range = (id: string, label: string, about: string, value: number, min: number, max: number, text: string, onChange: (value: number) => void, disabled = false) => (
-    <div className="setting" data-disabled={disabled || undefined}>
-      <div className="setting-text">
-        <label htmlFor={id}>{label}</label>
-        <p>{about}</p>
+  /** A setting with a slider. `words` are more words to find it by. */
+  const range = (id: string, label: string, about: string, value: number, min: number, max: number, text: string, onChange: (value: number) => void, disabled = false, words?: string): Entry => ({
+    id,
+    label,
+    about,
+    words,
+    node: (
+      <div className="setting" data-disabled={disabled || undefined}>
+        <div className="setting-text">
+          <label htmlFor={id}>{label}</label>
+          <p>{about}</p>
+        </div>
+        <div className="setting-control setting-range">
+          <input id={id} type="range" min={min} max={max} step={1} value={value} disabled={disabled} aria-valuetext={text} onChange={(event) => onChange(Number(event.target.value))} />
+          <span className="setting-value">{text}</span>
+        </div>
       </div>
-      <div className="setting-control setting-range">
-        <input id={id} type="range" min={min} max={max} step={1} value={value} disabled={disabled} aria-valuetext={text} onChange={(event) => onChange(Number(event.target.value))} />
-        <span className="setting-value">{text}</span>
-      </div>
-    </div>
+    ),
+  })
+
+  /** A setting that is on or off. */
+  const toggle = (id: string, label: string, about: string, on: boolean, onChange: (on: boolean) => void, options: { disabled?: boolean; words?: string } = {}): Entry => ({
+    id,
+    label,
+    about,
+    words: options.words,
+    node: <Switch id={id} label={label} about={about} on={on} disabled={options.disabled} onChange={onChange} />,
+  })
+
+  /** A setting drawn in a way of its own, from the same name and line the search reads. */
+  const custom = (id: string, label: string, about: string, draw: (label: string, about: string) => ReactNode, words?: string): Entry => ({
+    id,
+    label,
+    about,
+    words,
+    node: draw(label, about),
+  })
+
+  const keys = shortcuts()
+  const sway = range(
+    'setting-sway',
+    'Sway speed',
+    'A model turns a little from side to side so its depth shows.',
+    settings.sway,
+    0,
+    SWAY_SPEEDS.length - 1,
+    SWAY_SPEEDS[settings.sway].label,
+    (sway) => updateSettings({ sway }),
+    false,
+    'turn rotate move still animation motion',
   )
 
-  const sections: { id: string; title: string; body: ReactNode }[] = [
+  const sections: Section[] = [
     {
       id: 'typing',
       title: 'Typing',
-      body: (
-        <>
-          <Switch
-            id="setting-auto-check"
-            label="Auto-check"
-            about="Move on the moment the answer is right. Off, every card waits for Enter."
-            on={settings.autoCheck}
-            onChange={(autoCheck) => updateSettings({ autoCheck })}
-          />
-          <Switch
-            id="setting-keyboard"
-            label="Show keyboard"
-            about="A keyboard under the answer that lights each key as it is pressed. Hidden in the compact window."
-            on={settings.keyboard}
-            onChange={(keyboard) => updateSettings({ keyboard })}
-          />
-          {SPELLING_RULES.map((rule) => (
-            <Switch
-              key={rule.id}
-              id={`setting-spelling-${rule.id}`}
-              label={rule.label}
-              about={`${rule.example[1]} is accepted for ${rule.example[0]}, in every set.`}
-              on={settings.spelling[rule.id]}
-              onChange={(on) => updateSettings({ spelling: { ...settings.spelling, [rule.id]: on } })}
-            />
-          ))}
-        </>
-      ),
+      entries: [
+        toggle(
+          'setting-auto-check',
+          'Auto-check',
+          'Move on the moment the answer is right. Off, every card waits for Enter.',
+          settings.autoCheck,
+          (autoCheck) => updateSettings({ autoCheck }),
+          { words: 'automatic enter submit next' },
+        ),
+        toggle(
+          'setting-keyboard',
+          'Show keyboard',
+          'A keyboard under the answer that lights each key as it is pressed. Hidden in the compact window.',
+          settings.keyboard,
+          (keyboard) => updateSettings({ keyboard }),
+          { words: 'on-screen keys typing' },
+        ),
+        ...SPELLING_RULES.map((rule) =>
+          toggle(
+            `setting-spelling-${rule.id}`,
+            rule.label,
+            `${rule.example[1]} is accepted for ${rule.example[0]}, in every set.`,
+            settings.spelling[rule.id],
+            (on) => updateSettings({ spelling: { ...settings.spelling, [rule.id]: on } }),
+            { words: 'spelling short abbreviation accept answer' },
+          ),
+        ),
+      ],
     },
     {
       id: 'lessons',
       title: 'Lessons',
-      body: (
-        <div className="setting">
-          <div className="setting-text">
-            <span id="setting-new-label">New items a day</span>
-            <p>
-              Once this many have been learned in a day, another lesson is still there but is no longer the next thing to do. The app starts at {NEW_PER_DAY}.
-            </p>
-          </div>
-          <div className="setting-control setting-row">
-            {settings.newPerDay !== NEW_PER_DAY && (
-              <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ newPerDay: NEW_PER_DAY })}>
-                Use {NEW_PER_DAY}
-              </button>
-            )}
-            <Stepper
-              value={settings.newPerDay}
-              min={NEW_PER_DAY_RANGE.min}
-              max={NEW_PER_DAY_RANGE.max}
-              labelledBy="setting-new-label"
-              onChange={(newPerDay) => updateSettings({ newPerDay })}
-            />
-          </div>
-        </div>
-      ),
+      entries: [
+        custom(
+          'setting-new-per-day',
+          'New items a day',
+          `Once this many have been learned in a day, another lesson is still there but is no longer the next thing to do. The app starts at ${NEW_PER_DAY}.`,
+          (label, about) => (
+            <div className="setting">
+              <div className="setting-text">
+                <span id="setting-new-label">{label}</span>
+                <p>{about}</p>
+              </div>
+              <div className="setting-control setting-row">
+                {settings.newPerDay !== NEW_PER_DAY && (
+                  <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ newPerDay: NEW_PER_DAY })}>
+                    Use {NEW_PER_DAY}
+                  </button>
+                )}
+                <Stepper
+                  value={settings.newPerDay}
+                  min={NEW_PER_DAY_RANGE.min}
+                  max={NEW_PER_DAY_RANGE.max}
+                  labelledBy="setting-new-label"
+                  onChange={(newPerDay) => updateSettings({ newPerDay })}
+                />
+              </div>
+            </div>
+          ),
+          'limit daily per day learn',
+        ),
+      ],
     },
     {
       id: 'sound',
       title: 'Sound',
-      body: (
-        <>
-          <Switch
-            id="setting-sound"
-            label="Key sounds"
-            about="A click for each key, and a note when a card is done or missed. F2 switches this from anywhere."
-            on={settings.sound}
-            onChange={(sound) => updateSettings({ sound })}
-          />
-          <Switch
-            id="setting-streak"
-            label="Streak sounds"
-            about="Each clean answer in a row sounds a step higher than the last."
-            on={settings.streakSound}
-            disabled={!settings.sound}
-            onChange={(streakSound) => updateSettings({ streakSound })}
-          />
-          {range(
-            'setting-streak-top',
-            'Streak height',
-            'How far the note climbs before it stays where it is.',
-            settings.streakTop,
-            2,
-            STREAK_CLIMB.length,
-            `+${STREAK_CLIMB[settings.streakTop - 1]} semitones`,
-            (streakTop) => {
-              updateSettings({ streakTop })
-              play('hit', streakTop)
-            },
-            !settings.sound || !settings.streakSound,
-          )}
-        </>
-      ),
+      entries: [
+        toggle(
+          'setting-sound',
+          'Key sounds',
+          'A click for each key, and a note when a card is done or missed. F2 switches this from anywhere.',
+          settings.sound,
+          (sound) => updateSettings({ sound }),
+          { words: 'audio mute volume quiet click' },
+        ),
+        toggle(
+          'setting-streak',
+          'Streak sounds',
+          'Each clean answer in a row sounds a step higher than the last.',
+          settings.streakSound,
+          (streakSound) => updateSettings({ streakSound }),
+          { disabled: !settings.sound, words: 'audio pitch note' },
+        ),
+        range(
+          'setting-streak-top',
+          'Streak height',
+          'How far the note climbs before it stays where it is.',
+          settings.streakTop,
+          2,
+          STREAK_CLIMB.length,
+          `+${STREAK_CLIMB[settings.streakTop - 1]} semitones`,
+          (streakTop) => {
+            updateSettings({ streakTop })
+            play('hit', streakTop)
+          },
+          !settings.sound || !settings.streakSound,
+          'audio pitch note semitones',
+        ),
+      ],
     },
     {
       id: 'cards',
       title: 'Cards',
-      body: range(
-        'setting-text-size',
-        'Card size',
-        'How large cards of words, sums and formulas are drawn during play. A review that mixes them with pictures or models draws everything at the largest of the three sizes, so they line up.',
-        settings.textSize,
-        0,
-        TEXT_SIZES.length - 1,
-        TEXT_SIZES[settings.textSize].label,
-        (textSize) => updateSettings({ textSize }),
-      ),
+      entries: [
+        range(
+          'setting-text-size',
+          'Card size',
+          'How large cards of words, sums and formulas are drawn during play. A review that mixes them with pictures or models draws everything at the largest of the three sizes, so they line up.',
+          settings.textSize,
+          0,
+          TEXT_SIZES.length - 1,
+          TEXT_SIZES[settings.textSize].label,
+          (textSize) => updateSettings({ textSize }),
+          false,
+          'text font word letter bigger smaller large small',
+        ),
+      ],
     },
     {
       id: 'pictures',
       title: 'Pictures',
-      body: range(
-        'setting-image-size',
-        'Picture size',
-        'How large flags, maps and other pictures are drawn during play.',
-        settings.imageSize,
-        0,
-        IMAGE_SIZES.length - 1,
-        IMAGE_SIZES[settings.imageSize].label,
-        (imageSize) => updateSettings({ imageSize }),
-      ),
+      entries: [
+        range(
+          'setting-image-size',
+          'Picture size',
+          'How large flags, maps and other pictures are drawn during play.',
+          settings.imageSize,
+          0,
+          IMAGE_SIZES.length - 1,
+          IMAGE_SIZES[settings.imageSize].label,
+          (imageSize) => updateSettings({ imageSize }),
+          false,
+          'image photo bigger smaller large small',
+        ),
+      ],
     },
     {
       id: 'models',
       title: '3D models',
-      body: (
-        <>
-          {range(
-            'setting-model-size',
-            'Model size',
-            'How large models are drawn during play.',
-            settings.modelSize,
-            0,
-            MODEL_SIZES.length - 1,
-            MODEL_SIZES[settings.modelSize].label,
-            (modelSize) => updateSettings({ modelSize }),
-          )}
-          {range(
-            'setting-sway',
-            'Sway speed',
-            'A model turns a little from side to side so its depth shows.',
-            settings.sway,
-            0,
-            SWAY_SPEEDS.length - 1,
-            SWAY_SPEEDS[settings.sway].label,
-            (sway) => updateSettings({ sway }),
-          )}
-          {sample && sampleItem && (
-            <div className="setting-preview" aria-hidden="true">
-              {/* Remounted when the sway is switched on or off, so the picture starts or stops. */}
-              <PromptView key={`${settings.sway === 0 ? 'still' : 'moving'} ${settings.theme} ${settings.accent}`} deck={sample} item={sampleItem} slot="current" stage="copy" />
-            </div>
-          )}
-        </>
-      ),
+      entries: [
+        range(
+          'setting-model-size',
+          'Model size',
+          'How large models are drawn during play.',
+          settings.modelSize,
+          0,
+          MODEL_SIZES.length - 1,
+          MODEL_SIZES[settings.modelSize].label,
+          (modelSize) => updateSettings({ modelSize }),
+          false,
+          '3d bones anatomy shapes bigger smaller large small',
+        ),
+        {
+          ...sway,
+          node: (
+            <>
+              {sway.node}
+              {sample && sampleItem && (
+                <div className="setting-preview" aria-hidden="true">
+                  {/* Remounted when the sway is switched on or off, so the picture starts or stops. */}
+                  <PromptView key={`${settings.sway === 0 ? 'still' : 'moving'} ${settings.theme} ${settings.accent}`} deck={sample} item={sampleItem} slot="current" stage="copy" />
+                </div>
+              )}
+            </>
+          ),
+        },
+      ],
     },
     {
       id: 'appearance',
       title: 'Appearance',
-      body: (
-        <>
-          <div className="setting setting-stacked">
-            <div className="setting-text">
-              <span id="setting-theme-label">Theme</span>
-              <p>The colours of the whole app. Lammy 10K is its own.</p>
+      entries: [
+        custom(
+          'setting-theme',
+          'Theme',
+          'The colours of the whole app. Lammy 10K is its own.',
+          (label, about) => (
+            <div className="setting setting-stacked">
+              <div className="setting-text">
+                <span id="setting-theme-label">{label}</span>
+                <p>{about}</p>
+              </div>
+              <div className="setting-control theme-pick" role="group" aria-labelledby="setting-theme-label">
+                {THEMES.map((theme) => (
+                  <button key={theme.id} type="button" className="btn" aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
+                    {/* The theme as itself, whatever theme is on now. */}
+                    <span className="theme-swatch" aria-hidden="true" style={{ background: theme.colors.ground, color: theme.colors['accent-ink'], borderColor: theme.colors['rule-strong'] }}>
+                      10K
+                    </span>
+                    {theme.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="setting-control theme-pick" role="group" aria-labelledby="setting-theme-label">
-              {THEMES.map((theme) => (
-                <button key={theme.id} type="button" className="btn" aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
-                  {/* The theme as itself, whatever theme is on now. */}
-                  <span className="theme-swatch" aria-hidden="true" style={{ background: theme.colors.ground, color: theme.colors['accent-ink'], borderColor: theme.colors['rule-strong'] }}>
-                    10K
-                  </span>
-                  {theme.name}
+          ),
+          `colour color dark light look ${THEMES.map((theme) => theme.name).join(' ')}`,
+        ),
+        custom(
+          'setting-fonts',
+          'Fonts',
+          'The faces of the whole app: one for names, one for everything read. The answer line stays in its own.',
+          (label, about) => (
+            <div className="setting setting-stacked">
+              <div className="setting-text">
+                <span id="setting-fonts-label">{label}</span>
+                <p>{about}</p>
+              </div>
+              <div className="setting-control theme-pick" role="group" aria-labelledby="setting-fonts-label">
+                {FONT_THEMES.map((fonts) => (
+                  <button key={fonts.id} type="button" className="btn" aria-pressed={settings.fonts === fonts.id} onClick={() => updateSettings({ fonts: fonts.id })}>
+                    {/* The pair as itself: a capital in the face for names, a small letter in the face for text. */}
+                    <span className="font-sample" aria-hidden="true">
+                      <span style={{ fontFamily: fonts.display, fontWeight: fonts.weight }}>A</span>
+                      <span style={{ fontFamily: fonts.body }}>a</span>
+                    </span>
+                    {fonts.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ),
+          `font typeface text type look ${FONT_THEMES.map((fonts) => fonts.name).join(' ')}`,
+        ),
+        custom(
+          'setting-accent',
+          'Accent',
+          'The colour of the next thing to do, of what is due and of what is chosen. Any colour stays readable.',
+          (label, about) => (
+            <div className="setting">
+              <div className="setting-text">
+                <label htmlFor="setting-accent">{label}</label>
+                <p>{about}</p>
+              </div>
+              <div className="setting-control setting-row accent-pick">
+                {settings.accent && (
+                  <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ accent: null })}>
+                    Use the theme's
+                  </button>
+                )}
+                <input
+                  id="setting-accent"
+                  name="accent"
+                  type="color"
+                  value={colorsOf(themeOf(settings.theme), settings.accent).accent}
+                  onChange={(event) => updateSettings({ accent: event.target.value.toLowerCase() })}
+                />
+              </div>
+            </div>
+          ),
+          'colour color gold highlight',
+        ),
+        ...(canZoom
+          ? [
+              range(
+                'setting-zoom',
+                'Zoom',
+                'How large the whole app is drawn. Ctrl+= and Ctrl+- change it from anywhere, and Ctrl+0 puts it back.',
+                Math.max(0, ZOOM_LEVELS.findIndex((level) => level === settings.zoom)),
+                0,
+                ZOOM_LEVELS.length - 1,
+                `${settings.zoom}%`,
+                (index) => updateSettings({ zoom: ZOOM_LEVELS[index] }),
+                false,
+                'scale bigger smaller text size',
+              ),
+            ]
+          : []),
+        custom(
+          'setting-brand',
+          "The brand's look",
+          "Lammy 10K's own theme, gold accent and fonts, as the app came.",
+          (label, about) => (
+            <div className="setting">
+              <div className="setting-text">
+                <span>{label}</span>
+                <p>{about}</p>
+              </div>
+              <div className="setting-control">
+                <button type="button" className="btn" disabled={isBrandLook(settings)} onClick={resetLook}>
+                  Reset to brand
                 </button>
-              ))}
+              </div>
             </div>
-          </div>
-          <div className="setting setting-stacked">
-            <div className="setting-text">
-              <span id="setting-fonts-label">Fonts</span>
-              <p>The faces of the whole app: one for names, one for everything read. The answer line stays in its own.</p>
-            </div>
-            <div className="setting-control theme-pick" role="group" aria-labelledby="setting-fonts-label">
-              {FONT_THEMES.map((fonts) => (
-                <button key={fonts.id} type="button" className="btn" aria-pressed={settings.fonts === fonts.id} onClick={() => updateSettings({ fonts: fonts.id })}>
-                  {/* The pair as itself: a capital in the face for names, a small letter in the face for text. */}
-                  <span className="font-sample" aria-hidden="true">
-                    <span style={{ fontFamily: fonts.display, fontWeight: fonts.weight }}>A</span>
-                    <span style={{ fontFamily: fonts.body }}>a</span>
-                  </span>
-                  {fonts.name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="setting">
-            <div className="setting-text">
-              <label htmlFor="setting-accent">Accent</label>
-              <p>The colour of the next thing to do, of what is due and of what is chosen. Any colour stays readable.</p>
-            </div>
-            <div className="setting-control setting-row accent-pick">
-              {settings.accent && (
-                <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ accent: null })}>
-                  Use the theme's
-                </button>
-              )}
-              <input
-                id="setting-accent"
-                name="accent"
-                type="color"
-                value={colorsOf(themeOf(settings.theme), settings.accent).accent}
-                onChange={(event) => updateSettings({ accent: event.target.value.toLowerCase() })}
-              />
-            </div>
-          </div>
-          {canZoom &&
-            range(
-              'setting-zoom',
-              'Zoom',
-              'How large the whole app is drawn. Ctrl+= and Ctrl+- change it from anywhere, and Ctrl+0 puts it back.',
-              Math.max(0, ZOOM_LEVELS.findIndex((level) => level === settings.zoom)),
-              0,
-              ZOOM_LEVELS.length - 1,
-              `${settings.zoom}%`,
-              (index) => updateSettings({ zoom: ZOOM_LEVELS[index] }),
-            )}
-          <div className="setting">
-            <div className="setting-text">
-              <span>The brand's look</span>
-              <p>Lammy 10K's own theme, gold accent and fonts, as the app came.</p>
-            </div>
-            <div className="setting-control">
-              <button type="button" className="btn" disabled={isBrandLook(settings)} onClick={resetLook}>
-                Reset to brand
-              </button>
-            </div>
-          </div>
-        </>
-      ),
+          ),
+          'reset default colour color',
+        ),
+      ],
     },
-    { id: 'shortcuts', title: 'Shortcuts', body: <ShortcutsTable /> },
+    {
+      id: 'shortcuts',
+      title: 'Shortcuts',
+      entries: SHORTCUTS.map((shortcut) => ({
+        id: `shortcut-${shortcut.id}`,
+        label: shortcut.label,
+        about: shortcut.about,
+        words: `key keys ${shortcut.where} ${describe(keys[shortcut.id])} ${keys[shortcut.id]}`,
+        node: null,
+        shortcut: shortcut.id,
+      })),
+      draw: (entries) => <ShortcutsTable only={entries.flatMap((entry) => (entry.shortcut ? [entry.shortcut] : []))} />,
+    },
     ...(agentKit
       ? [
           {
             id: 'agents',
             title: 'Agents',
-            body: (
-              <div className="setting">
-                <div className="setting-text">
-                  <span>Files for agents</span>
-                  <p>AGENTS.md, a skill and a checker in this vault's folder, kept up to date by the app.</p>
-                </div>
-                <div className="setting-control">
-                  {agentKit.state === 'present' ? (
-                    <span className="note">In this vault</span>
-                  ) : (
-                    <BusyButton className="btn" busyLabel="Adding…" onClick={agentKit.onAdd}>
-                      Add to this vault
-                    </BusyButton>
-                  )}
-                </div>
-              </div>
-            ),
+            entries: [
+              custom(
+                'setting-agent-files',
+                'Files for agents',
+                "AGENTS.md, a skill and a checker in this vault's folder, kept up to date by the app.",
+                (label, about) => (
+                  <div className="setting">
+                    <div className="setting-text">
+                      <span>{label}</span>
+                      <p>{about}</p>
+                    </div>
+                    <div className="setting-control">
+                      {agentKit.state === 'present' ? (
+                        <span className="note">In this vault</span>
+                      ) : (
+                        <BusyButton className="btn" busyLabel="Adding…" onClick={agentKit.onAdd}>
+                          Add to this vault
+                        </BusyButton>
+                      )}
+                    </div>
+                  </div>
+                ),
+                'agent ai claude skill checker',
+              ),
+            ],
           },
         ]
       : []),
@@ -338,7 +476,13 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           {
             id: 'mcp',
             title: 'MCP server',
-            body: (
+            entries: [
+              {
+                id: 'setting-mcp',
+                label: 'For apps that cannot open a folder',
+                about: "LM Studio, Claude Desktop and the like start this vault's server from these lines, in their MCP settings.",
+                words: 'mcp server node json copy agent ai claude lm studio',
+                node: (
               <>
                 <div className="setting">
                   <div className="setting-text">
@@ -359,7 +503,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 </div>
                 <pre className="setting-code">{mcp}</pre>
               </>
-            ),
+                ),
+              },
+            ],
           },
         ]
       : []),
@@ -368,52 +514,84 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           {
             id: 'window',
             title: 'Window',
-            body: (
-              <Switch
-                id="setting-compact"
-                label="Compact window"
-                about="A small window that stays above the others. F3 switches this from anywhere."
-                on={compact}
-                onChange={(next) => void setCompact(next)}
-              />
-            ),
+            entries: [
+              toggle(
+                'setting-compact',
+                'Compact window',
+                'A small window that stays above the others. F3 switches this from anywhere.',
+                compact,
+                (next) => void setCompact(next),
+                { words: 'small always on top float mini' },
+              ),
+            ],
           },
         ]
       : []),
     {
       id: 'about',
       title: 'About',
-      body: (
-        <div className="about">
-          <p className="about-name" translate="no">
-            Type Card
-          </p>
-          <p className="about-by" translate="no">
-            Made by Lammy <b>10K</b>
-          </p>
-          <dl>
-            <div>
-              <dt>Version {__APP_VERSION__}</dt>
-              <dd>Spaced repetition where every answer is typed.</dd>
+      entries: [
+        {
+          id: 'about',
+          label: 'About Type Card',
+          about: 'Its version, that it collects no data, where your files are, and its licence.',
+          words: `version ${__APP_VERSION__} privacy data telemetry files vault open source mit licence license lammy 10k`,
+          node: (
+            <div className="about">
+              <p className="about-name" translate="no">
+                Type Card
+              </p>
+              <p className="about-by" translate="no">
+                Made by Lammy <b>10K</b>
+              </p>
+              <dl>
+                <div>
+                  <dt>Version {__APP_VERSION__}</dt>
+                  <dd>Spaced repetition where every answer is typed.</dd>
+                </div>
+                <div>
+                  <dt>Collects no data</dt>
+                  <dd>Nothing you do here is measured or sent anywhere. The app makes no connection to the internet.</dd>
+                </div>
+                <div>
+                  <dt>Yours, on your computer</dt>
+                  <dd>Your sets and your progress are files in your vault folder. They stay there, and can be read without this app.</dd>
+                </div>
+                <div>
+                  <dt>Open source</dt>
+                  <dd>The code is under the MIT licence. The example sets carry the licences of where they came from.</dd>
+                </div>
+              </dl>
             </div>
-            <div>
-              <dt>Collects no data</dt>
-              <dd>Nothing you do here is measured or sent anywhere. The app makes no connection to the internet.</dd>
-            </div>
-            <div>
-              <dt>Yours, on your computer</dt>
-              <dd>Your sets and your progress are files in your vault folder. They stay there, and can be read without this app.</dd>
-            </div>
-            <div>
-              <dt>Open source</dt>
-              <dd>The code is under the MIT licence. The example sets carry the licences of where they came from.</dd>
-            </div>
-          </dl>
-        </div>
-      ),
+          ),
+        },
+      ],
     },
   ]
-  const section = sections.find((candidate) => candidate.id === open) ?? sections[0]
+
+  // While there is a search, what it found is a section of its own, at the top of the list.
+  const found = searchSettings<Entry, Section>(sections, query)
+  const searching = query.trim() !== ''
+  const foundCount = found.reduce((sum, group) => sum + group.entries.length, 0)
+  const listed: { id: string; title: string }[] = searching ? [{ id: RESULTS, title: 'Results' }, ...sections] : sections
+  const showing = searching && open === RESULTS ? null : (sections.find((candidate) => candidate.id === open) ?? sections[0])
+  const section = showing ?? { id: RESULTS, title: 'Results' }
+  const draw = (target: Section, entries: Entry[]) => (target.draw ? target.draw(entries) : entries.map((entry) => <Fragment key={entry.id}>{entry.node}</Fragment>))
+
+  /** Type into the search. A search opens its results; emptying it goes back to the section that was open before. */
+  const search = (text: string) => {
+    if (text.trim() !== '') {
+      if (open !== RESULTS) beforeSearch.current = open
+      setOpen(RESULTS)
+    } else if (open === RESULTS) setOpen(beforeSearch.current)
+    setQuery(text)
+  }
+
+  /** Put the focus in the search, with what is in it chosen, so typing starts afresh. */
+  const toSearch = () => {
+    searchRef.current?.focus()
+    searchRef.current?.select()
+  }
 
   // Walking the sections with the keyboard keeps the focus on the one that is open.
   useEffect(() => {
@@ -438,8 +616,15 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         // (or K and J) open the one above or below, and Right or Enter steps
         // into it. Inside, the same keys walk its settings (see keys.ts), and
         // Escape steps back out to the sections. Escape there closes the panel.
-        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+        // Ctrl+F, or Up from the first section, goes to the search above them.
         const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && key === 'f') {
+          event.preventDefault()
+          toSearch()
+          return
+        }
+        // The search takes its own keys, and every letter is typed into it.
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.target === searchRef.current) return
         if (bodyRef.current?.contains(document.activeElement)) {
           if (key !== 'Escape') return
           event.preventDefault()
@@ -449,8 +634,12 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         const step = key === 'ArrowDown' || key === 'j' ? 1 : key === 'ArrowUp' || key === 'k' ? -1 : 0
         if (step !== 0) {
           event.preventDefault()
-          const at = sections.findIndex((candidate) => candidate.id === section.id)
-          const next = sections[Math.max(0, Math.min(sections.length - 1, at + step))]
+          const at = listed.findIndex((candidate) => candidate.id === section.id)
+          if (step < 0 && at <= 0 && navRef.current?.contains(document.activeElement)) {
+            toSearch()
+            return
+          }
+          const next = listed[Math.max(0, Math.min(listed.length - 1, at + step))]
           // The focus goes to the sections if it was nowhere, so the next key has somewhere to start from.
           navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
           setOpen(next.id)
@@ -468,13 +657,62 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         }
       }}
     >
-      <nav className="settings-nav" ref={navRef} aria-label="Settings sections">
-        {sections.map((candidate) => (
-          <button key={candidate.id} type="button" className="navrow" aria-current={candidate.id === section.id ? 'page' : undefined} onClick={() => setOpen(candidate.id)}>
-            <span className="navrow-name">{candidate.title}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="settings-side">
+        <search className="settings-search">
+          <input
+            ref={searchRef}
+            type="search"
+            name="settings-search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search"
+            aria-label="Search settings"
+            aria-keyshortcuts="Control+F"
+            value={query}
+            onChange={(event) => search(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                // Down to the sections, as Up from the first of them comes back here.
+                event.preventDefault()
+                navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+              } else if (event.key === 'Enter') {
+                // Into the first setting found, ready to change.
+                event.preventDefault()
+                if (searching && open !== RESULTS) setOpen(RESULTS)
+                requestAnimationFrame(() => firstControl(bodyRef.current)?.focus())
+              } else if (event.key === 'Escape') {
+                // Escape empties the search first. With nothing in it, it closes the panel, as it does from the sections.
+                event.preventDefault()
+                if (query !== '') search('')
+                else onExit()
+              }
+            }}
+          />
+          {query === '' && (
+            <span className="keyhint" aria-hidden="true">
+              Ctrl+F
+            </span>
+          )}
+        </search>
+        <nav className="settings-nav" ref={navRef} aria-label="Settings sections">
+          {listed.map((candidate) => {
+            const count = candidate.id === RESULTS ? foundCount : (found.find((group) => group.section.id === candidate.id)?.entries.length ?? 0)
+            return (
+              <button
+                key={candidate.id}
+                type="button"
+                className="navrow"
+                aria-current={candidate.id === section.id ? 'page' : undefined}
+                data-unmatched={(searching && candidate.id !== RESULTS && count === 0) || undefined}
+                onClick={() => setOpen(candidate.id)}
+              >
+                <span className="navrow-name">{candidate.title}</span>
+                {searching && count > 0 && <span className="navrow-count">{count}</span>}
+              </button>
+            )
+          })}
+        </nav>
+      </div>
       <section className="settings-body" data-arrow-nav="focus" ref={bodyRef} aria-labelledby="settings-title">
         <header className="settings-head">
           <h2 id="settings-title">{section.title}</h2>
@@ -483,7 +721,19 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
             Esc
           </button>
         </header>
-        {section.body}
+        {showing
+          ? draw(showing, showing.entries)
+          : found.map((group) => (
+              <div key={group.section.id} className="settings-found">
+                <h3 className="settings-found-title">{group.section.title}</h3>
+                {draw(group.section, group.entries)}
+              </div>
+            ))}
+        {!showing && found.length === 0 && (
+          <p className="settings-none" role="status">
+            No setting has “{query.trim()}” in it.
+          </p>
+        )}
       </section>
     </dialog>
   )

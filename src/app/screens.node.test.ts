@@ -57,6 +57,31 @@ describe('keyboard navigation in the settings panel', () => {
 })
 
 /**
+ * Every setting can be searched for, which only holds while every setting is
+ * made through the helpers that give the search its name and line: `range`,
+ * `toggle` and `custom`. A switch or a slider drawn straight into a section
+ * would be in the panel and missing from the search.
+ */
+describe('search in the settings panel', () => {
+  const source = readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')
+
+  it('has a search, reached with Ctrl+F', () => {
+    expect(source).toMatch(/<search className="settings-search">/)
+    expect(source).toMatch(/aria-keyshortcuts="Control\+F"/)
+  })
+
+  it('lists each section\'s settings as entries the search reads, not as a body of its own', () => {
+    expect(source).not.toMatch(/^\s*body:/m)
+    expect(source).toMatch(/entries: \[/)
+  })
+
+  it('draws switches and sliders only through the helpers', () => {
+    expect([...source.matchAll(/<Switch\b/g)]).toHaveLength(1)
+    expect([...source.matchAll(/type="range"/g)]).toHaveLength(1)
+  })
+})
+
+/**
  * Small-step buttons repeat while held (see hold.ts). A stepper's buttons are
  * the square ones beside a number, so each of those must opt in. A button that
  * starts, opens, deletes or switches something must not.

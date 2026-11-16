@@ -138,6 +138,15 @@ No shadows on flat chrome. A hairline tells two things apart.
 - Something that cannot be undone asks first, with the focus on Cancel.
 - The browser's own keys do not leak through in a release build: reload, find in page, print, view source, caret browsing.
 
+### Settings
+
+- Every setting can be searched for. A person who knows what they want to change never has to know which section it is in.
+- The search sits at the top of the list of sections. Ctrl+F (Cmd+F on macOS) puts the focus in it from anywhere in Settings, and Up from the first section reaches it as well. Down goes back to the sections, Enter steps into the first setting found, and Esc empties it, then closes the panel. Settings still opens on its sections, so J and K walk them at once.
+- It finds a setting by any word in its name, in the line under it or in its section's name, and by other words a person might use: "color" for colour, "mute" for sound. Every word typed must be found.
+- What it finds is shown as itself, grouped under the names of its sections, so it can be changed right there. The list of sections shows how many each has, and steps back the ones with none.
+- A search that finds nothing says so, with the words that were typed.
+- A setting is searchable the moment it exists: the search reads the same name and line the panel shows. There is no second list to keep up to date.
+
 ### Motion
 
 `emil-design-eng` has the rules. The ones that matter most on the desktop:
@@ -162,6 +171,7 @@ No shadows on flat chrome. A hairline tells two things apart.
 - [ ] The window drags by the titlebar. Nothing but the content area scrolls.
 - [ ] The screen can be used from start to finish with the mouse unplugged. `J` and `K` walk it.
 - [ ] Every action has a key, and the key is in the list of keys.
+- [ ] Every setting can be found by searching Settings for a word a person would use for it.
 - [ ] Nothing animates on a key press. Nothing moves with reduced motion on.
 - [ ] No request leaves the machine.
 - [ ] `web-design-guidelines` has been run over the files that changed.
