@@ -14,6 +14,8 @@ import { ShortcutsTable } from './ShortcutsTable.tsx'
 import { Stepper } from './Stepper.tsx'
 import { canZoom } from './zoom.ts'
 import { play } from './sound.ts'
+import { isDesktop } from '../vault/index.ts'
+import { bundledNode } from '../vault/tauri.ts'
 
 /** The settings, kept up to date wherever they are shown. */
 export function useSettings(): Settings {
@@ -68,8 +70,13 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   // The section that was open before a search, to go back to when it is emptied.
   const beforeSearch = useRef('typing')
   const [copied, setCopied] = useState(false)
+  // The Node the installer carries, so the server starts on a computer without Node of its own.
+  const [node, setNode] = useState<string | null>(null)
+  useEffect(() => {
+    if (isDesktop) void bundledNode().then(setNode, () => setNode(null))
+  }, [])
   // What a chat app such as LM Studio is given so that it can start the vault's MCP server.
-  const mcp = agentKit ? JSON.stringify({ mcpServers: { typecard: { command: 'node', args: [`${agentKit.path}/.typecard/typecard.mjs`, 'mcp', agentKit.path] } } }, null, 2) : ''
+  const mcp = agentKit ? JSON.stringify({ mcpServers: { typecard: { command: node ?? 'node', args: [`${agentKit.path}/.typecard/typecard.mjs`, 'mcp', agentKit.path] } } }, null, 2) : ''
   const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
   const sampleItem = sample?.items.find((item) => item.prompt.type === 'model3d')
 
@@ -487,7 +494,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 <div className="setting">
                   <div className="setting-text">
                     <span>For apps that cannot open a folder</span>
-                    <p>LM Studio, Claude Desktop and the like start this vault's server from these lines, in their MCP settings. It needs Node.</p>
+                    <p>LM Studio, Claude Desktop and the like start this vault's server from these lines, in their MCP settings. {node ? 'It runs on the Node that comes with Type Card, so nothing else has to be installed.' : 'It needs Node.'}</p>
                   </div>
                   <div className="setting-control">
                     <button

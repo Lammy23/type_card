@@ -7,6 +7,8 @@ dist-ssr
 # Tauri
 src-tauri/target
 src-tauri/gen/schemas
+# The Node the Windows installer carries, copied in by tools/bundle-node.ts
+src-tauri/node
 
 # Logs
 *.log

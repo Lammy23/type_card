@@ -68,6 +68,23 @@ fn vault_remove_deck(vault: String, folder: String) -> Result<(), String> {
   vault::remove_deck(Path::new(&vault), &folder)
 }
 
+/// The Node the installer carries, which a chat app is told to start the
+/// vault's MCP server with. None where the app was built without it.
+#[tauri::command]
+fn bundled_node(app: AppHandle) -> Option<String> {
+  let path = app.path().resource_dir().ok()?.join("node").join("node.exe");
+  if !path.is_file() {
+    return None;
+  }
+  // Windows gives the app's folder as `\\?\C:\...`, which a chat app is
+  // better given as the plain `C:\...` that a person would recognise.
+  let path = path.to_string_lossy().into_owned();
+  Some(match path.strip_prefix(r"\\?\") {
+    Some(plain) if !plain.starts_with(r"UNC\") => plain.to_owned(),
+    _ => path,
+  })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -86,6 +103,7 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       default_vault_parent,
+      bundled_node,
       vault_create,
       vault_open,
       vault_read_text,

@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "typecard": "node cli/typecard.ts",
     "format-docs": "node tools/write-format.ts",
+    "bundle-node": "node tools/bundle-node.ts",
     "tauri": "tauri"
   },
   "dependencies": {

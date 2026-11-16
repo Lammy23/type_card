@@ -79,7 +79,7 @@ node .typecard/typecard.mjs check <set-folder>
 - A **warning** is probably a mistake. Fix it, or be ready to say why it is right.
 - A **note** is a fact about the set. Read it. There is nothing to fix.
 
-Run it until there are no errors. If Node is not there to run it, read `format.md` against your files line by line, and say that the checker was not run.
+Run it until there are no errors. If `node` is not found, use the `check_set` tool of the vault's MCP server, `typecard`, if you have it: it runs the same checker. If you have neither, read `format.md` against your files line by line, and say that the checker was not run.
 
 The checker cannot tell whether a fact is true, whether a picture shows what its answer says, or whether a formula draws. Those are yours to verify.
 

@@ -12,13 +12,15 @@ Type Card is a desktop app for spaced repetition where every answer is typed. Th
 
 Read `.claude/skills/typecard-set/SKILL.md` first and follow it. Claude Code loads it by itself when it is needed. Any other agent should open it now.
 
-Check every set you write or change before you say it is done. This needs Node:
+Check every set you write or change before you say it is done:
 
 ```
 node .typecard/typecard.mjs check <set-folder>
 ```
 
-An app that cannot open a folder or run a command, such as LM Studio, reaches the same vault through its MCP server: `node .typecard/typecard.mjs mcp <vault-folder>`. Its tools list, read, check and write sets and read the person's progress.
+If `node` is not found, use the `check_set` tool of the vault's MCP server, `typecard`, if you have it. It runs the same checker. If you have neither, read `.claude/skills/typecard-set/format.md` against your files line by line, and say that the checker was not run.
+
+An app that cannot open a folder or run a command, such as LM Studio or Claude Desktop, reaches the same vault through that MCP server. Its tools list, read, check and write sets and read the person's progress. The lines that connect an app to it are in Type Card's Settings, under MCP server. They start it with the Node that comes with Type Card, so it runs where `node` is not found.
 
 ## Rules of the vault
 

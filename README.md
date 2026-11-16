@@ -175,12 +175,14 @@ A vault explains itself. A new one holds these files, an existing one is offered
 {
   "mcpServers": {
     "typecard": {
-      "command": "node",
+      "command": "C:/Users/you/AppData/Local/Type Card/node/node.exe",
       "args": ["C:/path/to/vault/.typecard/typecard.mjs", "mcp", "C:/path/to/vault"]
     }
   }
 }
 ```
+
+The Windows installer carries its own Node, and `command` points at it, so the server starts on a computer that has never had Node installed. The copy is the Node that built the app: `npm run bundle-node` puts it in `src-tauri/node` before every build. Where the app has no Node of its own, such as on a Mac, `command` is plain `node`.
 
 The server has seven tools:
 

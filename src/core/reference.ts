@@ -172,6 +172,8 @@ node .typecard/typecard.mjs check noble-gases
 
 Given a vault instead of a set, it checks every set in it. \`--json\` prints the report as JSON, and \`--strict\` counts warnings as failures. It exits with 0 when nothing fails and 1 when something does.
 
+Where \`node\` is not found, the \`check_set\` tool of the vault's MCP server runs the same checker. That server starts with the Node that comes with Type Card.
+
 The checker cannot tell whether a fact is true, whether a picture shows what its answer says, or whether a LaTeX formula draws. Those are for whoever wrote the set to verify, and for the person to see when they check the set in the app.
 
 ${level('error', 'Errors', 'The app cannot use the set as it is.')}

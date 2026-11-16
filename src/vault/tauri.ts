@@ -334,6 +334,11 @@ export function defaultVaultParent(): Promise<string | null> {
   return invoke<string | null>('default_vault_parent')
 }
 
+/** The Node that comes with the app, for chat apps to start a vault's MCP server with. Null where it has none. */
+export function bundledNode(): Promise<string | null> {
+  return invoke<string | null>('bundled_node')
+}
+
 /** The SQL plugin reads the path as a URL, so the characters a URL treats specially are escaped. */
 function escapeForUrl(path: string): string {
   return path.replace(/[%?#]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
