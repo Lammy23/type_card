@@ -70,7 +70,7 @@ Everything except play sits in one frame. The window has no titlebar of the syst
 - **Sidebar.** Today, then every set. A number is how many items are due. An orange "check" means the set has items waiting for you to approve. Drag its right edge to make it wider or narrower (double-click the edge to put it back), or put the focus on the edge and use the arrow keys. `Ctrl+B` hides it and shows it. Its width is remembered.
 - **Today.** What there is to do, in order: reviews due, lessons left part-way, sets to check, new lessons. Offers from the app (new example sets, a newer copy of one, the files for agents) and problems (a set that could not be read) show at the top.
 - **A set.** Its name, one line of facts, and one filled button for the next thing to do. Its tabs:
-  - **Overview:** a cell for every item, coloured by its chance of recall today; the most mixed-up pairs; speedrun times; lesson size, order of new items, Reset progress and Remove set.
+  - **Overview:** a cell for every item, coloured by its chance of recall today; the most mixed-up pairs; speedrun times; lesson size, order of new items, Reset progress and Delete set.
   - **Mastery:** every item with its recall chance, next review and interval.
   - **Mix-ups:** each pair you have confused, how often, and which way round.
   - **Items:** the set's items as a table you can change. See [Changing a set in the app](#changing-a-set-in-the-app).
@@ -155,6 +155,15 @@ A set the app has not seen before is not taught straight away. Whoever wrote it,
 - Enter goes as far as the Approve button and no further. Approving takes a second press.
 
 The app watches the vault folder and reads its sets again about half a second after files stop changing. A lesson in play is never interrupted: the change waits until you leave it.
+
+### Sharing a set
+
+Right-click a set in the sidebar, or press `Shift+F10` or the menu key on it, for its menu. The same actions are in Go to or run (`Ctrl+P`).
+
+- **Export…** saves the set as one `.typecard` file, to send to someone. It is a zip of the set's folder: its deck.json, items.json and pictures. Your progress is not in it, and neither are answers you changed or turned off in the app, which are kept in the vault.
+- **Import a set…** takes in a `.typecard` file, or a `.zip` of a set's folder. The set gets a folder of its own and opens on its Check tab, so a set from someone else is read before it is taught. If the vault already has a set with the same id, the app asks before it replaces it: the old files go to the Recycle Bin, and your progress on the set is kept.
+- **Rename…** changes the name the app shows. The set's id, and so its progress, stay as they are.
+- **Reset progress…** and **Delete…** ask first, as they do on the set's Overview. Delete moves the set's folder to the Recycle Bin.
 
 ## Making sets with an agent
 

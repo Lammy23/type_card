@@ -1,6 +1,6 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import { open } from '@tauri-apps/plugin-dialog'
+import { open, save } from '@tauri-apps/plugin-dialog'
 import Database from '@tauri-apps/plugin-sql'
 import { SqliteStore } from '../storage/sqlite.ts'
 import type { Store } from '../storage/store.ts'
@@ -8,7 +8,7 @@ import { exampleFiles, type ExampleFile } from './examples.ts'
 import { kitFiles } from './kit-files.ts'
 import { hasKit, syncKit, type KitIO } from './kit.ts'
 import type { SetSource } from '../core/set-edit.ts'
-import { deckSignature, readDecks, type Vault } from './vault.ts'
+import { deckSignature, readDecks, setFileName, SET_FILE_EXTENSION, type Vault } from './vault.ts'
 
 /** What the shell's `vault_open` command sends back. */
 interface VaultContents {
@@ -321,6 +321,41 @@ export async function keepExamples(vault: string, examples: readonly StaleExampl
  */
 export async function removeDeck(vault: string, folder: string): Promise<void> {
   await invoke('vault_remove_deck', { vault, folder })
+}
+
+/** What a shared set file holds, read before anything is written. */
+export interface SharedSet {
+  id: string
+  name: string
+  /** The folder it is unpacked into, unless one of that name is taken. */
+  folder: string
+}
+
+/** Save a set as one file, to send to someone else. Its progress stays here. */
+export async function exportSet(vault: string, folder: string, target: string): Promise<void> {
+  await invoke('set_export', { vault, folder, target })
+}
+
+/** Which set a shared file holds. */
+export function inspectSetFile(source: string): Promise<SharedSet> {
+  return invoke<SharedSet>('set_inspect', { source })
+}
+
+/** Unpack a shared set into the vault, in place of the set in folder `replace` if given. Returns its folder. */
+export function importSetFile(vault: string, source: string, replace: string | null): Promise<string> {
+  return invoke<string>('set_import', { vault, source, replace })
+}
+
+/** Ask where to save a set, with the system's own dialog. Null if it was cancelled. */
+export async function pickSetFileToSave(name: string): Promise<string | null> {
+  const picked = await save({ title: 'Export set', defaultPath: setFileName(name), filters: [{ name: 'Type Card set', extensions: [SET_FILE_EXTENSION] }] })
+  return picked ?? null
+}
+
+/** Ask for a set file to import. Null if it was cancelled. */
+export async function pickSetFileToOpen(): Promise<string | null> {
+  const picked = await open({ title: 'Import a set', multiple: false, directory: false, filters: [{ name: 'Type Card set', extensions: [SET_FILE_EXTENSION, 'zip'] }] })
+  return typeof picked === 'string' ? picked : null
 }
 
 /** Ask for a folder with the system's own dialog. Null if it was cancelled. */

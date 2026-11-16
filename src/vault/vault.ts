@@ -88,6 +88,43 @@ export function deckSignature(deckJson: string, itemsJson: string | null): strin
   return JSON.stringify([tidy(deckJson), tidy(itemsJson)])
 }
 
+/** The extension of a set saved as one file to share. The file is a zip of the set's folder. */
+export const SET_FILE_EXTENSION = 'typecard'
+
+/** The file a set is offered to be saved as: its name, with what Windows refuses in a file name left out. */
+export function setFileName(name: string): string {
+  const safe = name
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .replace(/\p{Cc}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+|\.+$/g, '')
+    .trim()
+  return `${safe || 'Set'}.${SET_FILE_EXTENSION}`
+}
+
+/** The longest a set's name may be. */
+export const SET_NAME_MAX = 80
+
+/** What is wrong with a name for a set, or null if it will do. */
+export function setNameProblem(name: string): string | null {
+  const trimmed = name.trim()
+  if (trimmed === '') return 'Give the set a name.'
+  if (trimmed.length > SET_NAME_MAX) return `Keep the name to ${SET_NAME_MAX} characters.`
+  return null
+}
+
+/**
+ * A set's deck.json with a new name and nothing else changed. It is written
+ * back with two spaces of indent, as the app writes every deck.json.
+ */
+export function renamedDeckJson(deckJson: string, name: string): string {
+  const deck = parseJson(deckJson, 'deck.json')
+  if (!deck || typeof deck !== 'object' || Array.isArray(deck)) throw new Error('deck.json does not hold a set')
+  const renamed = { ...(deck as Record<string, unknown>), name: name.trim() }
+  return `${JSON.stringify(renamed, null, 2)}${deckJson.endsWith('\n') ? '\n' : ''}`
+}
+
 function parseJson(text: string, file: string): unknown {
   try {
     return JSON.parse(text)

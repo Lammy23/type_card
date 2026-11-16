@@ -1,3 +1,4 @@
+mod share;
 mod vault;
 mod watch;
 
@@ -68,6 +69,24 @@ fn vault_remove_deck(vault: String, folder: String) -> Result<(), String> {
   vault::remove_deck(Path::new(&vault), &folder)
 }
 
+/// Save one set as a single file, to send to someone else.
+#[tauri::command]
+fn set_export(vault: String, folder: String, target: String) -> Result<(), String> {
+  share::export(Path::new(&vault), &folder, Path::new(&target))
+}
+
+/// Which set a shared file holds, before anything is written.
+#[tauri::command]
+fn set_inspect(source: String) -> Result<share::SharedSet, String> {
+  share::inspect(Path::new(&source))
+}
+
+/// Unpack a shared set into the vault, in place of the set in `replace` if given.
+#[tauri::command]
+fn set_import(vault: String, source: String, replace: Option<String>) -> Result<String, String> {
+  share::import(Path::new(&vault), Path::new(&source), replace.as_deref())
+}
+
 /// The Node the installer carries, which a chat app is told to start the
 /// vault's MCP server with. None where the app was built without it.
 #[tauri::command]
@@ -109,7 +128,10 @@ pub fn run() {
       vault_read_text,
       vault_write_file,
       vault_import_file,
-      vault_remove_deck
+      vault_remove_deck,
+      set_export,
+      set_inspect,
+      set_import
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
