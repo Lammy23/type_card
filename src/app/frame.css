@@ -266,6 +266,51 @@ tbody th {
   padding: var(--s3) var(--s2) var(--s1);
 }
 
+/* A folder: a mark that says whether it is open, then its name. Its sets are set in under it. */
+.navrow-fold {
+  flex: none;
+  margin-right: calc(var(--s1) * -1);
+  color: var(--ink-soft);
+}
+
+.navgroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.side nav .navgroup .navrow {
+  padding-left: calc(var(--s2) + 18px);
+}
+
+/* A set being dragged: the folder it would go into, or the list itself when it would come out of one. */
+.frame[data-dragging],
+.frame[data-dragging] * {
+  cursor: grabbing;
+}
+
+.side nav .navrow[data-over] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+
+.side nav[data-over] .eyebrow {
+  color: var(--accent-ink);
+}
+
+.drag-label {
+  position: fixed;
+  z-index: 10;
+  padding: 2px var(--s2);
+  font: 12px var(--font-body);
+  color: var(--ink);
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
 .side-foot {
   padding: var(--s2);
   border-top: 1px solid var(--rule);
@@ -894,13 +939,42 @@ button.row-name:hover {
   border-top: 1px solid var(--rule);
 }
 
-.rename-field {
+.name-field {
   display: grid;
   gap: var(--s1);
 }
 
-.rename-field input {
+.name-field input {
   width: min(320px, 70vw);
+}
+
+/* The folders a set can be moved to, under the field for a new one. */
+.move-choices {
+  display: grid;
+  gap: 1px;
+  max-height: 220px;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.move-choice {
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--s2);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.move-choice:hover,
+.move-choice:focus-visible {
+  background: var(--selected);
+  outline: none;
 }
 
 .palette {

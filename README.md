@@ -156,12 +156,22 @@ A set the app has not seen before is not taught straight away. Whoever wrote it,
 
 The app watches the vault folder and reads its sets again about half a second after files stop changing. A lesson in play is never interrupted: the change waits until you leave it.
 
+### Folders
+
+Sets can be kept in folders in the sidebar, such as a folder called Chemistry for the chemistry sets. Drag a set onto a folder to put it there, or onto the rest of the list to take it out. From the keyboard, the set's menu has **Move to folder…**, which makes a new folder by its name or picks one there already.
+
+- A folder is opened out and folded with a click, or with `→` and `←` on its line. `←` on a set in a folder goes up to the folder.
+- Opening a folder shows its sets as Today does, with **Review** for what is due in them alone.
+- A folder's menu has **Export folder…**, **Rename folder…**, **Import into this folder…** and **Remove folder, keep its sets**. Giving a folder the name of another puts the two together.
+- Which folder a set is in is kept in the vault with the set's other choices, so it goes wherever the vault goes. Nothing moves on disk: every set is still a folder at the top of the vault, so agents and the MCP server find them as before. A folder is there while a set is in it. Which folders are folded is kept on this computer.
+
 ### Sharing a set
 
-Right-click a set in the sidebar, or press `Shift+F10` or the menu key on it, for its menu. The same actions are in Go to or run (`Ctrl+P`).
+Right-click a set or a folder in the sidebar, or press `Shift+F10` or the menu key on it, for its menu. The same actions are in Go to or run (`Ctrl+P`).
 
 - **Export…** saves the set as one `.typecard` file, to send to someone. It is a zip of the set's folder: its deck.json, items.json and pictures. Your progress is not in it, and neither are answers you changed or turned off in the app, which are kept in the vault.
-- **Import a set…** takes in a `.typecard` file, or a `.zip` of a set's folder. The set gets a folder of its own and opens on its Check tab, so a set from someone else is read before it is taught. If the vault already has a set with the same id, the app asks before it replaces it: the old files go to the Recycle Bin, and your progress on the set is kept.
+- **Export folder…** saves every set in a folder as one `.typecard` file, with the folder's name in it. Importing it puts the sets in a folder of that name.
+- **Import a set…** takes in a `.typecard` file, or a `.zip` of a set's folder, and the sets in it. A file of one set, including every one made before folders, comes in at the top of the list; **Import into this folder…** on a folder puts what comes in there. A single set opens on its Check tab, so a set from someone else is read before it is taught. If the vault already has a set with the same id, the app asks before it replaces it: the old files go to the Recycle Bin, and your progress on the set is kept.
 - **Rename…** changes the name the app shows. The set's id, and so its progress, stay as they are.
 - **Reset progress…** and **Delete…** ask first, as they do on the set's Overview. Delete moves the set's folder to the Recycle Bin.
 

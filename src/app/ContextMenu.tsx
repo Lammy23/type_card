@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { returnFocus } from './Confirm.tsx'
 
 /** One line of a menu. */
 export interface MenuItem {
@@ -65,7 +66,7 @@ export function ContextMenu({ at, label, items, onClose }: { at: MenuPoint; labe
     lines.current[nextLine(items, -1, 1)]?.focus()
     return () => {
       dialog?.close()
-      if (before instanceof HTMLElement && before.isConnected && !document.querySelector('dialog[open]')) before.focus()
+      returnFocus(before)
     }
     // The menu is made afresh each time it opens, so this runs once.
   }, [])

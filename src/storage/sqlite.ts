@@ -137,6 +137,7 @@ export class SqliteStore implements Store {
     if (!optionColumns.some((column) => column.name === 'edits')) await db.execute('ALTER TABLE deck_options ADD COLUMN edits TEXT')
     if (!optionColumns.some((column) => column.name === 'new_order')) await db.execute('ALTER TABLE deck_options ADD COLUMN new_order TEXT')
     if (!optionColumns.some((column) => column.name === 'approved')) await db.execute('ALTER TABLE deck_options ADD COLUMN approved TEXT')
+    if (!optionColumns.some((column) => column.name === 'group_name')) await db.execute('ALTER TABLE deck_options ADD COLUMN group_name TEXT')
     return new SqliteStore(db)
   }
 
@@ -212,7 +213,8 @@ export class SqliteStore implements Store {
       edits: string | null
       new_order: string | null
       approved: string | null
-    }>('SELECT deck_id, lesson_size, turned_off, edits, new_order, approved FROM deck_options')
+      group_name: string | null
+    }>('SELECT deck_id, lesson_size, turned_off, edits, new_order, approved, group_name FROM deck_options')
     const options: Record<string, DeckOptions> = {}
     for (const row of rows) {
       const chosen: DeckOptions = {}
@@ -224,6 +226,7 @@ export class SqliteStore implements Store {
       if (edits) chosen.edits = edits
       const approved = parseApproved(row.approved)
       if (approved) chosen.approved = approved
+      if (row.group_name !== null && row.group_name.trim() !== '') chosen.group = row.group_name
       if (Object.keys(chosen).length > 0) options[row.deck_id] = chosen
     }
     return options
@@ -233,13 +236,14 @@ export class SqliteStore implements Store {
     const write = this.last
       .catch(() => {})
       .then(() =>
-        options.lessonSize === undefined && !options.turnedOff && !options.edits && !options.newOrder && !options.approved
+        options.lessonSize === undefined && !options.turnedOff && !options.edits && !options.newOrder && !options.approved && !options.group
           ? this.db.execute('DELETE FROM deck_options WHERE deck_id = ?', [deckId])
           : this.db.execute(
-              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits, new_order, approved) VALUES (?, ?, ?, ?, ?, ?)
+              `INSERT INTO deck_options (deck_id, lesson_size, turned_off, edits, new_order, approved, group_name) VALUES (?, ?, ?, ?, ?, ?, ?)
                ON CONFLICT(deck_id) DO UPDATE SET
                  lesson_size = excluded.lesson_size, turned_off = excluded.turned_off,
-                 edits = excluded.edits, new_order = excluded.new_order, approved = excluded.approved`,
+                 edits = excluded.edits, new_order = excluded.new_order, approved = excluded.approved,
+                 group_name = excluded.group_name`,
               [
                 deckId,
                 options.lessonSize ?? null,
@@ -247,6 +251,7 @@ export class SqliteStore implements Store {
                 options.edits ? JSON.stringify(options.edits) : null,
                 options.newOrder ?? null,
                 options.approved ? JSON.stringify(options.approved) : null,
+                options.group ?? null,
               ],
             ),
       )

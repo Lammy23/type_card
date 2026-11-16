@@ -30,6 +30,12 @@ interface Props {
   onReviewSet: (deck: Deck) => void
   onLearn: (deck: Deck) => void
   onCheck: (deck: Deck) => void
+  /** For a folder of the sidebar: its name in place of Today. */
+  title?: string
+  /** For a folder: what is said beside what is due, in place of today's new items. */
+  summary?: ReactNode
+  /** For a folder: its own actions, beside Review. */
+  extra?: ReactNode
 }
 
 export const ROUND_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', recall: 'Recall' }
@@ -37,8 +43,9 @@ export const ROUND_NAME: Record<Stage, string> = { copy: 'Copy', cue: 'Cue', rec
 /**
  * Today: what there is to do, in the order it is best done. Reviews that are
  * due, lessons left part-way, sets waiting to be checked, then new lessons.
+ * A folder of the sidebar is shown the same way, for its own sets.
  */
-export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notices, onOpen, onReview, onReviewSet, onLearn, onCheck }: Props) {
+export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notices, onOpen, onReview, onReviewSet, onLearn, onCheck, title = 'Today', summary, extra }: Props) {
   const due = statuses.filter((status) => status.due.length > 0)
   const total = due.reduce((sum, status) => sum + status.due.length, 0)
   const resumable = statuses.flatMap((status) => {
@@ -68,19 +75,26 @@ export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notic
     <main className="screen today-pane" data-arrow-nav="focus">
       <header className="pane-head">
         <div>
-          <h1>Today</h1>
+          <h1>{title}</h1>
           <p className="pane-meta">
             <span>{total > 0 ? `${total} due in ${plural(due.length, 'set')}` : 'Nothing due'}</span>
             <span>
-              {Math.max(0, newLimit - newLeft)} of {newLimit} new items learned
+              {summary ?? (
+                <>
+                  {Math.max(0, newLimit - newLeft)} of {newLimit} new items learned
+                </>
+              )}
             </span>
           </p>
         </div>
-        {total > 0 && (
+        {(total > 0 || extra) && (
           <div className="pane-actions">
-            <button type="button" className="btn btn-primary" onClick={onReview}>
-              Review {total}
-            </button>
+            {extra}
+            {total > 0 && (
+              <button type="button" className="btn btn-primary" onClick={onReview}>
+                Review {total}
+              </button>
+            )}
           </div>
         )}
       </header>

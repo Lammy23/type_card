@@ -190,7 +190,16 @@ describe('per-set options', () => {
     expect(await again.loadOptions()).toEqual({ flags: { lessonSize: 5 }, tables: { lessonSize: 10 } })
     await again.saveOptions('flags', {})
     expect(await again.loadOptions()).toEqual({ tables: { lessonSize: 10 } })
+
+    // A set's folder in the sidebar is kept too, alone or beside other options.
+    await again.saveOptions('elements', { group: 'Chemistry' })
+    await again.saveOptions('tables', { lessonSize: 10, group: 'Maths' })
     await again.close()
+    const third = await SqliteStore.open(nodeDriver(file))
+    expect(await third.loadOptions()).toEqual({ tables: { lessonSize: 10, group: 'Maths' }, elements: { group: 'Chemistry' } })
+    await third.saveOptions('elements', {})
+    expect(await third.loadOptions()).toEqual({ tables: { lessonSize: 10, group: 'Maths' } })
+    await third.close()
     rmSync(dir, { recursive: true, force: true })
   })
 

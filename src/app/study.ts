@@ -94,6 +94,7 @@ export function changeOptions(study: Study, deck: Deck, change: Partial<DeckOpti
   const next: DeckOptions = { ...study.options[deck.id], ...change }
   if (next.lessonSize === undefined || next.lessonSize === defaultLessonSize(deck)) delete next.lessonSize
   if (next.newOrder === undefined || next.newOrder === defaultNewOrder(deck)) delete next.newOrder
+  if (next.group === undefined || next.group.trim() === '') delete next.group
   if (next.turnedOff) {
     const kept = Object.entries(next.turnedOff).filter(([, answers]) => answers.length > 0)
     if (kept.length > 0) next.turnedOff = Object.fromEntries(kept)

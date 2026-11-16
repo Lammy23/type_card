@@ -2,6 +2,7 @@ mod share;
 mod vault;
 mod watch;
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -69,22 +70,24 @@ fn vault_remove_deck(vault: String, folder: String) -> Result<(), String> {
   vault::remove_deck(Path::new(&vault), &folder)
 }
 
-/// Save one set as a single file, to send to someone else.
+/// Save sets as a single file, to send to someone else: one set, or a
+/// sidebar folder of them under its name.
 #[tauri::command]
-fn set_export(vault: String, folder: String, target: String) -> Result<(), String> {
-  share::export(Path::new(&vault), &folder, Path::new(&target))
+fn set_export(vault: String, folders: Vec<String>, group: Option<String>, target: String) -> Result<(), String> {
+  share::export(Path::new(&vault), &folders, group.as_deref(), Path::new(&target))
 }
 
-/// Which set a shared file holds, before anything is written.
+/// Which sets a shared file holds, before anything is written.
 #[tauri::command]
-fn set_inspect(source: String) -> Result<share::SharedSet, String> {
+fn set_inspect(source: String) -> Result<share::SharedFile, String> {
   share::inspect(Path::new(&source))
 }
 
-/// Unpack a shared set into the vault, in place of the set in `replace` if given.
+/// Unpack a shared file's sets into the vault. `replace` maps the id of a
+/// set the vault has to its folder, which the new copy takes.
 #[tauri::command]
-fn set_import(vault: String, source: String, replace: Option<String>) -> Result<String, String> {
-  share::import(Path::new(&vault), Path::new(&source), replace.as_deref())
+fn set_import(vault: String, source: String, replace: HashMap<String, String>) -> Result<Vec<share::ImportedSet>, String> {
+  share::import(Path::new(&vault), Path::new(&source), &replace)
 }
 
 /// The Node the installer carries, which a chat app is told to start the

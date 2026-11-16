@@ -323,32 +323,47 @@ export async function removeDeck(vault: string, folder: string): Promise<void> {
   await invoke('vault_remove_deck', { vault, folder })
 }
 
-/** What a shared set file holds, read before anything is written. */
+/** One set in a shared file, read before anything is written. */
 export interface SharedSet {
   id: string
   name: string
-  /** The folder it is unpacked into, unless one of that name is taken. */
+  /** The folder on disk it is unpacked into, unless one of that name is taken. */
   folder: string
 }
 
-/** Save a set as one file, to send to someone else. Its progress stays here. */
-export async function exportSet(vault: string, folder: string, target: string): Promise<void> {
-  await invoke('set_export', { vault, folder, target })
+/** What a shared file holds: one set, or a sidebar folder of them under its name. */
+export interface SharedFile {
+  /** The name of the sidebar folder it was shared from. Null for a single set, and for every file made before folders could be shared. */
+  group: string | null
+  sets: SharedSet[]
 }
 
-/** Which set a shared file holds. */
-export function inspectSetFile(source: string): Promise<SharedSet> {
-  return invoke<SharedSet>('set_inspect', { source })
+/**
+ * Save sets as one file, to send to someone else: one set, or a sidebar
+ * folder's sets with the folder's name. `folders` are their folders on disk.
+ * Their progress stays here.
+ */
+export async function exportSets(vault: string, folders: readonly string[], group: string | null, target: string): Promise<void> {
+  await invoke('set_export', { vault, folders, group, target })
 }
 
-/** Unpack a shared set into the vault, in place of the set in folder `replace` if given. Returns its folder. */
-export function importSetFile(vault: string, source: string, replace: string | null): Promise<string> {
-  return invoke<string>('set_import', { vault, source, replace })
+/** Which sets a shared file holds. */
+export function inspectSetFile(source: string): Promise<SharedFile> {
+  return invoke<SharedFile>('set_inspect', { source })
 }
 
-/** Ask where to save a set, with the system's own dialog. Null if it was cancelled. */
-export async function pickSetFileToSave(name: string): Promise<string | null> {
-  const picked = await save({ title: 'Export set', defaultPath: setFileName(name), filters: [{ name: 'Type Card set', extensions: [SET_FILE_EXTENSION] }] })
+/**
+ * Unpack every set in a shared file into the vault. `replace` maps the id of
+ * a set the vault already has to its folder on disk, which the new copy
+ * takes. Says which folder each set went into.
+ */
+export function importSetFile(vault: string, source: string, replace: Record<string, string>): Promise<{ id: string; folder: string }[]> {
+  return invoke<{ id: string; folder: string }[]>('set_import', { vault, source, replace })
+}
+
+/** Ask where to save a set or a folder of sets, with the system's own dialog. Null if it was cancelled. */
+export async function pickSetFileToSave(name: string, title = 'Export set'): Promise<string | null> {
+  const picked = await save({ title, defaultPath: setFileName(name), filters: [{ name: 'Type Card set', extensions: [SET_FILE_EXTENSION] }] })
   return picked ?? null
 }
 

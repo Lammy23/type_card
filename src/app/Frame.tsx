@@ -1,7 +1,8 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from './ContextMenu.tsx'
+import { foldedGroups, groupId, groupOf, isFolded, keepFoldedGroups, sidebarOrder, sidebarTree } from './folders.ts'
 import { firstControl } from './keys.ts'
 import { useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
@@ -16,6 +17,8 @@ export interface NavRow {
   due: number
   /** Items waiting to be checked before they are taught. Zero shows nothing. */
   check: number
+  /** The folder of the sidebar the set is kept in, if it is in one. */
+  group?: string
 }
 
 /** Where the sidebar's first line leads. Every other line is a set, by its id. */
@@ -48,6 +51,8 @@ interface Props {
    * Shift+F10 open it on the line that has the focus.
    */
   onMenu?: (id: string | null, at: MenuPoint) => void
+  /** A set dragged onto a folder, or out of one onto the rest of the list (null). */
+  onMoveToGroup?: (id: string, group: string | null) => void
   children: ReactNode
 }
 
@@ -82,14 +87,30 @@ const clampWidth = (width: number) => Math.round(Math.max(SIDEBAR_WIDTH.min, Mat
  */
 export function Frame(props: Props) {
   const { vaultName, vaultPath, rows, open, onOpen, dueTotal, newDone, newLimit, saveError } = props
-  const { onPalette, onSettings, onKeys, onSwitchVault, onKey, onMenu, children } = props
+  const { onPalette, onSettings, onKeys, onSwitchVault, onKey, onMenu, onMoveToGroup, children } = props
   const muted = useMuted()
   const compact = useCompact()
   const { sidebarOpen, sidebarWidth, zoom } = useSettings()
   const frameRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const paneRef = useRef<HTMLDivElement>(null)
-  const ids = [TODAY, ...rows.map((row) => row.id)]
+  // The sets in their folders. Which folders are folded is how this computer
+  // shows the vault, kept here; which folder a set is in belongs to the vault.
+  const tree = sidebarTree(rows, (id) => rows.find((row) => row.id === id)?.group)
+  const foldKey = vaultPath ?? `preview:${vaultName}`
+  const [folded, setFolded] = useState(() => foldedGroups(foldKey))
+  const fold = (name: string, shut: boolean) =>
+    setFolded((before) => {
+      const next = new Set(before)
+      if (shut) next.add(name)
+      else next.delete(name)
+      keepFoldedGroups(foldKey, next)
+      return next
+    })
+  const ids = [TODAY, ...sidebarOrder(tree, folded, open)]
+  // A set being dragged onto a folder: where the pointer is, and the folder under it ('' for none, undefined for nowhere to drop).
+  const [drag, setDrag] = useState<{ name: string; x: number; y: number; over: string | undefined } | null>(null)
+  const dragged = useRef(false)
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
@@ -117,6 +138,13 @@ export function Frame(props: Props) {
         // Inside the pane the arrows belong to its controls. Escape steps back out.
         if (key !== 'Escape') return
         navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+      } else if (key === 'ArrowLeft' || (key === 'ArrowRight' && folded.has(groupOf(open) ?? '') && !event.repeat)) {
+        // On a folder, Left folds it and Right opens it out again. On a set in a folder, Left goes up to the folder.
+        const group = groupOf(open)
+        const parent = rows.find((row) => row.id === open)?.group
+        if (group !== null) fold(group, key === 'ArrowLeft')
+        else if (key === 'ArrowLeft' && parent) onOpen(groupId(parent))
+        else return
       } else if (key === 'ArrowRight' || (key === 'Enter' && !pressesAnother(event.target))) {
         // Right and Enter step into the pane, as Escape steps back out of it.
         // It lands on the first thing there, which is the next thing to do.
@@ -198,13 +226,51 @@ export function Frame(props: Props) {
     updateSettings({ sidebarWidth: clampWidth(width) })
   }
 
+  /**
+   * Drag a set onto a folder to put it there, or onto the rest of the list to
+   * take it out. It only starts once the pointer has moved a little, so a
+   * click is still a click. The keyboard has Move to folder in the set's menu.
+   */
+  const startDrag = (event: ReactPointerEvent<HTMLButtonElement>, id: string, name: string) => {
+    if (!onMoveToGroup || event.button !== 0) return
+    const from = { x: event.clientX, y: event.clientY }
+    const pointer = event.pointerId
+    let moving = false
+    const dropAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]')?.dataset.drop
+    const move = (moved: PointerEvent) => {
+      if (moved.pointerId !== pointer) return
+      if (!moving && Math.hypot(moved.clientX - from.x, moved.clientY - from.y) < 6) return
+      moving = true
+      setDrag({ name, x: moved.clientX, y: moved.clientY, over: dropAt(moved.clientX, moved.clientY) })
+    }
+    const end = (ended: PointerEvent) => {
+      if (ended.pointerId !== pointer) return
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      if (!moving) return
+      setDrag(null)
+      // The click that ends a drag is not a click on the set.
+      dragged.current = true
+      window.setTimeout(() => (dragged.current = false))
+      const over = ended.type === 'pointerup' ? dropAt(ended.clientX, ended.clientY) : undefined
+      if (over !== undefined) onMoveToGroup(id, over === '' ? null : over)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+  }
+
   const row = (id: string, name: string, due: number, check: number) => (
     <button
       key={id}
       type="button"
       className="navrow"
       aria-current={open === id ? 'page' : undefined}
-      onClick={() => onOpen(id)}
+      onPointerDown={id === TODAY ? undefined : (event) => startDrag(event, id, name)}
+      onClick={() => {
+        if (!dragged.current) onOpen(id)
+      }}
       onContextMenu={
         onMenu
           ? (event) => {
@@ -220,8 +286,48 @@ export function Frame(props: Props) {
     </button>
   )
 
+  const groupRow = (group: { name: string; rows: NavRow[] }) => {
+    const id = groupId(group.name)
+    const shut = isFolded(group, folded, open)
+    const due = group.rows.reduce((sum, row) => sum + row.due, 0)
+    const check = group.rows.reduce((sum, row) => sum + row.check, 0)
+    return (
+      <button
+        type="button"
+        className="navrow navrow-group"
+        aria-current={open === id ? 'page' : undefined}
+        aria-expanded={!shut}
+        data-drop={group.name}
+        data-over={drag?.over === group.name || undefined}
+        onClick={() => {
+          // The first click opens the folder, out of the way if it was folded. Another folds it or opens it out.
+          if (open === id) fold(group.name, !shut)
+          else {
+            if (shut) fold(group.name, false)
+            onOpen(id)
+          }
+        }}
+        onContextMenu={
+          onMenu
+            ? (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                onMenu(id, menuPoint(event))
+              }
+            : undefined
+        }
+      >
+        <svg className="navrow-fold" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+          <path d={shut ? 'M3.5 1.5 7 5 3.5 8.5' : 'M1.5 3.5 5 7 8.5 3.5'} fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+        <span className="navrow-name">{group.name}</span>
+        {check > 0 ? <span className="navrow-count" data-kind="check">check</span> : due > 0 && <span className="navrow-count" data-kind="due">{due}</span>}
+      </button>
+    )
+  }
+
   return (
-    <div className="frame" ref={frameRef} data-side={sidebarOpen ? 'open' : 'closed'} style={sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+    <div className="frame" ref={frameRef} data-side={sidebarOpen ? 'open' : 'closed'} data-dragging={drag ? '' : undefined} style={sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
       <WindowBar>
         <div className="titlebar-start" data-tauri-drag-region>
           <button type="button" className="icon-btn" aria-label={sidebarOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={sidebarOpen} title="Ctrl+B" onClick={toggleSidebar}>
@@ -245,6 +351,8 @@ export function Frame(props: Props) {
         <nav
           ref={navRef}
           aria-label="Sets"
+          data-drop=""
+          data-over={drag?.over === '' || undefined}
           onContextMenu={
             onMenu
               ? (event) => {
@@ -256,8 +364,23 @@ export function Frame(props: Props) {
         >
           {row(TODAY, 'Today', dueTotal, 0)}
           <p className="eyebrow">Sets</p>
-          {rows.map((set) => row(set.id, set.name, set.due, set.check))}
+          {tree.groups.map((group) => (
+            <Fragment key={groupId(group.name)}>
+              {groupRow(group)}
+              {!isFolded(group, folded, open) && (
+                <div className="navgroup" role="group" aria-label={group.name} data-drop={group.name}>
+                  {group.rows.map((set) => row(set.id, set.name, set.due, set.check))}
+                </div>
+              )}
+            </Fragment>
+          ))}
+          {tree.loose.map((set) => row(set.id, set.name, set.due, set.check))}
         </nav>
+        {drag && (
+          <div className="drag-label" style={{ left: drag.x + 14, top: drag.y + 10 }} aria-hidden="true">
+            {drag.name}
+          </div>
+        )}
         <div className="side-foot">
           <button type="button" className="navrow" onClick={onKeys}>
             <span className="navrow-name">Keys</span>

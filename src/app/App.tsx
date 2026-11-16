@@ -17,7 +17,7 @@ import {
   declineAgentKit,
   declineExamples,
   exampleFolders,
-  exportSet,
+  exportSets as writeSetsFile,
   importPicture,
   importSetFile,
   inspectSetFile,
@@ -29,11 +29,13 @@ import {
   removeDeck,
   saveSet,
   updateExamples,
-  type SharedSet,
+  type SharedFile,
 } from '../vault/tauri.ts'
-import { renamedDeckJson } from '../vault/vault.ts'
+import { renamedDeckJson, setNameProblem } from '../vault/vault.ts'
 import { canCompact, restoreCompact, setCompact, useCompact } from './compact.ts'
-import { Alert, Confirm, RenameSet } from './Confirm.tsx'
+import { Alert, Confirm, MoveToGroup, NameDialog } from './Confirm.tsx'
+import { groupId, groupNamed, groupNameProblem, groupOf } from './folders.ts'
+import { plural } from './format.ts'
 import { ContextMenu, type MenuItem, type MenuPoint } from './ContextMenu.tsx'
 import { Frame, TODAY, toggleSidebar, type NavRow } from './Frame.tsx'
 import { useHoldRepeat } from './hold.ts'
@@ -88,6 +90,13 @@ type Route =
       restore: SavedSession | null
     }
 
+/** A file of sets on its way in: where it is, what it holds, and the folder of the sidebar it goes into, if one was chosen. */
+interface Importing {
+  source: string
+  shared: SharedFile
+  into: string | null
+}
+
 export function App() {
   const [boot, setBoot] = useState<Boot>({ status: 'loading' })
   const [route, setRoute] = useState<Route>({ name: 'home' })
@@ -101,8 +110,12 @@ export function App() {
   const [menu, setMenu] = useState<{ deckId: string | null; at: MenuPoint } | null>(null)
   /** The set being renamed, by its id. */
   const [renaming, setRenaming] = useState<string | null>(null)
-  /** A set file that holds a set the vault already has, waiting to be let replace it. */
-  const [replacing, setReplacing] = useState<{ source: string; shared: SharedSet; deckId: string } | null>(null)
+  /** A file of sets, some of which the vault already has, waiting to be let replace them. */
+  const [replacing, setReplacing] = useState<Importing | null>(null)
+  /** A folder of the sidebar being renamed, by its name. */
+  const [renamingGroup, setRenamingGroup] = useState<string | null>(null)
+  /** The set being moved to a folder, by its id. */
+  const [movingId, setMovingId] = useState<string | null>(null)
   /** Something that went wrong with a set's files, to be told where it happened. */
   const [problem, setProblem] = useState<{ title: string; text: string } | null>(null)
   const muted = useMuted()
@@ -313,16 +326,45 @@ export function App() {
   }
   /** Why sets cannot be shared or renamed here, or null when they can. */
   const filesLock = vault.path === null ? 'Sets in the browser preview are not files, so they cannot be shared or renamed.' : null
-  /** Save a set as one file, to send to someone. Its progress stays in this vault. */
-  const exportOne = async (deck: Deck) => {
-    const folder = vault.folders[deck.id]
-    if (vault.path === null || !folder) return
+  /** The folder of the sidebar each set is kept in, if any. */
+  const groupOfSet = (id: string): string | undefined => study.options[id]?.group
+  const groupNames = [...new Set(vault.decks.flatMap((deck) => groupOfSet(deck.id) ?? []))].sort((a, b) => a.localeCompare(b))
+  const setsIn = (group: string) => vault.decks.filter((deck) => groupOfSet(deck.id) === group)
+  /**
+   * Save sets as one file, to send to someone: one set, or a folder's sets
+   * with the folder's name. Their progress stays in this vault.
+   */
+  const shareSets = async (decks: readonly Deck[], group: string | null) => {
+    const label = group ?? decks[0]?.name ?? 'Set'
+    if (vault.path === null || decks.length === 0) return
     try {
-      const target = await pickSetFileToSave(deck.name)
-      if (target) await exportSet(vault.path, folder, target)
+      const folders = decks.map((deck) => {
+        const folder = vault.folders[deck.id]
+        if (!folder) throw new Error(`could not tell which folder ${deck.name} is in`)
+        return folder
+      })
+      const target = await pickSetFileToSave(label, group ? 'Export folder' : 'Export set')
+      if (target) await writeSetsFile(vault.path, folders, group, target)
     } catch (error) {
-      setProblem({ title: `${deck.name} could not be exported`, text: message(error) })
+      setProblem({ title: `${label} could not be exported`, text: message(error) })
     }
+  }
+  /** Put sets in a folder of the sidebar, made if it is new, or take them out of every folder (null). */
+  const moveToGroup = (decks: readonly Deck[], group: string | null) => {
+    for (const deck of decks) changeOptions(study, deck, { group: group ?? undefined }, setSaveError)
+    refresh()
+  }
+  /** Give a folder another name. A name another folder has already puts the two together. */
+  const renameGroup = (from: string, to: string) => {
+    const named = groupNamed(to, groupNames.filter((group) => group !== from))
+    moveToGroup(setsIn(from), named)
+    if (openId === groupId(from)) setOpenId(groupId(named))
+    setRenamingGroup(null)
+  }
+  /** Take a folder away and leave its sets at the top of the list. Nothing is deleted. */
+  const ungroup = (group: string) => {
+    moveToGroup(setsIn(group), null)
+    if (openId === groupId(group)) setOpenId(TODAY)
   }
   /** Open a set that has just come in, on Check: a set from someone else is looked over before it is studied. */
   const showImported = (id: string) => {
@@ -330,33 +372,53 @@ export function App() {
     setTab('check')
     setAsking(null)
   }
-  /** Take in a set from a file someone sent. One the vault already has asks first whether to replace it. */
-  const importOne = async () => {
+  /**
+   * Take in a file someone sent: one set, or a folder of them. Sets the vault
+   * already has ask first whether to replace them. `into` puts what comes in
+   * in that folder of the sidebar, in place of the folder the file names.
+   */
+  const importFile = async (into: string | null = null) => {
     if (vault.path === null) return
     try {
       const source = await pickSetFileToOpen()
       if (!source) return
       const shared = await inspectSetFile(source)
-      const have = vault.decks.find((deck) => deck.id === shared.id)
-      if (have) {
-        setReplacing({ source, shared, deckId: have.id })
-        return
-      }
-      await importSetFile(vault.path, source, null)
-      await reread()
-      showImported(shared.id)
+      const coming: Importing = { source, shared, into }
+      if (shared.sets.some((set) => vault.decks.some((deck) => deck.id === set.id))) setReplacing(coming)
+      else await takeIn(coming)
     } catch (error) {
-      setProblem({ title: 'The set could not be imported', text: message(error) })
+      setProblem({ title: 'The file could not be imported', text: message(error) })
     }
   }
-  /** Put the set from a file in place of the one the vault has. Progress belongs to the set's id, so it is kept. */
-  const replaceSet = async (waiting: { source: string; shared: SharedSet; deckId: string }) => {
-    const folder = vault.folders[waiting.deckId]
-    if (vault.path === null || !folder) throw new Error('could not tell which folder the set is in')
-    await importSetFile(vault.path, waiting.source, folder)
+  /**
+   * Unpack a file's sets, the ones the vault has in place of its own copies,
+   * which keep their progress. Then put them in their folder and open what
+   * came in: one set on Check, a folder as a whole.
+   */
+  const takeIn = async ({ source, shared, into }: Importing) => {
+    if (vault.path === null) return
+    const replace = Object.fromEntries(
+      shared.sets.flatMap((set) => {
+        const folder = vault.folders[set.id]
+        return folder && vault.decks.some((deck) => deck.id === set.id) ? [[set.id, folder]] : []
+      }),
+    )
+    const imported = await importSetFile(vault.path, source, replace)
+    const group = into ?? (shared.group ? groupNamed(shared.group, groupNames) : null)
+    if (group) {
+      // Saved before the vault is read again, so the sets come in already in their folder.
+      for (const set of imported) {
+        const options = { ...study.options[set.id], group }
+        study.options[set.id] = options
+        await vault.store.saveOptions(set.id, options)
+      }
+    }
     setReplacing(null)
     await reread()
-    showImported(waiting.shared.id)
+    if (group) {
+      setOpenId(groupId(group))
+      setAsking(null)
+    } else if (imported.length === 1) showImported(imported[0].id)
   }
   /** Give a set a new name in its deck.json. Its id, and so its progress, stay as they are. */
   const renameSet = async (deck: Deck, name: string) => {
@@ -686,8 +748,9 @@ export function App() {
         { label: `Answers: ${deck.name}`, run: () => show(deck.id, 'answers') },
         ...(filesLock === null
           ? [
-              { label: `Export: ${deck.name}`, run: () => void exportOne(deck) },
+              { label: `Export: ${deck.name}`, run: () => void shareSets([deck], null) },
               { label: `Rename: ${deck.name}`, run: () => setRenaming(deck.id) },
+              { label: `Move to folder: ${deck.name}`, run: () => setMovingId(deck.id) },
             ]
           : []),
         {
@@ -706,7 +769,13 @@ export function App() {
         },
       ]
     }),
-    ...(filesLock === null ? [{ label: 'Import a set', run: () => void importOne() }] : []),
+    ...(filesLock === null ? [{ label: 'Import a set', run: () => void importFile() }] : []),
+    ...groupNames.flatMap((group) => [
+      { label: `Open folder: ${group}`, run: () => show(groupId(group)) },
+      ...(filesLock === null ? [{ label: `Export folder: ${group}`, run: () => void shareSets(setsIn(group), group) }] : []),
+      { label: `Rename folder: ${group}`, run: () => setRenamingGroup(group) },
+      { label: `Remove folder: ${group}`, run: () => ungroup(group) },
+    ]),
     { label: 'Settings', keys: 'Ctrl+,', run: () => setOverlay('settings') },
     { label: 'Keys and shortcuts', keys: 'F1', run: () => setKeysOpen(true) },
     { label: sidebarOpen ? 'Sidebar: hide' : 'Sidebar: show', keys: 'Ctrl+B', run: toggleSidebar },
@@ -739,14 +808,26 @@ export function App() {
     ...(vault.newExamples ?? []).map((example) => ({ label: `Add example set: ${example.name}`, run: () => void addSets([example]).catch(report) })),
   ]
 
-  /** The lines of the sidebar's menu: a set's own, then Import, which is the whole list's. */
-  const menuFor = (deckId: string | null): MenuItem[] => {
-    const deck = deckId === null ? undefined : vault.decks.find((candidate) => candidate.id === deckId)
-    const importLine: MenuItem = { label: 'Import a set…', run: () => void importOne(), disabled: filesLock ?? undefined, divided: deck !== undefined }
+  /** What is due in a folder's sets, and nothing from the others. */
+  const reviewGroup = (group: string) => play(reviewPlan(setsIn(group), memory, dayOf(Date.now())), `${group} · Review`, null)
+  /** The lines of the sidebar's menus: a folder's, a set's, and the whole list's, which is Import. */
+  const menuFor = (id: string | null): MenuItem[] => {
+    const group = id === null ? null : groupOf(id)
+    if (group !== null) {
+      return [
+        { label: 'Export folder…', run: () => void shareSets(setsIn(group), group), disabled: filesLock ?? undefined },
+        { label: 'Rename folder…', run: () => setRenamingGroup(group) },
+        { label: 'Import into this folder…', run: () => void importFile(group), disabled: filesLock ?? undefined },
+        { label: 'Remove folder, keep its sets', divided: true, run: () => ungroup(group) },
+      ]
+    }
+    const deck = id === null ? undefined : vault.decks.find((candidate) => candidate.id === id)
+    const importLine: MenuItem = { label: 'Import a set…', run: () => void importFile(), disabled: filesLock ?? undefined, divided: deck !== undefined }
     if (!deck) return [importLine]
     return [
-      { label: 'Export…', run: () => void exportOne(deck), disabled: filesLock ?? undefined },
+      { label: 'Export…', run: () => void shareSets([deck], null), disabled: filesLock ?? undefined },
       { label: 'Rename…', run: () => setRenaming(deck.id), disabled: filesLock ?? (vault.sources?.[deck.id] ? undefined : 'This set cannot be renamed here.') },
+      { label: 'Move to folder…', run: () => setMovingId(deck.id) },
       {
         label: 'Reset progress…',
         run: () => {
@@ -765,15 +846,21 @@ export function App() {
       importLine,
     ]
   }
-  const menuDeck = menu?.deckId ? vault.decks.find((deck) => deck.id === menu.deckId) : undefined
+  const menuLabel = menu?.deckId ? (groupOf(menu.deckId) ?? vault.decks.find((deck) => deck.id === menu.deckId)?.name ?? 'Set') : 'Sets'
   const renamingDeck = renaming ? vault.decks.find((deck) => deck.id === renaming) : undefined
-  const replacingDeck = replacing ? vault.decks.find((deck) => deck.id === replacing.deckId) : undefined
+  const movingDeck = movingId ? vault.decks.find((deck) => deck.id === movingId) : undefined
+  const replaced = replacing ? replacing.shared.sets.flatMap((set) => vault.decks.filter((deck) => deck.id === set.id)) : []
+  /** The folder of the sidebar that is open, while it has sets in it. */
+  const openGroup = groupOf(openId)
+  const groupHere = openGroup !== null && groupNames.includes(openGroup) ? openGroup : null
+  const groupDecks = groupHere ? setsIn(groupHere) : []
 
   const rows: NavRow[] = statuses.map((status) => ({
     id: status.deck.id,
     name: status.deck.name,
     due: status.due.length,
     check: checking.get(status.deck.id)?.waiting.size ?? 0,
+    group: groupOfSet(status.deck.id),
   }))
 
   return (
@@ -782,7 +869,7 @@ export function App() {
         vaultName={vault.name}
         vaultPath={vault.path}
         rows={rows}
-        open={current ? current.id : TODAY}
+        open={current ? current.id : groupHere ? groupId(groupHere) : TODAY}
         onOpen={show}
         dueTotal={dueTotal}
         newDone={Math.max(0, newPerDay - newLeft)}
@@ -794,6 +881,10 @@ export function App() {
         onSwitchVault={switchVault}
         onKey={onKey}
         onMenu={(deckId, at) => setMenu({ deckId, at })}
+        onMoveToGroup={(id, group) => {
+          const deck = vault.decks.find((candidate) => candidate.id === id)
+          if (deck && (groupOfSet(id) ?? null) !== group) moveToGroup([deck], group)
+        }}
       >
         {current ? (
           <SetPane
@@ -844,6 +935,33 @@ export function App() {
               refresh()
             }}
           />
+        ) : groupHere ? (
+          <TodayPane
+            key={groupId(groupHere)}
+            title={groupHere}
+            summary={plural(groupDecks.length, 'set')}
+            extra={
+              <>
+                <button type="button" className="btn btn-quiet" disabled={filesLock !== null} title={filesLock ?? undefined} onClick={() => void shareSets(groupDecks, groupHere)}>
+                  Export folder
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={() => setRenamingGroup(groupHere)}>
+                  Rename
+                </button>
+              </>
+            }
+            statuses={statuses.filter((status) => groupOfSet(status.deck.id) === groupHere)}
+            checking={checking}
+            paused={study.paused}
+            newLeft={newLeft}
+            newLimit={newPerDay}
+            notices={[]}
+            onOpen={(deck) => show(deck.id)}
+            onReview={() => reviewGroup(groupHere)}
+            onReviewSet={reviewSet}
+            onLearn={learn}
+            onCheck={check}
+          />
         ) : (
           <TodayPane
             statuses={statuses}
@@ -869,13 +987,53 @@ export function App() {
         />
       )}
       {keysPanel}
-      {menu && <ContextMenu at={menu.at} label={menuDeck ? menuDeck.name : 'Sets'} items={menuFor(menu.deckId)} onClose={() => setMenu(null)} />}
-      {renamingDeck && <RenameSet name={renamingDeck.name} onRename={(name) => renameSet(renamingDeck, name)} onCancel={() => setRenaming(null)} />}
-      {replacing && replacingDeck && (
-        <Confirm title={`Replace ${replacingDeck.name}?`} action="Replace" busyLabel="Replacing…" onConfirm={() => replaceSet(replacing)} onCancel={() => setReplacing(null)}>
+      {menu && <ContextMenu at={menu.at} label={menuLabel} items={menuFor(menu.deckId)} onClose={() => setMenu(null)} />}
+      {renamingDeck && (
+        <NameDialog
+          title="Rename set"
+          value={renamingDeck.name}
+          problem={setNameProblem}
+          action="Rename"
+          busyAction="Renaming…"
+          onSubmit={(name) => renameSet(renamingDeck, name)}
+          onCancel={() => setRenaming(null)}
+        />
+      )}
+      {renamingGroup !== null && (
+        <NameDialog
+          title="Rename folder"
+          value={renamingGroup}
+          problem={groupNameProblem}
+          action="Rename"
+          busyAction="Renaming…"
+          onSubmit={(name) => renameGroup(renamingGroup, name)}
+          onCancel={() => setRenamingGroup(null)}
+        />
+      )}
+      {movingDeck && (
+        <MoveToGroup
+          name={movingDeck.name}
+          current={groupOfSet(movingDeck.id) ?? null}
+          groups={groupNames}
+          problem={groupNameProblem}
+          onMove={(group) => {
+            moveToGroup([movingDeck], group === null ? null : groupNamed(group, groupNames))
+            setMovingId(null)
+          }}
+          onCancel={() => setMovingId(null)}
+        />
+      )}
+      {replacing && (
+        <Confirm
+          title={replaced.length === 1 ? `Replace ${replaced[0].name}?` : `Replace ${replaced.length} sets?`}
+          action="Replace"
+          busyLabel="Replacing…"
+          onConfirm={() => takeIn(replacing)}
+          onCancel={() => setReplacing(null)}
+        >
           <p>
-            This vault already has this set. The copy in the file takes its place, and the old files go to the Recycle Bin, from where they can be put
-            back. Your progress on it is kept.
+            This vault already has {replaced.length === 1 ? 'this set' : replaced.map((deck) => deck.name).join(', ')}. The copies in the file take
+            their place, and the old files go to the Recycle Bin, from where they can be put back. Your progress on them is kept.
           </p>
         </Confirm>
       )}

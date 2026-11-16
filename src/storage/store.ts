@@ -17,6 +17,11 @@ export interface DeckOptions {
    * set that has never been approved, which is not the same as an empty one.
    */
   approved?: Approved
+  /**
+   * The folder of the sidebar the set is kept in, by its name. Absent for a
+   * set at the top of the list. A folder is there while a set is in it.
+   */
+  group?: string
 }
 
 /**
