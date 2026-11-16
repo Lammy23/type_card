@@ -223,11 +223,12 @@ function paint(canvas: HTMLCanvasElement, again = false, now = performance.now()
     closest: picture.deck.scene?.closest,
     alone: picture.deck.scene?.alone,
     frame: picture.deck.scene?.frame,
-    edge: style.getPropertyValue('--model-edge').trim() || undefined,
+    // Every theme gives these, so a model is drawn in the theme's colours and none of its own.
+    edge: style.getPropertyValue('--model-edge').trim(),
     turn: moving.has(canvas) ? add(picture.turn, swayOf(picture, now)) : picture.turn,
     solid:
-      style.getPropertyValue(picture.deck.scene?.alone ? '--model-fill' : '--bone').trim() || '#e9dcc3',
-    ghost: style.getPropertyValue('--ghost').trim() || '#8a97aa',
+      style.getPropertyValue(picture.deck.scene?.alone ? '--model-fill' : '--bone').trim(),
+    ghost: style.getPropertyValue('--ghost').trim(),
   })
   delete canvas.dataset.pending
 }

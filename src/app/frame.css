@@ -1531,6 +1531,11 @@ button.row-name:hover {
   margin-left: auto;
 }
 
+/* Settings, beside the box to go anywhere, where a gear is looked for. */
+.titlebar-settings {
+  margin-left: calc(var(--s1) * -1);
+}
+
 /* In the frame the box to go anywhere sits in the middle of the bar, so the two ends take equal shares. */
 .frame .titlebar-end {
   flex: 1 1 0;

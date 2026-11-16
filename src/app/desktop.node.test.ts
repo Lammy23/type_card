@@ -1,40 +1,48 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { componentColours, fontFamilies, listProblems, literalColours, pointerCursor, remoteRequests, type Source, transitionAll, unnamedIconButtons, windowPermissions, windowScroll } from '../kit/checks.ts'
 
 /**
  * The rules that make the app a desktop program and not a page, and the ones
- * that keep its colours in the theme. They are written down in
- * .claude/skills/lammy-10k, and each is easy to break without noticing: one
- * `cursor: pointer`, one hex value in a new rule. These read the source and
- * fail when that has happened.
+ * that keep its colours and fonts in the theme. They are written down in the
+ * lammy-10k skill, and most are checked by the Lammy 10K kit's checks, the
+ * same ones every program runs. The few below them are this program's own.
  */
+const root = join(import.meta.dirname, '../..')
 const dir = join(import.meta.dirname, '.')
 const read = (file: string) => readFileSync(join(dir, file), 'utf8')
-const sheets = ['styles.css', 'frame.css'].map((file) => ({ file, css: read(file) }))
-const screens = readdirSync(dir).filter((file) => file.endsWith('.tsx'))
 
-describe('the pointer', () => {
-  it('is never the pointing hand: that is for links to the web, and the app has none', () => {
-    for (const { file, css } of sheets) expect(css, `${file} has cursor: pointer`).not.toMatch(/cursor:\s*pointer/)
-  })
-})
+function filesUnder(path: string): string[] {
+  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(path, entry.name)) : [join(path, entry.name)]))
+}
+const source = (path: string): Source => ({ file: relative(root, path).replaceAll('\\', '/'), text: readFileSync(path, 'utf8') })
+const all = filesUnder(join(root, 'src'))
+  .filter((path) => !/\.test\.ts$/.test(path))
+  .map(source)
+const sheets = all.filter(({ file }) => file.endsWith('.css'))
+const scripts = all.filter(({ file }) => /\.(ts|tsx)$/.test(file))
+const pages = ['index.html'].map((file) => source(join(root, file)))
+const capability = source(join(root, 'src-tauri/capabilities/default.json'))
+const none = (problems: ReturnType<typeof literalColours>) => expect(listProblems(problems)).toEqual([])
 
-describe('colour', () => {
-  it('is named only in the theme tokens at the top of styles.css', () => {
-    for (const { file, css } of sheets) {
-      // Everything after the two blocks of tokens. A mask is black where the picture shows, which is not a colour of the app's.
-      const rules = file === 'styles.css' ? css.slice(css.indexOf('*,\n*::before')) : css
-      const lines = rules.split('\n').filter((line) => /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(line) && !/linear-gradient\(to (right|bottom), transparent, #000/.test(line))
-      expect(lines, `${file} names a colour outside the theme`).toEqual([])
-    }
+describe('the house rules the kit checks', () => {
+  it('finds the stylesheets and the scripts', () => {
+    expect(sheets.map(({ file }) => file)).toEqual(expect.arrayContaining(['src/app/styles.css', 'src/app/frame.css', 'src/kit/icons.css']))
+    expect(scripts.length).toBeGreaterThan(40)
   })
 
-  it('is never written into a component', () => {
-    for (const file of screens) {
-      expect(read(file), `${file} has a colour in it`).not.toMatch(/['"`]#[0-9a-f]{3,8}['"`]|rgba?\(/i)
-    }
-  })
+  // The themes are data: theme.ts is where their colours and faces are written.
+  // A mask is black where the picture shows, which is not a colour of the app's.
+  it('names colour only in the theme tokens', () => none([...literalColours(sheets, [/transparent, #000/]), ...componentColours(scripts.filter(({ file }) => file !== 'src/theme.ts'))]))
+  it('names fonts only in the font tokens', () => none(fontFamilies(sheets, scripts.filter(({ file }) => file !== 'src/theme.ts'))))
+  // The app has no links to the web drawn as links, so the pointing hand is nowhere.
+  it('never shows the pointing hand', () => none(pointerCursor(sheets)))
+  it('names what a transition changes', () => none(transitionAll(sheets)))
+  it('never scrolls the window as a whole', () => none(windowScroll(sheets)))
+  it('asks nothing of another machine', () => none(remoteRequests([...all, ...pages])))
+  it('gives every icon button a name', () => none(unnamedIconButtons(scripts)))
+  it('has a permission for every window command it calls', () => none(windowPermissions(capability, scripts)))
 })
 
 describe('the window', () => {
@@ -54,13 +62,7 @@ describe('the window', () => {
     }
   })
 
-  it('never scrolls as a whole', () => {
-    expect(sheets[0].css).toMatch(/html,\nbody \{[^}]*overflow: hidden;[^}]*overscroll-behavior: none;/)
-  })
-})
-
-describe('motion', () => {
-  it('names what it changes, and never changes everything', () => {
-    for (const { file, css } of sheets) expect(css, `${file} has transition: all`).not.toMatch(/transition:\s*all\b/)
+  it('has a button for Settings in its bar', () => {
+    expect(read('Frame.tsx')).toMatch(/<IconButton icon="settings" label="Settings"/)
   })
 })

@@ -22,6 +22,15 @@ Where they disagree, this skill wins. The cases that come up:
 - `web-design-guidelines` is written for websites. Skip its rules about URLs holding state, deep links, `<a>` for navigation, preconnect and hydration: a desktop app has no address bar. Skip Title Case: programs here use sentence case. Its pointer-cursor habits are overruled by the desktop rules below. Everything else in it applies.
 - `emil-design-eng` opens with a line to say when it is invoked with no question. When it is being followed as part of a task, do the task.
 
+## The kit
+
+These rules, the other three skills, the parts every program shares and the checks that hold a program to these rules all live in one place: the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K_Kit`. It is the one source. A program has copies, made by `npm run kit`, and never changes them.
+
+- To change a rule or a shared part, change it in the kit, then run `npm run kit` in each program. A test in each program (`src/kit/kit.node.test.ts`) fails when a copy was changed in the program, or when the kit has moved on and the program has not taken it.
+- A part two programs both need goes into the kit, not into the second program. Before writing a titlebar, a dialog, an icon or a check, look in the kit's `ui/` and `checks/`.
+- The kit's checks run in each program's tests (`src/kit/checks.ts`), so most of the list at the end of this skill fails a build instead of waiting to be noticed.
+- A new program starts by running `node ../Lammy_10K_Kit/sync.mjs .` in its folder.
+
 ## The brand
 
 Three colours, sampled from the brand's own artwork. Nothing else is a brand colour.
@@ -102,6 +111,14 @@ A web page inside a native window gives itself away in small ways. Each rule her
 - Only the main content area scrolls. The window never scrolls as a whole: the titlebar, the sidebar's foot and the status bar stay where they are.
 - No rubber-band overscroll. Scrollbars are thin and take their colour from the theme.
 - The window has a minimum size at which nothing is cut off.
+- Every window command the page calls has its permission in `src-tauri/capabilities`. A refused call fails without a word, so a missing one is a button that does nothing. Closing calls `destroy`: `core:window:allow-destroy` goes with `core:window:allow-close`.
+
+### Closing and the tray
+
+- A program that carries on with its window put away (a clock, a timer, a watch) keeps an icon in the tray, beside the system clock. A click on it brings the window back. Its menu has Show and Quit.
+- Put away, the window is minimised, so it stays on the taskbar too, and a click there brings it back.
+- A close that comes from outside the window, Close window in the taskbar's menu or Quit in the tray's, always quits. The program never answers it by putting the window away again. Anything running is kept in its file first.
+- The window's own close button may put it away while something runs, and closes the program when nothing does.
 
 ### The sidebar
 
@@ -109,6 +126,7 @@ A web page inside a native window gives itself away in small ways. Each rule her
 - It can be collapsed. Ctrl+B (Cmd+B on macOS) toggles it, and there is a button for it.
 - Its width and whether it is collapsed are remembered between runs.
 - The edge can be moved from the keyboard as well: it takes the focus, and the arrow keys move it.
+- A program whose window is meant to be narrower than 640px has no sidebar. Its views are a row of tabs under the titlebar, switched with the number keys.
 
 ### Density
 
@@ -125,6 +143,13 @@ Tighter than a website. Measured, not guessed:
 
 No shadows on flat chrome. A hairline tells two things apart.
 
+### Buttons
+
+- A row of actions on a card, a line or a toolbar is icons, not words, so a narrow window stays calm. Each icon button has its name for a screen reader and, under the pointer, its name with its key: "Pause (Space)". The kit's `IconButton` does both.
+- Icons are line icons on a 16px grid in the text colour, from the kit's `icons.tsx`. One icon means one thing in every program: a check is Done, a flag is Give up, a pencil is Edit, a bin is Delete.
+- Words stay where an icon would be a guess: the buttons of a dialog (Cancel, Save, Quit), and answers to a question.
+- An icon button is as tall as any button and square.
+
 ### Keyboard
 
 - Everything can be done from the keyboard. That is one of the promises above, not a nicety.
@@ -140,6 +165,7 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 ### Settings
 
+- Settings is one click away from every screen with the titlebar: a gear beside Find, with its key (Ctrl+,) under the pointer.
 - Every setting can be searched for. A person who knows what they want to change never has to know which section it is in.
 - The search sits at the top of the list of sections. Ctrl+F (Cmd+F on macOS) puts the focus in it from anywhere in Settings, and Up from the first section reaches it as well. Down goes back to the sections, Enter steps into the first setting found, and Esc empties it, then closes the panel. Settings still opens on its sections, so J and K walk them at once.
 - It finds a setting by any word in its name, in the line under it or in its section's name, and by other words a person might use: "color" for colour, "mute" for sound. Every word typed must be found.
@@ -158,7 +184,7 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 ### Words
 
-- Sentence case. Plain verbs. A button says what it does.
+- Sentence case. Plain verbs. A button says what it does, in words or, for an icon, in its name under the pointer.
 - An error says what happened and what to do about it, next to where it happened.
 - An empty screen says what would fill it.
 - No sentences of help on a working screen. Help has a place of its own.
@@ -172,6 +198,9 @@ No shadows on flat chrome. A hairline tells two things apart.
 - [ ] The screen can be used from start to finish with the mouse unplugged. `J` and `K` walk it.
 - [ ] Every action has a key, and the key is in the list of keys.
 - [ ] Every setting can be found by searching Settings for a word a person would use for it.
+- [ ] Every icon button has a name, and shows it with its key under the pointer.
+- [ ] The program quits from Close window in the taskbar and from Quit in the tray, with something running.
+- [ ] `npm test` passes, the kit's checks with it, and `src/kit` matches the kit.
 - [ ] Nothing animates on a key press. Nothing moves with reduced motion on.
 - [ ] No request leaves the machine.
 - [ ] `web-design-guidelines` has been run over the files that changed.

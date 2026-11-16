@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { freshId, joinAnswers, judge, openSet, splitAnswers, withList, type SetSource } from '../core/set-edit.ts'
 import { MODEL_VIEWS, type Deck, type FieldKind } from '../core/types.ts'
+import { IconButton } from '../kit/icons.tsx'
 import { plural } from './format.ts'
 
 type Json = Record<string, unknown>
@@ -312,12 +313,8 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
                   )}
                   {!locked && (
                     <td className="items-actions">
-                      <button type="button" className="btn btn-quiet" disabled={index === 0} aria-label="Move up" onClick={() => move(index, -1)}>
-                        ↑
-                      </button>
-                      <button type="button" className="btn btn-quiet" disabled={index === rows.length - 1} aria-label="Move down" onClick={() => move(index, 1)}>
-                        ↓
-                      </button>
+                      <IconButton icon="moveUp" label="Move up" className="btn btn-quiet btn-icon" disabled={index === 0} onClick={() => move(index, -1)} />
+                      <IconButton icon="moveDown" label="Move down" className="btn btn-quiet btn-icon" disabled={index === rows.length - 1} onClick={() => move(index, 1)} />
                       {/* Removing takes two presses, the second on a button that says what it does. */}
                       {confirming === key ? (
                         <button
@@ -332,9 +329,7 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
                           Remove
                         </button>
                       ) : (
-                        <button type="button" className="btn btn-quiet" aria-label={`Remove ${text(entry.id)}`} onClick={() => setConfirming(key)}>
-                          ✕
-                        </button>
+                        <IconButton icon="delete" label={`Remove ${text(entry.id)}`} className="btn btn-quiet btn-icon" onClick={() => setConfirming(key)} />
                       )}
                     </td>
                   )}

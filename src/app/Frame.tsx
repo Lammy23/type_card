@@ -4,6 +4,7 @@ import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from './ContextMenu.tsx'
 import { foldedGroups, groupId, groupOf, isFolded, keepFoldedGroups, sidebarOrder, sidebarTree } from './folders.ts'
 import { firstControl } from './keys.ts'
+import { IconButton } from '../kit/icons.tsx'
 import { useSettings } from './SettingsScreen.tsx'
 import { setMuted, useMuted } from './sound.ts'
 import { WindowBar, Wordmark } from './WindowBar.tsx'
@@ -341,6 +342,8 @@ export function Frame(props: Props) {
           <span>Go to or run</span>
           <span className="keyhint">Ctrl+P</span>
         </button>
+        {/* Settings, one click away, where a gear is looked for. The keyboard has Ctrl+, from anywhere. */}
+        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" tabIndex={-1} onClick={onSettings} />
       </WindowBar>
 
       <aside className="side">

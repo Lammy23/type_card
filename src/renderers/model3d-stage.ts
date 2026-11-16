@@ -47,9 +47,8 @@ export interface Shot {
   alone?: boolean
   /** Meshes the view is fitted to, in place of the whole scene. */
   frame?: readonly string[]
-  /** CSS colour of those edges. */
-  edge?: string
-  /** CSS colours for the lit parts and for the ghost. */
+  /** CSS colours, from the theme: the edges, the lit parts and the ghost. */
+  edge: string
   solid: string
   ghost: string
 }
@@ -233,7 +232,7 @@ export async function loadStage(url: string): Promise<Stage3D> {
         }
         if (lines) lines.visible = Boolean(shot.alone) && lit
       }
-      edge.color.set(shot.edge ?? '#10141a')
+      edge.color.set(shot.edge)
       edge.resolution.set(width, height)
       edge.linewidth = Math.max(1.5, height / 170)
       solid.color.set(shot.solid)
