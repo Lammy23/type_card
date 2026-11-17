@@ -1,4 +1,3 @@
-// From the Lammy 10K kit, checks/checks.ts. Change it there and run npm run kit, never here.
 /**
  * The Lammy 10K house rules that can be read off the source, as checks a
  * program's tests run. Each one is easy to break without noticing: one

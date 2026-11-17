@@ -2,7 +2,7 @@
 
 A skill is a folder with a `SKILL.md` in it. Claude Code reads the ones in a project's `.claude/skills/` when a session starts there, and follows the one that fits the work. These four guide interface work in every Lammy 10K program.
 
-**These are copies.** The one source is the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K_Kit\skills`. Change a skill there, then run `npm run kit` in each program. A copy changed inside a program fails that program's tests.
+**These are copies.** The one source is the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K\skills`. Change a skill there, then run `npm run kit` in each program. `kit.json` beside this file lists what the kit wrote here, and `npm run kit` stops rather than write over a copy that was changed in the program.
 
 | Skill | From | Licence | Taken |
 | --- | --- | --- | --- |

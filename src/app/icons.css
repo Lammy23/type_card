@@ -1,4 +1,3 @@
-/* From the Lammy 10K kit, ui/icons.css. Change it there and run npm run kit, never here. */
 /* An icon button: as tall as any button (--row) and square, so a row of them stays short and calm.
    It sits on the program's own .btn, which gives it its border, its press and its focus ring. */
 .btn-icon {

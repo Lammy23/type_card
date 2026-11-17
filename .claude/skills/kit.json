@@ -1,0 +1,38 @@
+{
+  "about": "Written by the Lammy 10K kit (npm run kit). The files listed are copies: change them in the kit, never here.",
+  "kit": "../Lammy_10K",
+  "files": [
+    {
+      "path": "README.md",
+      "sha": "d51c6237265bc54b50c48b198eb20c22c9b733b69bdec5b810d76aa82b47b3bb"
+    },
+    {
+      "path": "emil-design-eng/LICENSE",
+      "sha": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b"
+    },
+    {
+      "path": "emil-design-eng/SKILL.md",
+      "sha": "cdbfe467e6c9a4940c3a19e795cecf1ba659378d7412e06c245c6ae49da47da6"
+    },
+    {
+      "path": "frontend-design/LICENSE.txt",
+      "sha": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    {
+      "path": "frontend-design/SKILL.md",
+      "sha": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+    },
+    {
+      "path": "lammy-10k/SKILL.md",
+      "sha": "951a51ecb8867a00e6b122cbd4a3eb2983ccd3b869c3562d7bda47d9d247d995"
+    },
+    {
+      "path": "web-design-guidelines/SKILL.md",
+      "sha": "f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f"
+    },
+    {
+      "path": "web-design-guidelines/guidelines-snapshot.md",
+      "sha": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234"
+    }
+  ]
+}

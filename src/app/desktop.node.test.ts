@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { componentColours, fontFamilies, listProblems, literalColours, pointerCursor, remoteRequests, type Source, transitionAll, unnamedIconButtons, windowPermissions, windowScroll } from '../kit/checks.ts'
+import { componentColours, fontFamilies, listProblems, literalColours, pointerCursor, remoteRequests, type Source, transitionAll, unnamedIconButtons, windowPermissions, windowScroll } from './checks.ts'
 
 /**
  * The rules that make the app a desktop program and not a page, and the ones
  * that keep its colours and fonts in the theme. They are written down in the
- * lammy-10k skill, and most are checked by the Lammy 10K kit's checks, the
- * same ones every program runs. The few below them are this program's own.
+ * lammy-10k skill, and most are checked by checks.ts beside this file. The
+ * few below them are this program's own.
  */
 const root = join(import.meta.dirname, '../..')
 const dir = join(import.meta.dirname, '.')
@@ -26,9 +26,9 @@ const pages = ['index.html'].map((file) => source(join(root, file)))
 const capability = source(join(root, 'src-tauri/capabilities/default.json'))
 const none = (problems: ReturnType<typeof literalColours>) => expect(listProblems(problems)).toEqual([])
 
-describe('the house rules the kit checks', () => {
+describe('the house rules', () => {
   it('finds the stylesheets and the scripts', () => {
-    expect(sheets.map(({ file }) => file)).toEqual(expect.arrayContaining(['src/app/styles.css', 'src/app/frame.css', 'src/kit/icons.css']))
+    expect(sheets.map(({ file }) => file)).toEqual(expect.arrayContaining(['src/app/styles.css', 'src/app/frame.css', 'src/app/icons.css']))
     expect(scripts.length).toBeGreaterThan(40)
   })
 

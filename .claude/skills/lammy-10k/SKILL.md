@@ -1,6 +1,6 @@
 ---
 name: lammy-10k
-description: House rules for every Lammy 10K program. The brand (near-black, white, gold), the promises (MIT and open source, no data collected, local first, native installer, the whole program usable from the keyboard) and how a desktop app has to behave (cursors, text selection, titlebar, sidebar, scrolling, density, keyboard). Use when designing, building or reviewing any interface in a Lammy 10K program, together with frontend-design, emil-design-eng and web-design-guidelines.
+description: House rules for every Lammy 10K program. The brand (near-black, white, gold), the promises (MIT and open source, no data collected, local first, native installer, the whole program usable from the keyboard), the components (shadcn/ui, Lucide icons), and how a desktop app has to behave (cursors, text selection, titlebar, sidebar, scrolling, density, keyboard, motion). Use when designing, building or reviewing any interface in a Lammy 10K program, together with frontend-design, emil-design-eng and web-design-guidelines.
 ---
 
 # Lammy 10K
@@ -9,12 +9,12 @@ Lammy 10K is the developer. Each program has a name of its own (Type Card is one
 
 ## How this fits with the other three skills
 
-| Skill | Its job | When |
-| --- | --- | --- |
-| `frontend-design` | The design direction: palette, type, layout, copy | Before building |
-| `emil-design-eng` | Motion and feel: whether to animate, easing, duration, press states | While building |
-| `web-design-guidelines` | A review of the built code, by file and line | After a screen is built |
-| `lammy-10k` (this one) | The brand, the promises and desktop behaviour | All the way through |
+| Skill                   | Its job                                                              | When                    |
+| ----------------------- | -------------------------------------------------------------------- | ----------------------- |
+| `frontend-design`       | The design direction: palette, type, layout, copy                    | Before building         |
+| `emil-design-eng`       | Motion and feel: whether to animate, easing, duration, press states  | While building          |
+| `web-design-guidelines` | A review of the built code, by file and line                         | After a screen is built |
+| `lammy-10k` (this one)  | The brand, the promises, the component library, and desktop behaviour | All the way through    |
 
 Where they disagree, this skill wins. The cases that come up:
 
@@ -24,22 +24,21 @@ Where they disagree, this skill wins. The cases that come up:
 
 ## The kit
 
-These rules, the other three skills, the parts every program shares and the checks that hold a program to these rules all live in one place: the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K_Kit`. It is the one source. A program has copies, made by `npm run kit`, and never changes them.
+These rules and the other three skills live in one place: the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K`. A program has copies of them in `.claude/skills/`, made by `npm run kit`, and never changes them.
 
-- To change a rule or a shared part, change it in the kit, then run `npm run kit` in each program. A test in each program (`src/kit/kit.node.test.ts`) fails when a copy was changed in the program, or when the kit has moved on and the program has not taken it.
-- A part two programs both need goes into the kit, not into the second program. Before writing a titlebar, a dialog, an icon or a check, look in the kit's `ui/` and `checks/`.
-- The kit's checks run in each program's tests (`src/kit/checks.ts`), so most of the list at the end of this skill fails a build instead of waiting to be noticed.
-- A new program starts by running `node ../Lammy_10K_Kit/sync.mjs .` in its folder.
+The kit holds rules, not code. Programs share no files: each builds its own parts from the same components (see Components), to the same rules, and that is what makes them alike.
+
+A rule changes only with the developer's yes. When one seems wrong, or a case comes up that none covers, stop and say so, with the change you would make. Do not work around it in the program. Once the developer agrees, the change is made in the kit, and `npm run kit` takes it into each program.
 
 ## The brand
 
-Three colours, sampled from the brand's own artwork. Nothing else is a brand colour.
+Three colours from the brand's own artwork. Nothing else is a brand colour.
 
-| Name | Hex | Used for |
-| --- | --- | --- |
-| Black | `#0e0e10` | The ground. Most of every window is this. |
-| White | `#ffffff` | Text |
-| Gold | `#f5b800` | The accent: the one next thing to do, what is selected, what is due, the mark |
+| Name  | Hex       | Used for                                                                      |
+| ----- | --------- | ----------------------------------------------------------------------------- |
+| Black | `#0e0e10` | The ground. Most of every window is this.                                     |
+| White | `#ffffff` | Text                                                                          |
+| Gold  | `#f5b800` | The accent: the one next thing to do, what is selected, what is due, the mark |
 
 - Gold is scarce. One filled gold button per screen at most. If gold is on more than about a twentieth of the window, something that should be white is gold.
 - The mark is the text `10K` in gold, in the display face. It sits small in a corner, as it does on the stream screens. It is never a button's label and never decoration inside content.
@@ -90,6 +89,12 @@ These are promises to the people who use the programs. A design or a dependency 
 5. **The whole program works from the keyboard.** Every screen, every control and every action can be reached and used without touching the mouse. This one is for the people who live in Vim: wherever a list or a row of controls can be walked, `J` and `K` walk it, beside the arrow keys, and `Esc` always steps back out. A feature that needs the mouse is not finished.
 
 In practice: the program makes no request to any address that is not the machine itself. Links to the outside open in the person's browser, never inside the program's window.
+
+## Components
+
+Every program builds its interface from shadcn/ui. A control it needs (a button, a field, a menu, a dialog, tabs, a switch) starts as the shadcn/ui component, added with `npx shadcn@latest add`, never written from scratch or taken from another library. The copy it adds is the program's own code, and is changed to follow the rules here: the house tokens, desktop sizes, the arrow cursor and the house motion.
+
+Icons come from Lucide (`lucide-react`), the set shadcn/ui uses. No other icon set, and no icon drawn by hand.
 
 ## Desktop rules
 
@@ -145,10 +150,10 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 ### Buttons
 
-- A row of actions on a card, a line or a toolbar is icons, not words, so a narrow window stays calm. Each icon button has its name for a screen reader and, under the pointer, its name with its key: "Pause (Space)". The kit's `IconButton` does both.
-- Icons are line icons on a 16px grid in the text colour, from the kit's `icons.tsx`. One icon means one thing in every program: a check is Done, a flag is Give up, a pencil is Edit, a bin is Delete.
+- A row of actions on a card, a line or a toolbar is icons, not words, so a narrow window stays calm. Each icon button has its name for a screen reader (`aria-label`) and, under the pointer, its name with its key: "Pause (Space)".
+- Icons are Lucide at 16px, in the text colour. One icon means one thing in every program: a check is Done, a flag is Give up, a pencil is Edit, a bin is Delete.
 - Words stay where an icon would be a guess: the buttons of a dialog (Cancel, Save, Quit), and answers to a question.
-- An icon button is as tall as any button and square.
+- An icon button is as tall as any button, and square.
 
 ### Keyboard
 
@@ -157,11 +162,22 @@ No shadows on flat chrome. A hairline tells two things apart.
 - A key that types a letter is never a shortcut where something is being typed. There, shortcuts are keys that type nothing: a function key, an arrow, or a letter with Ctrl.
 - Where a window has a list on one side and what is chosen on the other (a sidebar and a pane, the sections of Settings and a section), it is walked the same way everywhere: up and down move along the list, Right or Enter steps into what is chosen, and Esc steps back out one level at a time. Esc at the outermost level closes a panel.
 - One key always leads back to a known place, for when it is no longer clear where the keyboard is (`/` goes to Today in Type Card).
-- Every key is listed in one place the person can open from anywhere (F1 in Type Card).
+- Every key is listed in one place the person can open from anywhere, with F1.
 - The focus ring shows for the keyboard and not for the mouse (`:focus-visible`). It is never removed without a replacement.
 - A dialog takes the keyboard while it is open. Escape closes it and the focus goes back to where it was.
 - Something that cannot be undone asks first, with the focus on Cancel.
 - The browser's own keys do not leak through in a release build: reload, find in page, print, view source, caret browsing.
+
+The keys every program has, so a hand that knows one program knows them all (Cmd for Ctrl on macOS):
+
+| Key | Does |
+| --- | --- |
+| Ctrl+K | Find: one box that goes to every place and runs every action, by name |
+| Ctrl+, | Settings |
+| Ctrl+B | Shows or hides the sidebar, where there is one |
+| Ctrl+=, Ctrl+-, Ctrl+0 | Zoom the whole window in, out, and back |
+| F1 | Every key |
+| Ctrl+Q | Quit |
 
 ### Settings
 
@@ -175,12 +191,20 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 ### Motion
 
-`emil-design-eng` has the rules. The ones that matter most on the desktop:
+A program should feel alive. When something changes state, it moves to the new state instead of jumping there. `emil-design-eng` has the rules for how. The ones that matter most on the desktop:
 
-- Something done from the keyboard does not animate. The command palette, the sidebar toggle and a tab change are instant.
-- Something opened with the mouse may ease in: under 200ms, `transform` and `opacity` only, a strong ease-out.
-- A button answers a press at once (a slight scale down while held).
-- With reduced motion asked for, movement goes and fades stay.
+- **Animate state changes.** A button's hover, press and disabled states, a switch, a checkbox, the chosen tab and a panel opening: each moves or fades to its new state. When a property changes because of something the person did, reach for a transition first.
+- **The keyboard never waits.** What a key press shows is there on the next frame: a tab's content, the command palette, the sidebar, a row stepped to with `J` or `K`. Only the marker that shows the choice may glide after it, such as the line under the chosen tab or a switch's knob. It takes 150ms or less, as a transition, so a fast hand turns it around midway and is never held up.
+- **Know which was used last.** An attribute on the root says whether the keyboard or the pointer acted last (`data-input`, set in `desktop.ts`). Motion that is only for the pointer, such as a panel the mouse opened easing in, is scoped to `[data-input='pointer']`, so the same thing opened from the keyboard is simply there. A hover is the pointer already: what a hover shows, such as a row's buttons, may fade in on `:hover` alone, while the same buttons shown by `:focus-within` appear at once.
+- **Short and quiet.** Press, hover and colour take 100–150ms. A marker that slides takes 150ms. Something opened with the mouse (a panel, a menu, a dialog) eases in under 200ms. Use the theme's strong `--ease-out`, and `--ease-in-out` for something that moves while on screen. Name each property: never `transition: all`, nor Tailwind's `transition-all`.
+- **A panel that is drawn only while it is open goes at once when it closes.** Most are closed from the keyboard, where at once is right, and a fade out would mean keeping every panel drawn after it closed. Something that stays drawn when closed (a drawer, a toast) may leave, a little faster than it came.
+- **Animate `transform`, `opacity` and colour.** Never width, height, top, left, margin or padding. To glide a marker, keep one element and move it with `translateX` to the choice and `scaleX` to its width. To stretch something, scale it.
+- **Something that appears from `display: none` fades in from `@starting-style`.** It has no earlier frame to fade from otherwise.
+- **Use transitions for anything that can be toggled**, so it turns around from where it is. Keyframes are for moments that play once.
+- **A button answers a press at once:** a slight scale down while held, about 0.96, and back on release.
+- **A theme change lands on one frame.** Transitions stop while the new colours go on and start again two frames later, so no button fades from the old theme on its own.
+- **Keep loud motion rare.** Save it for moments like a bet won or a project finished. Whatever the person does dozens of times a day stays quiet.
+- **With reduced motion asked for**, movement goes and fades stay: colours still fade, knobs and lines jump. Every end state is the same either way.
 
 ### Words
 
@@ -200,7 +224,8 @@ No shadows on flat chrome. A hairline tells two things apart.
 - [ ] Every setting can be found by searching Settings for a word a person would use for it.
 - [ ] Every icon button has a name, and shows it with its key under the pointer.
 - [ ] The program quits from Close window in the taskbar and from Quit in the tray, with something running.
-- [ ] `npm test` passes, the kit's checks with it, and `src/kit` matches the kit.
-- [ ] Nothing animates on a key press. Nothing moves with reduced motion on.
+- [ ] Every control is a shadcn/ui component, changed to follow these rules.
+- [ ] `npm test` passes, and `npm run kit` finds nothing new in the kit.
+- [ ] Every state change moves or fades to its new state: hover, press, switches, the chosen tab, panels the mouse opens. Nothing a key press shows waits for an animation. Nothing moves with reduced motion on.
 - [ ] No request leaves the machine.
 - [ ] `web-design-guidelines` has been run over the files that changed.

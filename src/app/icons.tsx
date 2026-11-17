@@ -1,4 +1,3 @@
-// From the Lammy 10K kit, ui/icons.tsx. Change it there and run npm run kit, never here.
 import './icons.css'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 

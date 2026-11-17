@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { freshId, joinAnswers, judge, openSet, splitAnswers, withList, type SetSource } from '../core/set-edit.ts'
 import { MODEL_VIEWS, type Deck, type FieldKind } from '../core/types.ts'
-import { IconButton } from '../kit/icons.tsx'
+import { IconButton } from './icons.tsx'
 import { plural } from './format.ts'
 
 type Json = Record<string, unknown>
