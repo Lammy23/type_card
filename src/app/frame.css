@@ -268,6 +268,7 @@ tbody th {
 
 /* A folder: a mark that says whether it is open, then its name. Its sets are set in under it. */
 .navrow-fold {
+  display: inline-flex;
   flex: none;
   margin-right: calc(var(--s1) * -1);
   color: var(--ink-soft);
@@ -1787,16 +1788,11 @@ button.row-name:hover {
 
 @media (max-width: 640px) {
   /* Over the width the person gave the sidebar, which is set on the frame itself. */
-  .frame {
-    grid-template-columns: minmax(0, 1fr) !important;
+  .frame[data-side='open'] {
+    grid-template-columns: minmax(110px, 32%) minmax(0, 1fr) !important;
   }
 
-  .titlebar .icon-btn,
   .titlebar .wordmark {
-    display: none;
-  }
-
-  .side {
     display: none;
   }
 
@@ -1826,4 +1822,9 @@ button.row-name:hover {
   .playbar-title {
     display: none;
   }
+}
+
+/* The Radix tabs root is a wrapper only: its list sits in the pane's layout as before. */
+.tabs-root {
+  display: contents;
 }

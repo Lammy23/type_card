@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import { dayOf } from './core/day.ts'
-import type { Attempt } from './core/types.ts'
+import { dayOf } from './core/study/day.ts'
+import type { Attempt } from './core/sets/types.ts'
 import { SqliteStore, type SqlDriver } from './storage/sqlite.ts'
 
 /**

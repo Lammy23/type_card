@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { parseDeck } from './core/deck.ts'
-import { svgSizeProblem } from './core/svg.ts'
+import { parseDeck } from './core/sets/deck.ts'
+import { svgSizeProblem } from './core/sets/svg.ts'
 
 /**
  * Checks the example sets as they are on disk, pictures included. These are

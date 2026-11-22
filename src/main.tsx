@@ -8,12 +8,12 @@ import '@fontsource-variable/montserrat/index.css'
 import '@fontsource-variable/space-grotesk/index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './app/App.tsx'
-import { actLikeADesktopApp } from './app/desktop.ts'
+import { App } from './app/shell/App.tsx'
+import { actLikeADesktopApp } from './app/shell/desktop.ts'
 import './app/styles.css'
 import './app/frame.css'
 import { showSettingsOnPage } from './settings.ts'
-import { showZoom } from './app/zoom.ts'
+import { showZoom } from './app/shell/zoom.ts'
 
 // Both before the first screen is drawn: the theme, so the app never shows in
 // another one for a moment, and the platform, so the window's bar is laid out

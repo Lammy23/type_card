@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { contentFindings } from '../core/check.ts'
-import type { ItemFields } from '../core/edit.ts'
-import type { Checking, Waiting } from '../core/review.ts'
-import type { CardType, Deck, FieldValue, Item, SetRecord } from '../core/types.ts'
-import { plural } from './format.ts'
-import { PromptView } from './PromptView.tsx'
+import { contentFindings } from '../core/sets/check.ts'
+import type { ItemFields } from '../core/sets/edit.ts'
+import type { Checking, Waiting } from '../core/study/review.ts'
+import type { CardType, Deck, FieldValue, Item, SetRecord } from '../core/sets/types.ts'
+import { plural } from './sets/format.ts'
+import { PromptView } from './study/PromptView.tsx'
+import { Button } from '../kit/ui/button.tsx'
 
 interface Props {
   deck: Deck
@@ -43,9 +44,9 @@ export function CheckScreen({ deck, checking, original, onApprove }: Props) {
       <section className="check-about">
         <div className="check-approve">
           <p className="eyebrow">{unseen ? 'New set · nothing is taught until it is approved' : `${plural(waiting, 'item')} new or changed · not taught until approved`}</p>
-          <button type="button" className="btn btn-primary" id="check-approve" onClick={onApprove}>
+          <Button variant="primary" id="check-approve" onClick={onApprove}>
             Approve {plural(waiting, 'item')}
-          </button>
+          </Button>
         </div>
         <dl className="check-source">
           <dt className="eyebrow">Source</dt>
@@ -65,12 +66,12 @@ export function CheckScreen({ deck, checking, original, onApprove }: Props) {
 
       {!unseen && (
         <div className="toggle" role="group" aria-label="Items shown">
-          <button type="button" className="btn" aria-pressed={!all} onClick={() => setAll(false)}>
+          <Button  aria-pressed={!all} onClick={() => setAll(false)}>
             New or changed {waiting}
-          </button>
-          <button type="button" className="btn" aria-pressed={all} onClick={() => setAll(true)}>
+          </Button>
+          <Button  aria-pressed={all} onClick={() => setAll(true)}>
             All {records ? plural(records.length, 'record') : deck.items.length}
-          </button>
+          </Button>
         </div>
       )}
 

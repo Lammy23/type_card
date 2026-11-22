@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { Ajv } from 'ajv'
 import { describe, expect, it } from 'vitest'
 import { folderFiles, setFolders } from '../cli/files.ts'
-import { checkSet, checkVault, type CheckCode } from './core/check.ts'
-import { deckSchema, itemsSchema } from './core/format.ts'
-import { generatedFiles } from './core/generated.ts'
+import { checkSet, checkVault, type CheckCode } from './core/sets/check.ts'
+import { deckSchema, itemsSchema } from './core/format/format.ts'
+import { generatedFiles } from './core/format/generated.ts'
 
 /**
  * The checker against real folders: the example sets, which must be clean,

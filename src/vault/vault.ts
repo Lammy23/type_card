@@ -1,6 +1,6 @@
-import { parseDeck } from '../core/deck.ts'
-import type { SetSource } from '../core/set-edit.ts'
-import type { Deck } from '../core/types.ts'
+import { parseDeck } from '../core/sets/deck.ts'
+import type { SetSource } from '../core/sets/set-edit.ts'
+import type { Deck } from '../core/sets/types.ts'
 import type { Store } from '../storage/store.ts'
 
 /**
@@ -34,6 +34,8 @@ export interface Vault {
   agentKit?: 'present' | 'absent'
   /** Example sets the app has and this vault does not. `fresh` ones have not been offered before. */
   newExamples?: { folder: string; name: string; fresh: boolean }[]
+  /** A new vault, made without sets, is waiting to be offered the starter set package. */
+  starterOffer?: boolean
   /** Example sets in this vault whose files are older than the app's own copy. */
   staleExamples?: { folder: string; name: string }[]
 }
