@@ -1811,6 +1811,34 @@ td[data-tone='again'] {
   gap: 6px;
 }
 
+/* Where the settings are narrow, each shortcut is a card, whatever the window is. */
+@container settings-body (max-width: 30rem) {
+  .shortcuts thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shortcuts tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'label label' 'where where' 'key actions';
+    align-items: center;
+    gap: var(--s1) var(--s2);
+    padding: var(--s2) 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .shortcuts tbody th { grid-area: label; }
+  .shortcuts tbody .shortcut-where { grid-area: where; }
+  .shortcuts tbody .shortcut-where::before { content: attr(data-label) ': '; }
+  .shortcuts tbody td:nth-child(3) { grid-area: key; }
+  .shortcuts tbody td:nth-child(4) { grid-area: actions; }
+  .shortcut-actions { justify-content: flex-end; }
+}
+
 /* ---- editing a question -------------------------------------------------- */
 
 .edit {
