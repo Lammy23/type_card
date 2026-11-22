@@ -117,7 +117,7 @@ export function Frame(props: Props) {
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       // A dialog over the frame has the keyboard: the palette, Settings, a question being asked.
-      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (event.defaultPrevented || document.querySelector('[data-modal-content]')) return
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
       const chord = event.ctrlKey || event.metaKey
       if (chord && !event.altKey && (key === 'p' || key === 'k')) onPalette()

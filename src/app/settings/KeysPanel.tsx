@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { Dialog } from '../../kit/ui/dialog.tsx'
+import { useRef } from 'react'
 import { shortcuts } from '../../settings.ts'
 import { chordOf, describe, HELP_CHORDS, QUIT_CHORD, SHORTCUTS, SIDEBAR_CHORD, type ShortcutId } from '../../shortcuts.ts'
 import { canCompact } from '../shell/compact.ts'
@@ -153,24 +154,10 @@ function placeNow(): Place | null {
  */
 export function KeysPanel({ onClose }: { onClose: () => void }) {
   useSettings()
-  const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   // Read once, before this panel is itself the thing on screen.
   const here = useRef<Place | null | undefined>(undefined)
   if (here.current === undefined) here.current = placeNow()
-
-  useEffect(() => {
-    const dialog = ref.current
-    const before = document.activeElement
-    if (dialog && !dialog.open) dialog.showModal()
-    // The list has the focus, so the arrows and Page Down scroll it.
-    bodyRef.current?.focus()
-    return () => {
-      dialog?.close()
-      // Back to where the keyboard was: the line of the sidebar, the control in the pane, the answer.
-      if (before instanceof HTMLElement && before.isConnected) before.focus()
-    }
-  }, [])
 
   const place = here.current
   // This place's keys, then the ones that work everywhere, then the rest.
@@ -179,18 +166,10 @@ export function KeysPanel({ onClose }: { onClose: () => void }) {
   const sections = keySections(shortcuts()).sort((a, b) => rank(a) - rank(b))
 
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      initialFocus='.keys-body' onDismiss={onClose}
       className="keys"
       aria-labelledby="keys-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onClick={(event) => {
-        // A click on the dimmed window around the panel closes it.
-        if (event.target === ref.current) onClose()
-      }}
       onKeyDown={(event) => {
         const chord = chordOf(event.nativeEvent)
         if (event.key === 'Escape' || event.key === '?' || (chord && HELP_CHORDS.includes(chord))) {
@@ -244,6 +223,6 @@ export function KeysPanel({ onClose }: { onClose: () => void }) {
       <footer className="keys-foot">
         <kbd data-own>Key</kbd> can be moved to another key in Settings, under Shortcuts
       </footer>
-    </dialog>
+    </Dialog>
   )
 }

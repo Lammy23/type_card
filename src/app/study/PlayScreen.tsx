@@ -183,7 +183,7 @@ export function PlayScreen(props: Props) {
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     // The edit page has the keyboard while it is open, and so does a panel over the session: the list of keys.
-    if (editing || document.querySelector('dialog[open]')) return
+    if (editing || document.querySelector('[data-modal-content]')) return
     const keys = shortcuts()
     if (editor && pressed(event, keys.edit)) {
       event.preventDefault()
@@ -563,9 +563,9 @@ function Message({ snapshot, expanded, onExpand }: { snapshot: PlayingSnapshot; 
         {miss.outcome === 'confusion' && miss.other && (
           <>
             <b>{miss.other.answers[0]}</b> is {isPicture(miss.other.prompt) ? (
-              <button type="button" className="correction-picture" data-expanded={expanded || undefined} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={onExpand} aria-label={expanded ? 'Make correction smaller' : 'Enlarge correction'}>
+              <Button variant="chrome" type="button" className="correction-picture" data-expanded={expanded || undefined} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={onExpand} aria-label={expanded ? 'Make correction smaller' : 'Enlarge correction'}>
                 <PromptView deck={deck} item={miss.other} slot="inline" />
-              </button>
+              </Button>
             ) : <PromptView deck={deck} item={miss.other} slot="inline" />}.{' '}
           </>
         )}

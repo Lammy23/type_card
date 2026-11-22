@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
-import { returnFocus } from './Confirm.tsx'
+import { Button } from '../../kit/ui/button.tsx'
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from 'react'
+import { carryDialogFocus } from '../../kit/ui/dialog.tsx'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuPortal, DropdownMenuContent, DropdownMenuItem } from '../../kit/ui/dropdown-menu.tsx'
 
 /** One line of a menu. */
 export interface MenuItem {
@@ -33,12 +35,6 @@ export function menuPoint(event: ReactMouseEvent<HTMLElement>): MenuPoint {
   return inside && !fromKeys ? { x: event.clientX, y: event.clientY } : { x: box.left + 12, y: box.bottom }
 }
 
-/** Whether a click landed outside the box of `element`: on the dimmed window around a dialog. */
-function outside(element: HTMLElement | null, event: ReactMouseEvent): boolean {
-  const box = element?.getBoundingClientRect()
-  return !box || event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
-}
-
 /** The line the arrows land on: the next one that can be chosen, going round. */
 export function nextLine(items: readonly Pick<MenuItem, 'disabled'>[], from: number, step: 1 | -1): number {
   for (let moved = 1; moved <= items.length; moved++) {
@@ -48,103 +44,48 @@ export function nextLine(items: readonly Pick<MenuItem, 'disabled'>[], from: num
   return from
 }
 
-/**
- * The program's own right-click menu. It is a dialog, so it has the
- * keyboard while it is open: Up and Down (or K and J) walk it, Enter
- * chooses, Escape or a click outside closes it, and the focus goes back to
- * where it was.
- */
+/** The program's own right-click menu, with arrow and J/K navigation. */
 export function ContextMenu({ at, label, items, onClose }: { at: MenuPoint; label: string; items: readonly MenuItem[]; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const lines = useRef<(HTMLButtonElement | null)[]>([])
-  const [place, setPlace] = useState(at)
-
+  const before = useRef(document.activeElement)
+  const lines = useRef<(HTMLDivElement | null)[]>([])
   useEffect(() => {
-    const dialog = ref.current
-    const before = document.activeElement
-    if (dialog && !dialog.open) dialog.showModal()
-    lines.current[nextLine(items, -1, 1)]?.focus()
-    return () => {
-      dialog?.close()
-      returnFocus(before)
-    }
-    // The menu is made afresh each time it opens, so this runs once.
+    const frame = requestAnimationFrame(() => lines.current[nextLine(items, -1, 1)]?.focus())
+    return () => cancelAnimationFrame(frame)
   }, [])
-
-  // Kept inside the window: a menu near the right or bottom edge opens to the left or above.
-  useLayoutEffect(() => {
-    const box = ref.current?.getBoundingClientRect()
-    if (!box) return
-    const x = Math.max(4, Math.min(at.x, window.innerWidth - box.width - 4))
-    const y = at.y + box.height > window.innerHeight - 4 ? Math.max(4, at.y - box.height) : at.y
-    setPlace({ x, y })
-  }, [at])
-
-  const choose = (item: MenuItem) => {
-    if (item.disabled) return
-    onClose()
-    item.run()
-  }
-
   return (
-    <dialog
-      ref={ref}
-      className="menu"
-      aria-label={label}
-      style={{ left: place.x, top: place.y }}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      // A click on the window around the menu, which is the dialog's backdrop, closes it.
-      onClick={(event) => {
-        if (event.target === ref.current && outside(ref.current, event)) onClose()
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        if (event.target === ref.current && outside(ref.current, event)) onClose()
-      }}
-      onKeyDown={(event) => {
-        // The screen behind has its own keys. None of them reach it while the menu is open.
-        event.stopPropagation()
-        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-        const at = lines.current.findIndex((line) => line === document.activeElement)
-        const step = key === 'ArrowDown' || key === 'j' ? 1 : key === 'ArrowUp' || key === 'k' ? -1 : 0
-        if (step !== 0) {
-          event.preventDefault()
-          lines.current[nextLine(items, at, step)]?.focus()
-        } else if (key === 'Home' || key === 'End') {
-          event.preventDefault()
-          lines.current[key === 'Home' ? nextLine(items, -1, 1) : nextLine(items, items.length, -1)]?.focus()
-        } else if (key === 'Escape') {
-          event.preventDefault()
-          onClose()
-        } else if (key === 'Tab') {
-          // The menu is walked with the arrows. Tab does not leave it for the window behind.
-          event.preventDefault()
-        }
-      }}
-    >
-      <div role="menu" aria-label={label}>
-        {items.map((item, index) => (
-          <button
-            key={item.label}
-            ref={(line) => {
-              lines.current[index] = line
-            }}
-            type="button"
-            role="menuitem"
-            className="menu-item"
-            data-danger={item.danger || undefined}
-            data-divided={item.divided || undefined}
-            disabled={Boolean(item.disabled)}
-            title={item.disabled}
-            onClick={() => choose(item)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-    </dialog>
+    <DropdownMenu open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="chrome" type="button" aria-hidden="true" tabIndex={-1} className="menu-anchor" style={{ left: at.x, top: at.y }} />
+      </DropdownMenuTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuContent
+          className="menu" data-modal-content="" aria-label={label} side="bottom" align="start" collisionPadding={4} loop
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            const target = before.current
+            const other = [...document.querySelectorAll<HTMLElement>('[data-modal-content]')].findLast((node) => node !== event.target)
+            if (target instanceof HTMLElement && target.isConnected && (!other || other.contains(target))) target.focus()
+            else if (!other) document.querySelector<HTMLElement>('.side nav [aria-current="page"]')?.focus()
+          }}
+          onKeyDown={(event) => {
+            event.stopPropagation()
+            const key = event.key.toLowerCase()
+            if (key === 'j' || key === 'k') {
+              event.preventDefault()
+              const current = lines.current.findIndex((line) => line === document.activeElement)
+              lines.current[nextLine(items, current, key === 'j' ? 1 : -1)]?.focus()
+            } else if (key === 'tab') event.preventDefault()
+          }}
+        >
+          {items.map((item, index) => (
+            <DropdownMenuItem key={item.label} ref={(line) => { lines.current[index] = line }}
+              className="menu-item" data-danger={item.danger || undefined} data-divided={item.divided || undefined}
+              disabled={Boolean(item.disabled)} title={item.disabled} onSelect={() => { carryDialogFocus(before.current); onClose(); item.run() }}>
+              {item.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenu>
   )
 }

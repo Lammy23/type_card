@@ -152,7 +152,7 @@ export function SetPane(props: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // While a question is open it has the keyboard, and so does the edit page.
-      if (event.defaultPrevented || document.querySelector('dialog[open]') || editingRef.current) return
+      if (event.defaultPrevented || document.querySelector('[data-modal-content]') || editingRef.current) return
       if (editor && pressed(event, shortcuts().edit)) {
         // The question is the one with the focus (a cell, a row, an answer), or the cell under the pointer.
         const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>('[data-item-id]') : null
@@ -388,7 +388,7 @@ export function SetPane(props: Props) {
                       {kind && <p className="cell-kind">{kind}</p>}
                       <div className="cell-row">
                         {block.map(({ cell, index }) => (
-                          <button
+                          <Button variant="chrome"
                             key={cell.item.id}
                             type="button"
                             className="cell"

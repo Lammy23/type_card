@@ -48,7 +48,7 @@ export function stepOf(event: KeyboardEvent): -1 | 0 | 1 {
  */
 function navRoot(): HTMLElement | null {
   const roots = [...document.querySelectorAll<HTMLElement>('[data-arrow-nav]')]
-  const dialog = document.querySelector('dialog[open]')
+  const dialog = [...document.querySelectorAll('[data-modal-content]')].at(-1)
   const root = dialog ? roots.findLast((candidate) => dialog.contains(candidate)) : roots.at(-1)
   if (!root) return null
   if (root.dataset.arrowNav === 'focus' && !root.contains(document.activeElement)) return null
@@ -59,7 +59,7 @@ function navRoot(): HTMLElement | null {
  * The parts of the window the focus is kept within when what had it goes:
  * a screen or a section that the arrows walk, a panel, the sidebar's list.
  */
-const SCOPE = '[data-arrow-nav], dialog, nav, aside, footer, .titlebar'
+const SCOPE = '[data-arrow-nav], [data-modal-content], nav, aside, footer, .titlebar'
 
 /** Whether the focus could rest on this now. */
 function usable(element: HTMLElement): boolean {

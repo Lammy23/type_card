@@ -62,9 +62,9 @@ export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notic
 
   const row = (deck: Deck, how: string, action: string, run: () => void) => (
     <li key={deck.id}>
-      <button type="button" className="row-name" onClick={() => onOpen(deck)}>
+      <Button variant="chrome" type="button" className="row-name" onClick={() => onOpen(deck)}>
         {deck.name}
-      </button>
+      </Button>
       <span className="row-how">{how}</span>
       <Button variant="quiet" onClick={run}>
         {action}

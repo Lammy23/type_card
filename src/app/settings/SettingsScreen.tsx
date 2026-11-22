@@ -1,3 +1,4 @@
+import { Dialog } from '../../kit/ui/dialog.tsx'
 import { Slider } from '../../kit/ui/slider.tsx'
 import { Input } from '../../kit/ui/input.tsx'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -65,7 +66,6 @@ const RESULTS = 'results'
 export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const settings = useSettings()
   const compact = useCompact()
-  const ref = useRef<HTMLDialogElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const bodyRef = useRef<HTMLElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -83,14 +83,6 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const mcp = agentKit ? JSON.stringify({ mcpServers: { typecard: { command: node ?? 'node', args: [`${agentKit.path}/.typecard/typecard.mjs`, 'mcp', agentKit.path] } } }, null, 2) : ''
   const sample = decks.find((deck) => deck.scene && deck.items.some((item) => item.prompt.type === 'model3d'))
   const sampleItem = sample?.items.find((item) => item.prompt.type === 'model3d')
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    // The panel opens on its sections, as it always has, so J and K walk them at once. The search is a key away.
-    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
-    return () => dialog?.close()
-  }, [])
 
   /** A setting with a slider. `words` are more words to find it by. */
   const range = (id: string, label: string, about: string, value: number, min: number, max: number, text: string, onChange: (value: number) => void, disabled = false, words?: string): Entry => ({
@@ -610,18 +602,16 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   }, [section.id])
 
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      initialFocus='[aria-current="page"]' onDismiss={onExit}
+      onEscape={() => {
+        if (document.activeElement === searchRef.current && query !== '') search('')
+        else if (document.activeElement === searchRef.current) onExit()
+        else if (bodyRef.current?.contains(document.activeElement)) navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+        else onExit()
+      }}
       className="settings"
       aria-label="Settings"
-      onCancel={(event) => {
-        event.preventDefault()
-        onExit()
-      }}
-      onClick={(event) => {
-        // A click on the dimmed window around the panel closes it.
-        if (event.target === ref.current) onExit()
-      }}
       onKeyDown={(event) => {
         // The panel is walked as the frame is. Among the sections, Up and Down
         // (or K and J) open the one above or below, and Right or Enter steps
@@ -709,7 +699,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           {listed.map((candidate) => {
             const count = candidate.id === RESULTS ? foundCount : (found.find((group) => group.section.id === candidate.id)?.entries.length ?? 0)
             return (
-              <button
+              <Button variant="chrome"
                 key={candidate.id}
                 type="button"
                 className="navrow"
@@ -719,7 +709,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               >
                 <span className="navrow-name">{candidate.title}</span>
                 {searching && count > 0 && <span className="navrow-count">{count}</span>}
-              </button>
+              </Button>
             )
           })}
         </nav>
@@ -746,7 +736,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           </p>
         )}
       </section>
-    </dialog>
+    </Dialog>
   )
 }
 

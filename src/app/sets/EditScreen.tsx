@@ -85,7 +85,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      if (event.defaultPrevented || document.querySelector('[data-modal-content]')) return
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()

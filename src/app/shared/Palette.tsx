@@ -1,3 +1,4 @@
+import { Dialog, carryDialogFocus } from '../../kit/ui/dialog.tsx'
 import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -24,7 +25,7 @@ export function matching(commands: readonly Command[], query: string): Command[]
  * lets the screens carry so few buttons.
  */
 export function Palette({ commands, onClose }: { commands: readonly Command[]; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const before = useRef(document.activeElement)
   const listRef = useRef<HTMLOListElement>(null)
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState(0)
@@ -32,34 +33,21 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
   const at = Math.min(picked, Math.max(0, found.length - 1))
 
   useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => dialog?.close()
-  }, [])
-
-  useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [at, found])
 
   const run = (command: Command | undefined) => {
     if (!command) return
+    carryDialogFocus(before.current)
     onClose()
     command.run()
   }
 
   return (
-    <dialog
-      ref={ref}
+    <Dialog
+      initialFocus='.palette-input' onDismiss={onClose}
       className="palette"
       aria-label="Go to or run"
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onClick={(event) => {
-        // A click on the dimmed window around the palette closes it.
-        if (event.target === ref.current) onClose()
-      }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault()
@@ -106,6 +94,6 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
         })}
         {found.length === 0 && <li className="palette-none">Nothing by that name</li>}
       </ol>
-    </dialog>
+    </Dialog>
   )
 }

@@ -115,7 +115,7 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
                 <td>
                   <span className="answer-chips">
                     {row.others.map((other) => (
-                      <button
+                      <Button variant="chrome"
                         key={other.answer}
                         type="button"
                         className="answer-chip"
@@ -125,7 +125,7 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
                         onClick={() => set([{ itemId: row.item.id, answer: other.answer, on: !other.on }])}
                       >
                         {other.answer}
-                      </button>
+                      </Button>
                     ))}
                   </span>
                 </td>
