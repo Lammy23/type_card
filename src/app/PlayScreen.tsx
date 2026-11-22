@@ -79,8 +79,11 @@ export function PlayScreen(props: Props) {
   // chosen it holds for the rest of the sitting, so a set of near twins, such as
   // dog breeds, does not have to be asked for card after card.
   const [comparing, setComparing] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const shown = viewed?.item ?? (snapshot.status === 'playing' ? snapshot.item : null)
   const canCompare = shown !== null && twinsOf(shown) > 0
+  const canExpand = snapshot.status === 'playing' && snapshot.mode === 'fix' && !viewed && (isPicture(snapshot.item.prompt) || (snapshot.miss?.other != null && isPicture(snapshot.miss.other.prompt)))
+  useEffect(() => { setExpanded(false) }, [snapshot.status === 'playing' ? snapshot.item : null, snapshot.status === 'playing' ? snapshot.mode : null])
   const [pictures] = useState(() =>
     plan.segments.some((segment) => segment.cards.some((card) => isPicture(card.item.prompt))),
   )
@@ -205,7 +208,8 @@ export function PlayScreen(props: Props) {
       if (pressed(event, keys.compare)) {
         event.preventDefault()
         event.stopPropagation()
-        if (canCompare) setComparing((on) => !on)
+        if (canExpand) setExpanded((on) => !on)
+        else if (canCompare) setComparing((on) => !on)
         return
       }
       if (viewed) {
@@ -353,7 +357,7 @@ export function PlayScreen(props: Props) {
             data-turns={canTurn || undefined}
             autoComplete="off"
             onPointerDown={(event) => {
-              if (canTurn && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
+              if (canTurn && !canExpand && event.button === 0) event.currentTarget.setPointerCapture(event.pointerId)
             }}
             onPointerMove={(event) => {
               // A prompt with depth turns under the pointer while the button is down.
@@ -366,6 +370,7 @@ export function PlayScreen(props: Props) {
             onClick={(event) => {
               // The lookalikes beside a picture are drawn by its renderer, as a button that says so.
               if (event.target instanceof Element && event.target.closest("[data-action='compare']")) setComparing((on) => !on)
+              else if (canExpand && event.target instanceof Element && event.target.closest(".slide[data-slot='current'] .prompt")) setExpanded((on) => !on)
             }}
             onSubmit={(event) => {
               event.preventDefault()
@@ -379,13 +384,14 @@ export function PlayScreen(props: Props) {
               models={models}
               comparing={comparing}
               scale={scale}
+              expanded={canExpand && expanded}
             />
             {viewed ? (
               <PastLine past={viewed} />
             ) : (
               <>
                 <AnswerLine snapshot={snapshot} />
-                <Message snapshot={snapshot} />
+                <Message snapshot={snapshot} expanded={expanded} onExpand={() => setExpanded((on) => !on)} />
               </>
             )}
             {getSettings().keyboard && !compact && (
@@ -444,7 +450,8 @@ export function PlayScreen(props: Props) {
                 <>
                   {hintFor(snapshot)}
                   {canTurn && ' · drag to turn'}
-                  {canCompare && (
+                  {canExpand && <> · <kbd>{describe(keys.compare)}</kbd> {expanded ? 'make picture smaller' : 'enlarge picture'}</>}
+                  {canCompare && !canExpand && (
                     <>
                       {' '}
                       · <kbd>{describe(keys.compare)}</kbd> {comparing ? 'make small again' : 'compare side by side'}
@@ -545,7 +552,7 @@ function PastLine({ past }: { past: PastCard }) {
 }
 
 /** The line under the answer: a clue while studying, the explanation after a miss. */
-function Message({ snapshot }: { snapshot: PlayingSnapshot }) {
+function Message({ snapshot, expanded, onExpand }: { snapshot: PlayingSnapshot; expanded: boolean; onExpand: () => void }) {
   const { mode, stage, deck, item, miss, target } = snapshot
 
   if (mode === 'fix' && miss) {
@@ -553,7 +560,11 @@ function Message({ snapshot }: { snapshot: PlayingSnapshot }) {
       <p className="message is-miss" aria-live="polite">
         {miss.outcome === 'confusion' && miss.other && (
           <>
-            <b>{miss.other.answers[0]}</b> is <PromptView deck={deck} item={miss.other} slot="inline" />.{' '}
+            <b>{miss.other.answers[0]}</b> is {isPicture(miss.other.prompt) ? (
+              <button type="button" className="correction-picture" data-expanded={expanded || undefined} tabIndex={-1} onMouseDown={(event) => event.preventDefault()} onClick={onExpand} aria-label={expanded ? 'Make correction smaller' : 'Enlarge correction'}>
+                <PromptView deck={deck} item={miss.other} slot="inline" />
+              </button>
+            ) : <PromptView deck={deck} item={miss.other} slot="inline" />}.{' '}
           </>
         )}
         {miss.outcome === 'near' && 'So close. '}

@@ -111,6 +111,22 @@ export function Summary({ snapshot, title, today, run, actions, onExit }: Props)
         </p>
       )}
 
+      <div className="summary-actions">
+        <button type="button" className="btn btn-primary" onClick={actions.primary.run}>
+          {actions.primary.label}
+        </button>
+        {actions.secondary && (
+          <button type="button" className="btn" onClick={actions.secondary.run}>
+            {actions.secondary.label}
+          </button>
+        )}
+        {actions.primary.label !== 'Done' && (
+          <button type="button" className="btn btn-quiet" onClick={onExit}>
+            Done
+          </button>
+        )}
+      </div>
+
       {rows.length > 0 && (
         <div className="scroll">
           <table>
@@ -150,21 +166,7 @@ export function Summary({ snapshot, title, today, run, actions, onExit }: Props)
         </div>
       )}
 
-      <div className="summary-actions">
-        <button type="button" className="btn btn-primary" onClick={actions.primary.run}>
-          {actions.primary.label}
-        </button>
-        {actions.secondary && (
-          <button type="button" className="btn" onClick={actions.secondary.run}>
-            {actions.secondary.label}
-          </button>
-        )}
-        {actions.primary.label !== 'Done' && (
-          <button type="button" className="btn btn-quiet" onClick={onExit}>
-            Done
-          </button>
-        )}
-      </div>
+
     </section>
   )
 }

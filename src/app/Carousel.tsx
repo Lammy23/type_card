@@ -29,12 +29,14 @@ export function Carousel({
   models = false,
   comparing = false,
   scale = null,
+  expanded = false,
 }: {
   cards: SlotCard[]
   pictures: boolean
   models?: boolean
   comparing?: boolean
   scale?: number | null
+  expanded?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const centre = centreOf(cards, comparing)
@@ -60,6 +62,7 @@ export function Carousel({
       data-models={models || undefined}
       data-current={centre}
       data-shared={scale !== null || undefined}
+      data-expanded={expanded || undefined}
       style={style}
     >
       {cards.map((card) => {

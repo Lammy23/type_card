@@ -1787,16 +1787,11 @@ button.row-name:hover {
 
 @media (max-width: 640px) {
   /* Over the width the person gave the sidebar, which is set on the frame itself. */
-  .frame {
-    grid-template-columns: minmax(0, 1fr) !important;
+  .frame[data-side='open'] {
+    grid-template-columns: minmax(110px, 32%) minmax(0, 1fr) !important;
   }
 
-  .titlebar .icon-btn,
   .titlebar .wordmark {
-    display: none;
-  }
-
-  .side {
     display: none;
   }
 
