@@ -435,6 +435,12 @@ input[data-resting] {
   flex: 1;
 }
 
+@media (max-width: 640px) {
+  .status { gap: var(--s2); }
+  .status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .status-gap { display: none; }
+}
+
 .status-problem {
   color: var(--again);
   overflow: hidden;

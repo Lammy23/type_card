@@ -96,6 +96,7 @@ export function Frame(props: Props) {
   const { sidebarOpen, sidebarWidth, zoom } = useSettings()
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
   const toggleRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)')
@@ -183,7 +184,10 @@ export function Frame(props: Props) {
         // Held down, these repeat, the way a held arrow runs down a list of files.
         const step = key === 'ArrowDown' || key === 'j' ? 1 : -1
         const next = ids[Math.max(0, Math.min(ids.length - 1, ids.indexOf(open) + step))]
-        if (next !== open) onOpen(next)
+        if (next !== open) {
+          onOpen(next)
+          if (!shown) setAnnouncement(next === TODAY ? 'Today' : groupOf(next) ?? rows.find((row) => row.id === next)?.name ?? '')
+        }
         // The sets are being walked, so whatever had the focus (an edge button, with the drawer closed) lets go of it.
         if (!navRef.current?.contains(document.activeElement)) focusSetSelection()
       } else if (event.repeat) return
@@ -424,6 +428,7 @@ export function Frame(props: Props) {
   return (
     <div className="frame" ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
        data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+      <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
       <WindowBar>
         <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
           <Button variant="chrome" className="icon-btn" aria-label={shown ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={shown} title="Ctrl+B" onClick={toggle}>

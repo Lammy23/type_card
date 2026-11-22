@@ -54,6 +54,7 @@ export function Stepper({ value, min, max, labelledBy, onChange }: Props) {
           aria-labelledby={labelledBy}
           autoComplete="off"
           spellCheck={false}
+          data-escape-draft={draft !== null ? '' : undefined}
           value={draft ?? String(value)}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => setDraft(event.target.value.replace(/\D/g, '').slice(0, digits))}

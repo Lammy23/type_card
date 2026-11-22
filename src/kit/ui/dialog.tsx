@@ -40,7 +40,15 @@ export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEsc
             if (target instanceof HTMLElement && target !== document.body && target.isConnected && (!other || other.contains(target))) target.focus()
             else if (!other) document.querySelector<HTMLElement>('.side nav [aria-current="page"]')?.focus()
           }}
-          onEscapeKeyDown={(event) => { event.preventDefault(); event.stopPropagation(); (onEscape ?? onDismiss)() }}
+          onEscapeKeyDown={(event) => {
+            // Radix observes Escape during document capture, before the field
+            // can discard its draft. Let that field handle this key itself.
+            if (document.activeElement?.matches('[data-escape-draft]')) {
+              event.preventDefault()
+              return
+            }
+            event.preventDefault(); event.stopPropagation(); (onEscape ?? onDismiss)()
+          }}
           onPointerDownOutside={(event) => { event.preventDefault(); onDismiss() }}
         >
           {children}
