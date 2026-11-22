@@ -343,12 +343,12 @@ cd src-tauri && cargo test --lib
 | `tools` | Scripts that build the example sets and the generated files |
 | `tests` | Broken sets the checker has to name the fault in |
 | `design` | The mock the frame was built from |
-| `.claude/skills` | The four skills that guide interface work: design direction, motion, a review, and the house rules |
+| `.skills` | The four skills that guide interface work: design direction, motion, a review, and the house rules |
 
 - **The format is written down once**, in `src/core/format.ts`. After changing it, run `npm run format-docs` to regenerate `docs/format.md` and `schema/`. A test fails while they are out of date, and another holds the schema to the loader.
 - **Colours are themes, and so are fonts.** A colour theme is an object in `src/theme.ts` with a value for each of fifteen names, and a font theme is one with three faces and how the display face is set. Adding either means adding an object; a new face also needs its package imported in `src/main.tsx`, since every face ships in the app. The names become CSS variables at the top of `src/app/styles.css`, with spacing and type beside them, and `src/app/frame.css` lays out the frame from them. A test fails if a colour is written anywhere else.
-- **It is a desktop program.** Buttons keep the arrow cursor, the app's own words cannot be selected, the window is dragged by its bar and only the content scrolls. The rules are in `.claude/skills/lammy-10k/SKILL.md`, and `src/app/desktop.node.test.ts` holds the code to them.
-- **Interface work follows four skills** in `.claude/skills`, which Claude Code picks up when it is opened here. `README.md` in that folder says where each came from.
+- **It is a desktop program.** Buttons keep the arrow cursor, the app's own words cannot be selected, the window is dragged by its bar and only the content scrolls. The rules are in `.skills/lammy-10k/SKILL.md`, and `src/app/desktop.node.test.ts` holds the code to them.
+- **Interface work follows four skills** in `.skills`, which Claude Code picks up when it is opened here. `README.md` in that folder says where each came from.
 - **A new screen** goes in the pane as `<main className="screen …" data-arrow-nav="focus">`. A new action goes in the palette's list in `src/app/App.tsx`. A test fails if a screen cannot be walked with `J` and `K`.
 - **The example sets are built by scripts:** `tools/build-flags-deck.mjs` and `tools/build-canada-deck.mjs` from Anki decks in `anki_decks_playground/` (not in the repository), `tools/build-anatomy-decks.mjs` from the Z-Anatomy model, and `tools/build-solids-deck.mjs`.
 - **The plans** are `plan.html` (the first version), `plan-next.html` (what came after, with a record of what was built and what was not) and `plan-3.html` (what comes now).

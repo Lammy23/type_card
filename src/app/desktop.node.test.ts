@@ -6,8 +6,9 @@ import { componentColours, fontFamilies, listProblems, literalColours, pointerCu
 /**
  * The rules that make the app a desktop program and not a page, and the ones
  * that keep its colours and fonts in the theme. They are written down in the
- * lammy-10k skill, and most are checked by the Lammy 10K kit's checks, the
- * same ones every program runs. The few below them are this program's own.
+ * lammy-10k skill, and most are checked by this program's own checks
+ * (src/kit/checks.ts, originally from the old kit). The few below them are
+ * this program's own.
  */
 const root = join(import.meta.dirname, '../..')
 const dir = join(import.meta.dirname, '.')
