@@ -24,7 +24,7 @@ Where they disagree, this skill wins. The cases that come up:
 
 ## The kit
 
-These rules and the other three skills live in one place: the Lammy 10K kit, `C:\Coding_Projects\Lammy_10K`. A program has copies of them in `.claude/skills/`, made by `npm run kit`, and never changes them.
+These rules and the other three skills live in one place: the Lammy 10K kit, `.\lammy_10k`. A program has copies of them in `.skills/`, made by `npm run kit`, and never changes them.
 
 The kit holds rules, not code. Programs share no files: each builds its own parts from the same components (see Components), to the same rules, and that is what makes them alike.
 

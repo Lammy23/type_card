@@ -1,10 +1,10 @@
 {
   "about": "Written by the Lammy 10K kit (npm run kit). The files listed are copies: change them in the kit, never here.",
-  "kit": "../Lammy_10K",
+  "kit": "../lammy_10k",
   "files": [
     {
       "path": "README.md",
-      "sha": "d51c6237265bc54b50c48b198eb20c22c9b733b69bdec5b810d76aa82b47b3bb"
+      "sha": "39226ad14ecb1e6e299b2e0c3d9877309b9ffd34ca380876ba0e4759a629ed9e"
     },
     {
       "path": "emil-design-eng/LICENSE",
@@ -24,7 +24,7 @@
     },
     {
       "path": "lammy-10k/SKILL.md",
-      "sha": "951a51ecb8867a00e6b122cbd4a3eb2983ccd3b869c3562d7bda47d9d247d995"
+      "sha": "b5bb627ab12c40e90d638fba1b9bcd9e9c71cfef6ebad0f32b325531f56df66b"
     },
     {
       "path": "web-design-guidelines/SKILL.md",

@@ -18,7 +18,7 @@
     "format-docs": "node tools/write-format.ts",
     "bundle-node": "node tools/bundle-node.ts",
     "tauri": "tauri",
-    "kit": "node ../Lammy_10K/sync.mjs ."
+    "kit": "node ../lammy_10k/sync.mjs ."
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
