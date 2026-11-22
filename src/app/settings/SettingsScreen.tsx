@@ -11,7 +11,7 @@ import type { Deck } from '../../core/sets/types.ts'
 import { colorsOf, FONT_THEMES, themeOf, THEMES } from '../../theme.ts'
 import { BusyButton } from '../shared/BusyButton.tsx'
 import { canCompact, setCompact, useCompact } from '../shell/compact.ts'
-import { firstControl } from '../shell/keys.ts'
+import { firstControl, isTyping, markResting } from '../shell/keys.ts'
 import { PromptView } from '../study/PromptView.tsx'
 import { ShortcutsTable } from './ShortcutsTable.tsx'
 import { Stepper } from '../shared/Stepper.tsx'
@@ -624,8 +624,8 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           toSearch()
           return
         }
-        // The search takes its own keys, and every letter is typed into it.
-        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.target === searchRef.current) return
+        // The search takes its own keys, and every letter is typed into it, once it is being typed in: reached with Tab or Up it is resting, and J and K step.
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || (event.target === searchRef.current && isTyping(event.target))) return
         if (bodyRef.current?.contains(document.activeElement)) {
           if (key !== 'Escape') return
           event.preventDefault()
@@ -638,6 +638,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           const at = listed.findIndex((candidate) => candidate.id === section.id)
           if (step < 0 && at <= 0 && navRef.current?.contains(document.activeElement)) {
             toSearch()
+            markResting(searchRef.current)
             return
           }
           const next = listed[Math.max(0, Math.min(listed.length - 1, at + step))]

@@ -6,7 +6,16 @@ import { useEffect } from 'react'
  * A screen that marks its root with `data-arrow-nav` gets Up and Down (and
  * K and J) to step through its controls in order, the way Tab does but
  * without leaving the screen. Left and Right are left to the control: they
- * move a slider, and flip a switch. Typing in a text field is never taken.
+ * move a slider, and flip a switch.
+ *
+ * A text field the keys walked into (J, K, the arrows, Enter into a pane) is resting: it shows its
+ * value but takes no typing until the person means to type in it (Enter, F2,
+ * a click, a key that is not a stepping one, a paste, a composition). Tab
+ * is the ordinary way into a field, and starts editing at once. Until
+ * then J and K step on through it, as Up and Down do, so a held J is never
+ * typed into the first field it comes to. A number field takes no letters, so
+ * J and K always step in one. Programmatic focus (a search the person asked
+ * for) starts out editing.
  */
 
 /**
@@ -28,15 +37,97 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !['range', 'checkbox', 'radio', 'button', 'submit'].includes(target.type)
 }
 
+/** A field that takes digits only: it has no use for letters, so J and K are never typed in it. */
+function isNumeric(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && target.inputMode === 'numeric'
+}
+
+/** Whether the field is one the keys reached and the person has not yet started typing in. */
+export function isResting(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.dataset.resting !== undefined
+}
+
+/** Whether letters typed now would go into this: a text field that is not numeric and not resting. */
+export function isTyping(target: EventTarget | null): boolean {
+  return isTextField(target) && !isNumeric(target) && !isResting(target)
+}
+
+/** Whether this field is one the person is, or could be, typing in just now. Digits count in a number field. */
+export function isEditing(target: EventTarget | null): boolean {
+  return isTextField(target) && !isResting(target)
+}
+
+/** Put a field the keys have reached to rest. Anything else is left alone. */
+export function markResting(element: Element | null): void {
+  if (element instanceof HTMLElement && isTextField(element)) element.dataset.resting = ''
+}
+
+/**
+ * What to do with a key in a resting field: it stays resting (`rest`), starts
+ * editing and is typed (`type`), or starts editing without being typed (`begin`).
+ */
+export function restingKey(key: string, mods: { ctrl?: boolean; meta?: boolean; alt?: boolean }): 'rest' | 'type' | 'begin' {
+  if (key === 'Enter' || key === 'F2') return 'begin'
+  if (mods.ctrl || mods.meta || mods.alt) return 'rest'
+  // A paste or a select-all is the person's own act; Ctrl+V and the rest never get here as plain keys.
+  if (key.length === 1 && key.toLowerCase() !== 'j' && key.toLowerCase() !== 'k') return 'type'
+  if (key === 'Backspace' || key === 'Delete' || key === 'Process') return 'type'
+  return 'rest'
+}
+
 /** Which way a key steps: 1 for down, -1 for up, 0 if it is not a stepping key here. */
-export function stepOf(event: KeyboardEvent): -1 | 0 | 1 {
+export function stepOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'target'>): -1 | 0 | 1 {
   if (event.ctrlKey || event.metaKey || event.altKey) return 0
   if (event.key === 'ArrowDown') return 1
   if (event.key === 'ArrowUp') return -1
   // Letters only step when they are not being typed into something.
-  if (isTextField(event.target)) return 0
+  if (isTyping(event.target)) return 0
   const key = event.key.toLowerCase()
   return key === 'j' ? 1 : key === 'k' ? -1 : 0
+}
+
+/**
+ * Keeps a resting field resting until the person means to type: see the top of
+ * this file. Runs before every other key handler, so a key that starts editing
+ * is already typing when the rest of the app sees it.
+ */
+function useRestingFields(): void {
+  useEffect(() => {
+    const wake = (target: EventTarget | null) => {
+      if (target instanceof HTMLElement) delete target.dataset.resting
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isResting(event.target) || event.isComposing) return
+      const action = restingKey(event.key, { ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey })
+      if (action === 'rest') return
+      wake(event.target)
+      if (action === 'begin') {
+        // Enter is the way in, not a character, and not the Stepper's commit.
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.target instanceof HTMLInputElement) event.target.select()
+      }
+    }
+    // Whatever gets past the keys: a paste, a composition, the menu's Paste, or a held letter that was not stepped.
+    const onBeforeInput = (event: InputEvent) => {
+      if (!isResting(event.target)) return
+      if (event.inputType === 'insertText' && /^[jk]$/i.test(event.data ?? '')) event.preventDefault()
+      else wake(event.target)
+    }
+    const onWake = (event: Event) => wake(event.target)
+    window.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('beforeinput', onBeforeInput, true)
+    document.addEventListener('compositionstart', onWake, true)
+    document.addEventListener('pointerdown', onWake, true)
+    document.addEventListener('focusout', onWake, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('beforeinput', onBeforeInput, true)
+      document.removeEventListener('compositionstart', onWake, true)
+      document.removeEventListener('pointerdown', onWake, true)
+      document.removeEventListener('focusout', onWake, true)
+    }
+  }, [])
 }
 
 /**
@@ -163,6 +254,7 @@ function useFocusKeeper(): void {
 /** Listen once, for the whole app. Screens opt in with `data-arrow-nav`. */
 export function useArrowNav(): void {
   useFocusKeeper()
+  useRestingFields()
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
@@ -177,6 +269,7 @@ export function useArrowNav(): void {
         const here = controls.indexOf(document.activeElement as HTMLElement)
         const next = here < 0 ? (step > 0 ? 0 : controls.length - 1) : Math.max(0, Math.min(controls.length - 1, here + step))
         controls[next].focus()
+        markResting(controls[next])
         controls[next].scrollIntoView({ block: 'nearest' })
         event.preventDefault()
         return

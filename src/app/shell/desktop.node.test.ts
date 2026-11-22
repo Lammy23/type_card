@@ -66,4 +66,28 @@ describe('the window', () => {
   it('has a button for Settings in its bar', () => {
     expect(read('shell/Frame.tsx')).toMatch(/<IconButton icon="settings" label="Settings"/)
   })
+
+  it('can be reached by Tab to its Settings button, and says Compact in full', () => {
+    const frame = read('shell/Frame.tsx')
+    const gear = frame.match(/<IconButton icon="settings"[^>]*>/)?.[0] ?? ''
+    expect(gear).not.toContain('tabIndex')
+    expect(frame).toMatch(/aria-pressed=\{compact\}[\s\S]*?\)\}>\s*Compact\s*</)
+  })
+
+  it('is no smaller than the window config says, in or out of Compact', () => {
+    const compact = read('shell/compact.ts')
+    expect(compact).not.toMatch(/\b640\b|\b380\b/)
+    expect(compact).toContain('tauri.conf.json')
+    for (const file of ['tauri.conf.json', 'tauri.macos.conf.json']) {
+      const config = JSON.parse(readFileSync(join(root, 'src-tauri', file), 'utf8')) as { app: { windows: { minWidth: number }[] } }
+      expect(config.app.windows[0].minWidth, file).toBe(400)
+    }
+  })
+
+  it('takes the focus to the frame when the sidebar is not on screen, and never opens the drawer to do it', () => {
+    const frame = read('shell/Frame.tsx')
+    expect(frame).toContain('frameRef.current?.focus(')
+    expect(frame).toMatch(/const focusSetSelection = \(\) => \{[^}]*\}[^}]*\}/)
+    expect(frame.match(/focusSetSelection\(\)/g)?.length).toBeGreaterThanOrEqual(2)
+  })
 })

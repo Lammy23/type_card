@@ -4,7 +4,7 @@ import { isDesktop } from '../../vault/index.ts'
  * What makes a page in a native window behave like a program and not like a
  * page: which platform's window it is in, whether the keyboard or the mouse
  * was used last, and the browser habits that have to be kept from showing.
- * The rules are in .claude/skills/lammy-10k.
+ * The rules are in .skills/lammy-10k.
  */
 
 /** macOS draws its own three window buttons, at the left. Everywhere else the app draws them, at the right. */

@@ -372,6 +372,21 @@ tbody th {
   font-weight: 600;
 }
 
+/* The frame itself holds the focus while sets are chosen and the sidebar is not on screen:
+   the open set's heading is lit in place of the sidebar's line. */
+.frame:focus {
+  outline: none;
+}
+
+.frame:focus-visible .pane-head {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
+/* A field the keys walked into shows its value without looking opened for typing. */
+input[data-resting] {
+  caret-color: transparent;
+}
+
 /* The one part of the frame that scrolls. */
 .pane {
   min-width: 0;

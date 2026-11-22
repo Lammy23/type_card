@@ -3,7 +3,7 @@ import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from '../shared/ContextMenu.tsx'
 import { foldedGroups, groupId, groupOf, isFolded, keepFoldedGroups, sidebarOrder, sidebarTree } from '../sets/folders.ts'
-import { firstControl } from './keys.ts'
+import { firstControl, isEditing, markResting } from './keys.ts'
 import { Icon, IconButton } from '../../kit/icons.tsx'
 import { useSettings } from '../settings/SettingsScreen.tsx'
 import { setMuted, useMuted } from '../study/sound.ts'
@@ -126,6 +126,17 @@ export function Frame(props: Props) {
   const [drag, setDrag] = useState<{ name: string; x: number; y: number; over: string | undefined } | null>(null)
   const dragged = useRef(false)
 
+  /**
+   * Where the focus rests while sets are chosen: the open set's line in the
+   * sidebar, or the frame itself when the sidebar is not on screen (the drawer
+   * shut, or put away). Never opens the drawer. Enter then steps into the pane.
+   */
+  const focusSetSelection = () => {
+    const current = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (current && current.offsetParent !== null && !current.closest('[inert]')) current.focus()
+    else frameRef.current?.focus({ preventScroll: true })
+  }
+
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
       // A dialog over the frame has the keyboard: the palette, Settings, a question being asked.
@@ -137,7 +148,7 @@ export function Frame(props: Props) {
       else if (chord && !event.altKey && !event.shiftKey && key === 'b') toggle()
       else if (chord || event.altKey) return
       // In a field, keys are typing. Escape types nothing, so it still steps back out of the pane.
-      else if ((event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) && key !== 'Escape') return
+      else if (isEditing(event.target) && key !== 'Escape') return
       else if (key === 'F2') setMuted(!muted)
       else if (key === 'F3' && canCompact) void setCompact(!compact)
       else if (key === ',') onSettings()
@@ -152,7 +163,7 @@ export function Frame(props: Props) {
       } else if (paneRef.current?.contains(document.activeElement)) {
         // Inside the pane the arrows belong to its controls. Escape steps back out.
         if (key !== 'Escape') return
-        navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+        focusSetSelection()
       } else if (key === 'ArrowLeft' || (key === 'ArrowRight' && folded.has(groupOf(open) ?? '') && !event.repeat)) {
         // On a folder, Left folds it and Right opens it out again. On a set in a folder, Left goes up to the folder.
         const group = groupOf(open)
@@ -167,11 +178,14 @@ export function Frame(props: Props) {
         const first = firstControl(paneRef.current)
         if (!first) return
         first.focus()
+        markResting(first)
       } else if (['ArrowDown', 'ArrowUp', 'j', 'k'].includes(key)) {
         // Held down, these repeat, the way a held arrow runs down a list of files.
         const step = key === 'ArrowDown' || key === 'j' ? 1 : -1
         const next = ids[Math.max(0, Math.min(ids.length - 1, ids.indexOf(open) + step))]
         if (next !== open) onOpen(next)
+        // The sets are being walked, so whatever had the focus (an edge button, with the drawer closed) lets go of it.
+        if (!navRef.current?.contains(document.activeElement)) focusSetSelection()
       } else if (event.repeat) return
       // A focused button answers Enter and Space itself.
       else if (event.target instanceof HTMLButtonElement && (key === 'Enter' || key === ' ')) return
@@ -408,7 +422,8 @@ export function Frame(props: Props) {
   )
 
   return (
-    <div className="frame" ref={frameRef} data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+    <div className="frame" ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
+       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
       <WindowBar>
         <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
           <Button variant="chrome" className="icon-btn" aria-label={shown ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={shown} title="Ctrl+B" onClick={toggle}>
@@ -420,7 +435,7 @@ export function Frame(props: Props) {
           <span>Go to or run</span>
           <span className="keyhint">Ctrl+P</span>
         </Button>
-        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" tabIndex={-1} onClick={onSettings} />
+        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" onClick={onSettings} />
       </WindowBar>
 
       {narrow ? (
@@ -463,7 +478,7 @@ export function Frame(props: Props) {
         </Button>
         {canCompact && (
           <Button variant="chrome" type="button" aria-pressed={compact} onClick={() => void setCompact(!compact)}>
-            {compact ? 'Full window' : 'Compact window'}
+            Compact
           </Button>
         )}
         {/* The maker's mark, small and in a corner, as on everything else of theirs. */}

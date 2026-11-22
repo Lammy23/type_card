@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { LogicalSize, PhysicalSize, getCurrentWindow } from '@tauri-apps/api/window'
 import { isDesktop } from '../../vault/index.ts'
+import windowConfig from '../../../src-tauri/tauri.conf.json'
 
 /**
  * The compact window: small, and kept above other windows, for typing beside
@@ -14,9 +15,12 @@ import { isDesktop } from '../../vault/index.ts'
 const COMPACT_KEY = 'typecard.compact'
 const SIZE_KEY = 'typecard.compact.restore'
 const COMPACT = { width: 500, height: 430 }
-const COMPACT_MIN = { width: 380, height: 340 }
+/** The smallest the window may be, in or out of compact: the one in the window's own config, so the two cannot drift apart. */
+const { minWidth, minHeight } = windowConfig.app.windows[0]
+export const MIN_SIZE = { width: minWidth, height: minHeight }
+const COMPACT_MIN = { width: minWidth, height: Math.min(340, minHeight) }
 const NORMAL = { width: 1120, height: 760 }
-const NORMAL_MIN = { width: 640, height: 520 }
+const NORMAL_MIN = MIN_SIZE
 
 const listeners = new Set<() => void>()
 let compact = isDesktop && localStorage.getItem(COMPACT_KEY) === 'on'
