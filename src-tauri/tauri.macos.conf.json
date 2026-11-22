@@ -7,7 +7,7 @@
         "title": "Type Card",
         "width": 1120,
         "height": 760,
-        "minWidth": 640,
+        "minWidth": 400,
         "minHeight": 520,
         "center": true,
         "resizable": true,
