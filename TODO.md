@@ -23,3 +23,4 @@
 - In a play, upon missing a picture or model question, similar to `not this ...` cards, we should be able to click on the correction picture and have it expand or press `Up`.
 - The current algorithm presents failed items in review too fast. Let's fix or else explain why (if it's a feature of FSRS).
 - In the 'finish screen' after a review, the done button is not visible. Make it visible so users know what pressing enter does right away.
+- Delete all branches except main to clean up the worktree and reduce size.
