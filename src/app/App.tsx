@@ -13,6 +13,7 @@ import { isDesktop, knownVaults, rememberedVault, rememberVault, vaultName } fro
 import {
   addAgentKit,
   addExamples,
+  closeStarterOffer,
   agentKitDeclined,
   declineAgentKit,
   declineExamples,
@@ -20,6 +21,7 @@ import {
   exportSets as writeSetsFile,
   importPicture,
   importSetFile,
+  installStarter,
   inspectSetFile,
   keepExamples,
   onVaultChanged,
@@ -28,6 +30,8 @@ import {
   pickSetFileToSave,
   removeDeck,
   saveSet,
+  shippedExample,
+  STARTER_FOLDER,
   updateExamples,
   type SharedFile,
 } from '../vault/tauri.ts'
@@ -306,6 +310,28 @@ export function App() {
     if (vault.path === null) restoreBrowserDecks(examples.map((example) => example.folder))
     else await addExamples(vault.path, examples)
     await reread()
+  }
+  /** Accept the starter package: every example set, in the folder called `starter sets`. */
+  const acceptStarter = async () => {
+    if (vault.path === null) return
+    const missing = new Set((vault.newExamples ?? []).map((example) => example.folder))
+    const folders = await installStarter(
+      vault.path,
+      exampleFolders().filter((folder) => !missing.has(folder)),
+    )
+    // Saved before the vault is read again, so the sets come in already in their folder.
+    for (const folder of folders) {
+      const shipped = await shippedExample(folder)
+      if (!shipped) continue
+      const id = (JSON.parse(shipped.deckJson) as { id?: unknown }).id
+      if (typeof id !== 'string' || study.options[id]?.group) continue
+      const options = { ...study.options[id], group: STARTER_FOLDER }
+      study.options[id] = options
+      await vault.store.saveOptions(id, options)
+    }
+    closeStarterOffer(vault.path)
+    await reread()
+    setOpenId(groupId(STARTER_FOLDER))
   }
   /** Erase every attempt on a set. Its items become new again. */
   const resetDeck = async (deck: Deck) => {
@@ -639,6 +665,28 @@ export function App() {
   const notices: Notice[] = [
     ...(saveError ? [{ id: 'save', problem: true, text: `Progress could not be saved: ${saveError}` }] : []),
     ...vault.problems.map((problem) => ({ id: `problem ${problem}`, problem: true, text: problem })),
+    ...(vault.starterOffer && vault.path !== null && !offerClosed
+      ? [
+          {
+            id: 'starter',
+            text: (
+              <>
+                Start with some example sets? <b>{names(vault.newExamples ?? [])}</b> go in a folder called {STARTER_FOLDER}.
+              </>
+            ),
+            actions: [
+              { label: 'Add starter sets', busyLabel: 'Adding…', run: () => acceptStarter().catch(report) },
+              {
+                label: 'No thanks',
+                run: () => {
+                  if (vault.path !== null) closeStarterOffer(vault.path)
+                  setOfferClosed(true)
+                },
+              },
+            ],
+          },
+        ]
+      : []),
     ...(offered.length > 0
       ? [
           {

@@ -1,4 +1,4 @@
-// From the Lammy 10K kit, checks/checks.ts. Change it there and run npm run kit, never here.
+// This program's own copy of the house-rule checks, originally from the Lammy 10K kit's checks/checks.ts. The rules are in the lammy-10k skill (.skills/lammy-10k/SKILL.md).
 /**
  * The Lammy 10K house rules that can be read off the source, as checks a
  * program's tests run. Each one is easy to break without noticing: one
