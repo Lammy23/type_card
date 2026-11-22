@@ -1,6 +1,6 @@
-import { parseDeck } from '../core/deck.ts'
-import type { SetSource } from '../core/set-edit.ts'
-import type { Deck } from '../core/types.ts'
+import { parseDeck } from '../core/sets/deck.ts'
+import type { SetSource } from '../core/sets/set-edit.ts'
+import type { Deck } from '../core/sets/types.ts'
 import type { Store } from '../storage/store.ts'
 
 /**

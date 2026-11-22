@@ -1,6 +1,6 @@
-import type { Attempt } from '../core/types.ts'
-import type { ItemEdit } from '../core/edit.ts'
-import type { Approved } from '../core/review.ts'
+import type { Attempt } from '../core/sets/types.ts'
+import type { ItemEdit } from '../core/sets/edit.ts'
+import type { Approved } from '../core/study/review.ts'
 import type { DeckOptions, Store } from './store.ts'
 
 /**

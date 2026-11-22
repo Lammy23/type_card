@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BusyButton } from './BusyButton.tsx'
+import { BusyButton } from './shared/BusyButton.tsx'
 import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
 

@@ -1,6 +1,6 @@
-import { SPELLING_RULES, type SpellingRule } from './core/spelling.ts'
+import { SPELLING_RULES, type SpellingRule } from './core/answers/spelling.ts'
 import { resolveShortcuts, SHORTCUTS, type ShortcutId } from './shortcuts.ts'
-import { NEW_PER_DAY } from './core/today.ts'
+import { NEW_PER_DAY } from './core/study/today.ts'
 import { DEFAULT_FONTS, DEFAULT_THEME, FONT_THEMES, fontsOf, isHexColor, showFonts, showTheme, themeOf, THEMES } from './theme.ts'
 
 /**

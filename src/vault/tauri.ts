@@ -7,7 +7,7 @@ import type { Store } from '../storage/store.ts'
 import { exampleFiles, type ExampleFile } from './examples.ts'
 import { kitFiles } from './kit-files.ts'
 import { hasKit, syncKit, type KitIO } from './kit.ts'
-import type { SetSource } from '../core/set-edit.ts'
+import type { SetSource } from '../core/sets/set-edit.ts'
 import { offerPending, setOfferPending, starterPlan, STARTER_FOLDER, type PendingStore } from './starter.ts'
 import { deckSignature, readDecks, setFileName, SET_FILE_EXTENSION, type Vault } from './vault.ts'
 
