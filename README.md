@@ -2,23 +2,6 @@
 
 Spaced repetition where every answer is typed.
 
-Type Card shows you something (a flag, a formula, a bone lit up on a 3D skull, a word) and you type its name. There is no "show answer" button and no grading yourself: what you typed is the grade. It is a desktop app built with Tauri and React. Your sets and your progress live in one folder of plain files that you choose, called a vault, the way Obsidian keeps notes.
-
-- [Run it](#run-it)
-- [How studying works](#how-studying-works)
-- [The window](#the-window)
-- [How an answer is judged](#how-an-answer-is-judged)
-- [Sets](#sets)
-- [Making sets with an agent](#making-sets-with-an-agent)
-- [Changing a set in the app](#changing-a-set-in-the-app)
-- [The vault](#the-vault)
-- [Settings](#settings)
-- [Keys](#keys)
-- [Command line](#command-line)
-- [Working on the app](#working-on-the-app)
-- [Not built yet](#not-built-yet)
-- [Licence](#licence)
-
 ## Run it
 
 You need Node 24 or later and Rust 1.90 or later. It has only been built and run on Windows 11.
@@ -30,12 +13,6 @@ npm install
 ```bash
 npm run tauri dev
 ```
-
-The first start asks you to create a vault or open a folder as one. A new vault gets the example sets.
-
-`npm run tauri build` should make an installer with Tauri's bundler. That has not been tried in this repository yet.
-
-`npm run dev` runs the app in a browser at `http://localhost:1420` without the desktop shell. That is a preview: it has the example sets only, keeps progress in the browser's storage, and cannot open a folder or change a set's files.
 
 ## How studying works
 
@@ -59,8 +36,6 @@ The rules behind them:
 - **A lesson is 8 new items** unless the set or you say otherwise. A lesson left part-way is kept and resumed on the same card, even after a restart.
 - **A study day starts at 04:00**, so a session that runs past midnight stays in one day.
 - **Learned** means graded at least once. **Mastered** means the interval has passed 21 days.
-
-During play: `Esc` leaves, `←` looks back at cards already done (read-only), `End` or typing returns to the question, and `Ctrl+M` opens the card for editing. A 3D model sways slowly so its depth shows, and can be dragged to turn it. After a sitting a summary shows the time, accuracy, and each item's grade and next review.
 
 ## The window
 

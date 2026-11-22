@@ -1,5 +1,5 @@
 - Bring `type_card` in line with the Lammy 10K kit's rules
-	- Review broken formats and out-of-date references
+	- Review broken formats and out-of-date references and documents
 	- Pull the latest skills version
 	- Address broken promises and guidelines not adhered to
 - Make the minimum width of the app `400px`.

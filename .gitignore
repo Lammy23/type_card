@@ -31,7 +31,7 @@ model_sources
 anki_decks_playground
 
 # Vault for development (free to use for all agents)
-_test_vault
+_dev_vault
 
 # Personal TODO file
 TODO.md
