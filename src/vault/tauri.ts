@@ -8,6 +8,7 @@ import { exampleFiles, type ExampleFile } from './examples.ts'
 import { kitFiles } from './kit-files.ts'
 import { hasKit, syncKit, type KitIO } from './kit.ts'
 import type { SetSource } from '../core/set-edit.ts'
+import { offerPending, setOfferPending, starterPlan, STARTER_FOLDER, type PendingStore } from './starter.ts'
 import { deckSignature, readDecks, setFileName, SET_FILE_EXTENSION, type Vault } from './vault.ts'
 
 /** What the shell's `vault_open` command sends back. */
@@ -47,15 +48,30 @@ export async function openVault(path: string, reuse?: Store): Promise<Vault> {
   // A vault opened for the first time is taken to know the examples it holds.
   if (examplesSeen(contents.path) === null) markExamplesSeen(contents.path, contents.decks.map((deck) => deck.folder))
   vault.newExamples = await newExamples(vault, contents.decks.map((deck) => deck.folder))
+  if (offerPending(pendingStore, contents.path)) {
+    // Nothing left to offer, such as after the sets were added by hand: the offer is over.
+    if (vault.newExamples.length === 0) setOfferPending(pendingStore, contents.path, false)
+    else vault.starterOffer = true
+  }
   vault.staleExamples = await staleExamples(contents.path, contents.decks)
   return vault
 }
 
-/** Make a new vault folder and put the example sets in it. Returns its path. */
+const STARTER_KEY = 'typecard.starter.pending'
+const pendingStore: PendingStore = {
+  read: () => readRecord<boolean>(STARTER_KEY),
+  write: (all) => localStorage.setItem(STARTER_KEY, JSON.stringify(all)),
+}
+
+/**
+ * Make a new vault folder. It starts without sets: the example sets are
+ * offered as the starter package when it opens. Returns its path.
+ */
 export async function createVault(parent: string, name: string): Promise<string> {
   const vault = await invoke<string>('vault_create', { parent, name })
-  await copyExamples(vault, exampleFiles())
+  // Marked as seen so the sets are not also pushed forward one by one.
   markExamplesSeen(vault, exampleFolders())
+  setOfferPending(pendingStore, vault, true)
   await syncKit(kitIO(vault), kitFiles())
   return vault
 }
@@ -285,6 +301,25 @@ export async function addExamples(vault: string, examples: readonly { folder: st
   await copyExamples(vault, exampleFiles().filter((file) => folders.includes(file.path.split('/')[0])))
   markExamplesSeen(vault, folders)
 }
+
+/**
+ * Accept the starter package: copy the example sets the vault lacks. Returns
+ * the folders on disk that make up the package, to be put under `starter sets`.
+ */
+export async function installStarter(vault: string, presentFolders: readonly string[]): Promise<string[]> {
+  const folders = exampleFolders()
+  const { copy } = starterPlan(folders, presentFolders)
+  await copyExamples(vault, exampleFiles().filter((file) => copy.includes(file.path.split('/')[0])))
+  markExamplesSeen(vault, folders)
+  return folders
+}
+
+/** The offer has been answered, one way or the other. It is not made again. */
+export function closeStarterOffer(vault: string): void {
+  setOfferPending(pendingStore, vault, false)
+}
+
+export { STARTER_FOLDER }
 
 /** Remember that these were offered and turned down. They can still be added by hand. */
 export function declineExamples(vault: string, examples: readonly { folder: string }[]): void {
