@@ -10,6 +10,7 @@ import { setMuted, useMuted } from '../study/sound.ts'
 import { WindowBar, Wordmark } from './WindowBar.tsx'
 import { resetZoom } from './zoom.ts'
 import { Button } from '../../kit/ui/button.tsx'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
 
 /** One line of the sidebar: Today, or a set. */
 export interface NavRow {
@@ -93,6 +94,17 @@ export function Frame(props: Props) {
   const muted = useMuted()
   const compact = useCompact()
   const { sidebarOpen, sidebarWidth, zoom } = useSettings()
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const toggleRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 640px)')
+    const change = () => { setNarrow(media.matches); setDrawerOpen(false) }
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  const shown = narrow ? drawerOpen : sidebarOpen
+  const toggle = () => narrow ? setDrawerOpen((value) => !value) : toggleSidebar()
   const frameRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLElement>(null)
   const paneRef = useRef<HTMLDivElement>(null)
@@ -122,7 +134,7 @@ export function Frame(props: Props) {
       const chord = event.ctrlKey || event.metaKey
       if (chord && !event.altKey && (key === 'p' || key === 'k')) onPalette()
       else if (chord && !event.altKey && key === ',') onSettings()
-      else if (chord && !event.altKey && !event.shiftKey && key === 'b') toggleSidebar()
+      else if (chord && !event.altKey && !event.shiftKey && key === 'b') toggle()
       else if (chord || event.altKey) return
       // In a field, keys are typing. Escape types nothing, so it still steps back out of the pane.
       else if ((event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) && key !== 'Escape') return
@@ -132,7 +144,8 @@ export function Frame(props: Props) {
       else if (key === '?') onKeys()
       else if (key === '/') {
         // The way home: Today, with the focus on its line. The sidebar comes back if it was put away.
-        if (!getSettings().sidebarOpen) updateSettings({ sidebarOpen: true })
+        if (narrow) setDrawerOpen(true)
+        else if (!getSettings().sidebarOpen) updateSettings({ sidebarOpen: true })
         if (open !== TODAY) onOpen(TODAY)
         // Once the sidebar is on screen again. Today is its first line.
         requestAnimationFrame(() => navRef.current?.querySelector<HTMLElement>('.navrow')?.focus())
@@ -271,7 +284,7 @@ export function Frame(props: Props) {
       aria-current={open === id ? 'page' : undefined}
       onPointerDown={id === TODAY ? undefined : (event) => startDrag(event, id, name)}
       onClick={() => {
-        if (!dragged.current) onOpen(id)
+        if (!dragged.current) { onOpen(id); if (narrow) setDrawerOpen(false) }
       }}
       onContextMenu={
         onMenu
@@ -328,23 +341,7 @@ export function Frame(props: Props) {
     )
   }
 
-  return (
-    <div className="frame" ref={frameRef} data-side={sidebarOpen ? 'open' : 'closed'} data-dragging={drag ? '' : undefined} style={sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
-      <WindowBar>
-        <div className="titlebar-start" data-tauri-drag-region>
-          <Button variant="chrome" className="icon-btn" aria-label={sidebarOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={sidebarOpen} title="Ctrl+B" onClick={toggleSidebar}>
-            <Icon name="sidebar" />
-          </Button>
-          <Wordmark />
-        </div>
-        <Button variant="chrome" type="button" className="command" onClick={onPalette}>
-          <span>Go to or run</span>
-          <span className="keyhint">Ctrl+P</span>
-        </Button>
-        {/* Settings, one click away, where a gear is looked for. The keyboard has Ctrl+, from anywhere. */}
-        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" tabIndex={-1} onClick={onSettings} />
-      </WindowBar>
-
+  const sidebar = (
       <aside className="side">
         <Button variant="chrome" type="button" className="side-vault" title={vaultPath ?? undefined} disabled={!onSwitchVault} onClick={onSwitchVault ?? undefined}>
           <span className="navrow-name">{vaultName}</span>
@@ -408,6 +405,36 @@ export function Frame(props: Props) {
           onKeyDown={onEdgeKey}
         />
       </aside>
+  )
+
+  return (
+    <div className="frame" ref={frameRef} data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+      <WindowBar>
+        <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
+          <Button variant="chrome" className="icon-btn" aria-label={shown ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={shown} title="Ctrl+B" onClick={toggle}>
+            <Icon name="sidebar" />
+          </Button>
+          <Wordmark />
+        </div>
+        <Button variant="chrome" type="button" className="command" onClick={onPalette}>
+          <span>Go to or run</span>
+          <span className="keyhint">Ctrl+P</span>
+        </Button>
+        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" tabIndex={-1} onClick={onSettings} />
+      </WindowBar>
+
+      {narrow ? (
+        <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="dialog-overlay drawer-overlay" />
+            <DialogPrimitive.Content className="drawer" data-modal-content="" aria-modal="true" aria-describedby={undefined}
+              onCloseAutoFocus={(event) => { event.preventDefault(); toggleRef.current?.querySelector<HTMLButtonElement>('button')?.focus() }}>
+              <DialogPrimitive.Title className="drawer-title">Sets</DialogPrimitive.Title>
+              {sidebar}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      ) : sidebar}
 
       <div className="pane" ref={paneRef}>
         {children}
