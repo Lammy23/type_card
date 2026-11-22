@@ -26,3 +26,9 @@ Thumbs.db
 
 # Downloaded model sources (large, rebuilt into decks by tools/)
 model_sources
+
+# Anki inspirations
+anki_decks_playground
+
+# Vault for development (free to use for all agents)
+_test_vault
