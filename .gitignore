@@ -32,3 +32,6 @@ anki_decks_playground
 
 # Vault for development (free to use for all agents)
 _test_vault
+
+# Personal TODO file
+TODO.md
