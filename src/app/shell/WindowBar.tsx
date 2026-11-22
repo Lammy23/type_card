@@ -1,3 +1,4 @@
+import { Button } from '../../kit/ui/button.tsx'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useState, type ReactNode } from 'react'
 import { isDesktop } from '../../vault/index.ts'
@@ -73,15 +74,15 @@ function WindowButtons() {
   const window = getCurrentWindow()
   return (
     <div className="window-buttons">
-      <button type="button" tabIndex={-1} aria-label="Minimise" onClick={() => void window.minimize()}>
+      <Button variant="chrome" type="button" tabIndex={-1} aria-label="Minimise" onClick={() => void window.minimize()}>
         <Icon name="minimise" size={12} />
-      </button>
-      <button type="button" tabIndex={-1} aria-label={maximized ? 'Restore' : 'Maximise'} onClick={() => void window.toggleMaximize()}>
+      </Button>
+      <Button variant="chrome" type="button" tabIndex={-1} aria-label={maximized ? 'Restore' : 'Maximise'} onClick={() => void window.toggleMaximize()}>
         <Icon name={maximized ? 'restore' : 'maximise'} size={12} />
-      </button>
-      <button type="button" tabIndex={-1} className="window-close" aria-label="Close" onClick={() => void window.close()}>
+      </Button>
+      <Button variant="chrome" type="button" tabIndex={-1} className="window-close" aria-label="Close" onClick={() => void window.close()}>
         <Icon name="close" size={12} />
-      </button>
+      </Button>
     </div>
   )
 }

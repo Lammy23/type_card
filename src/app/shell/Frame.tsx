@@ -264,7 +264,7 @@ export function Frame(props: Props) {
   }
 
   const row = (id: string, name: string, due: number, check: number) => (
-    <button
+    <Button variant="chrome"
       key={id}
       type="button"
       className="navrow"
@@ -285,7 +285,7 @@ export function Frame(props: Props) {
     >
       <span className="navrow-name">{name}</span>
       {check > 0 ? <span className="navrow-count" data-kind="check">check</span> : due > 0 && <span className="navrow-count" data-kind="due">{due}</span>}
-    </button>
+    </Button>
   )
 
   const groupRow = (group: { name: string; rows: NavRow[] }) => {
@@ -294,7 +294,7 @@ export function Frame(props: Props) {
     const due = group.rows.reduce((sum, row) => sum + row.due, 0)
     const check = group.rows.reduce((sum, row) => sum + row.check, 0)
     return (
-      <button
+      <Button variant="chrome"
         type="button"
         className="navrow navrow-group"
         aria-current={open === id ? 'page' : undefined}
@@ -324,7 +324,7 @@ export function Frame(props: Props) {
         </span>
         <span className="navrow-name">{group.name}</span>
         {check > 0 ? <span className="navrow-count" data-kind="check">check</span> : due > 0 && <span className="navrow-count" data-kind="due">{due}</span>}
-      </button>
+      </Button>
     )
   }
 
@@ -337,19 +337,19 @@ export function Frame(props: Props) {
           </Button>
           <Wordmark />
         </div>
-        <button type="button" className="command" onClick={onPalette}>
+        <Button variant="chrome" type="button" className="command" onClick={onPalette}>
           <span>Go to or run</span>
           <span className="keyhint">Ctrl+P</span>
-        </button>
+        </Button>
         {/* Settings, one click away, where a gear is looked for. The keyboard has Ctrl+, from anywhere. */}
         <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" tabIndex={-1} onClick={onSettings} />
       </WindowBar>
 
       <aside className="side">
-        <button type="button" className="side-vault" title={vaultPath ?? undefined} disabled={!onSwitchVault} onClick={onSwitchVault ?? undefined}>
+        <Button variant="chrome" type="button" className="side-vault" title={vaultPath ?? undefined} disabled={!onSwitchVault} onClick={onSwitchVault ?? undefined}>
           <span className="navrow-name">{vaultName}</span>
           {onSwitchVault && <span className="navrow-count">Switch</span>}
-        </button>
+        </Button>
         <nav
           ref={navRef}
           aria-label="Sets"
@@ -384,14 +384,14 @@ export function Frame(props: Props) {
           </div>
         )}
         <div className="side-foot">
-          <button type="button" className="navrow" onClick={onKeys}>
+          <Button variant="chrome" type="button" className="navrow" onClick={onKeys}>
             <span className="navrow-name">Keys</span>
             <span className="navrow-count">F1</span>
-          </button>
-          <button type="button" className="navrow" onClick={onSettings}>
+          </Button>
+          <Button variant="chrome" type="button" className="navrow" onClick={onSettings}>
             <span className="navrow-name">Settings</span>
             <span className="navrow-count">Ctrl+,</span>
-          </button>
+          </Button>
         </div>
         <div
           className="side-edge"
@@ -427,17 +427,17 @@ export function Frame(props: Props) {
         <span className="status-gap" />
         {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}
         {zoom !== 100 && (
-          <button type="button" title="Back to 100% (Ctrl+0)" onClick={resetZoom}>
+          <Button variant="chrome" type="button" title="Back to 100% (Ctrl+0)" onClick={resetZoom}>
             Zoom {zoom}%
-          </button>
+          </Button>
         )}
-        <button type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+        <Button variant="chrome" type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
           Sound {muted ? 'off' : 'on'}
-        </button>
+        </Button>
         {canCompact && (
-          <button type="button" aria-pressed={compact} onClick={() => void setCompact(!compact)}>
+          <Button variant="chrome" type="button" aria-pressed={compact} onClick={() => void setCompact(!compact)}>
             {compact ? 'Full window' : 'Compact window'}
-          </button>
+          </Button>
         )}
         {/* The maker's mark, small and in a corner, as on everything else of theirs. */}
         <span className="mark" translate="no" title="Made by Lammy 10K">

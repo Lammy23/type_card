@@ -1,3 +1,4 @@
+import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { kindOf } from '../../core/answers/alternatives.ts'
 import { canEditPrompt, draftOf, editFrom, withEdit, type ItemEdit, type ItemFields } from '../../core/sets/edit.ts'
@@ -140,13 +141,13 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
         {promptEditable && (
           <label className="field">
             <span>{item.prompt.type === 'latex' ? 'Prompt (LaTeX)' : 'Prompt'}</span>
-            <input value={src} spellCheck={false} onChange={(event) => setSrc(event.target.value)} />
+            <Input value={src} spellCheck={false} onChange={(event) => setSrc(event.target.value)} />
           </label>
         )}
 
         <label className="field">
           <span>Main answer</span>
-          <input ref={mainRef} value={main} spellCheck={false} onChange={(event) => setMain(event.target.value)} />
+          <Input ref={mainRef} value={main} spellCheck={false} onChange={(event) => setMain(event.target.value)} />
           <small>Shown in Copy and after a miss, and always accepted.</small>
         </label>
 
@@ -157,7 +158,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
             const kind = row.text.trim() ? kindOf(row.text.trim(), whole) : null
             return (
               <div key={row.id} className="edit-answer" data-off={!row.on || undefined}>
-                <input
+                <Input
                   aria-label={`Other answer ${index + 1}`}
                   autoFocus={row.id === added}
                   value={row.text}
@@ -197,13 +198,13 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
 
         <label className="field">
           <span>Clue</span>
-          <input value={clue} onChange={(event) => setClue(event.target.value)} />
+          <Input value={clue} onChange={(event) => setClue(event.target.value)} />
           <small>Shown in the Cue round beside the first letter.</small>
         </label>
 
         <label className="field">
           <span>Explanation</span>
-          <input value={explain} onChange={(event) => setExplain(event.target.value)} />
+          <Input value={explain} onChange={(event) => setExplain(event.target.value)} />
           <small>Shown with the answer after a miss.</small>
         </label>
 

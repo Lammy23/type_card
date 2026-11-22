@@ -1,3 +1,4 @@
+import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import type { Recorder } from '../../core/study/progress.ts'
 import { runTime } from '../../core/study/runs.ts'
@@ -411,7 +412,7 @@ export function PlayScreen(props: Props) {
                 rejections={snapshot.rejections}
               />
             )}
-            <input
+            <Input
               ref={inputRef}
               className="pad-input"
               type="text"

@@ -78,7 +78,7 @@ describe('search in the settings panel', () => {
 
   it('draws switches and sliders only through the helpers', () => {
     expect([...source.matchAll(/<Switch\b/g)]).toHaveLength(1)
-    expect([...source.matchAll(/type="range"/g)]).toHaveLength(1)
+    expect([...source.matchAll(/<Slider\b/g)]).toHaveLength(1)
   })
 })
 

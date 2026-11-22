@@ -1,3 +1,4 @@
+import { Input } from '../kit/ui/input.tsx'
 import { useEffect, useState } from 'react'
 import { BusyButton } from './shared/BusyButton.tsx'
 import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
@@ -117,7 +118,7 @@ export function VaultScreen({ error, onOpen }: Props) {
           <p className="note">A new empty folder. You can add the starter example sets once it opens.</p>
           <label className="field">
             <span>Name</span>
-            <input name="vault-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} spellCheck={false} autoFocus={known.length === 0} />
+            <Input name="vault-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} spellCheck={false} autoFocus={known.length === 0} />
           </label>
           <div className="field">
             <span>Location</span>

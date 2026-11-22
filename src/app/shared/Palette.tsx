@@ -1,3 +1,4 @@
+import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 /** One thing the palette can do. */
@@ -75,7 +76,7 @@ export function Palette({ commands, onClose }: { commands: readonly Command[]; o
         event.stopPropagation()
       }}
     >
-      <input
+      <Input
         className="palette-input"
         type="text"
         name="command"

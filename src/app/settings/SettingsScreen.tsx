@@ -1,3 +1,5 @@
+import { Slider } from '../../kit/ui/slider.tsx'
+import { Input } from '../../kit/ui/input.tsx'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { IMAGE_SIZES, MODEL_SIZES, NEW_PER_DAY_RANGE, STREAK_CLIMB, SWAY_SPEEDS, TEXT_SIZES, ZOOM_LEVELS, getSettings, isBrandLook, onSettingsChange, resetLook, shortcuts, updateSettings, type Settings } from '../../settings.ts'
 import { describe, SHORTCUTS, type ShortcutId } from '../../shortcuts.ts'
@@ -103,7 +105,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           <p>{about}</p>
         </div>
         <div className="setting-control setting-range">
-          <input id={id} type="range" min={min} max={max} step={1} value={value} disabled={disabled} aria-valuetext={text} onChange={(event) => onChange(Number(event.target.value))} />
+          <Slider id={id} aria-label={label} min={min} max={max} step={1} value={[value]} disabled={disabled} aria-valuetext={text} onValueChange={([next]) => onChange(next)} />
           <span className="setting-value">{text}</span>
         </div>
       </div>
@@ -385,7 +387,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                     Use the theme's
                   </Button>
                 )}
-                <input
+                <Input
                   id="setting-accent"
                   name="accent"
                   type="color"
@@ -668,7 +670,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
     >
       <div className="settings-side">
         <search className="settings-search">
-          <input
+          <Input
             ref={searchRef}
             type="search"
             name="settings-search"

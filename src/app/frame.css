@@ -1828,3 +1828,11 @@ button.row-name:hover {
 .tabs-root {
   display: contents;
 }
+
+/* Shadcn slider, sized for the desktop settings row. */
+.slider { position: relative; display: flex; align-items: center; width: 120px; height: var(--row); touch-action: none; user-select: none; }
+.slider-track { position: relative; flex: 1; height: 4px; border-radius: 4px; background: var(--rule-strong); }
+.slider-range { position: absolute; height: 100%; background: var(--accent); border-radius: inherit; }
+.slider-thumb { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+.slider-thumb:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.slider[data-disabled] { opacity: .5; }

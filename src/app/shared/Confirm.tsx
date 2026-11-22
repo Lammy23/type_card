@@ -1,3 +1,4 @@
+import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BusyButton } from './BusyButton.tsx'
 import { Button } from '../../kit/ui/button.tsx'
@@ -217,7 +218,7 @@ export function NameDialog({
       >
         <label className="field name-field">
           <span>Name</span>
-          <input
+          <Input
             ref={inputRef}
             value={value}
             maxLength={120}
@@ -321,7 +322,7 @@ export function MoveToGroup({
       >
         <label className="field name-field">
           <span>New folder</span>
-          <input
+          <Input
             value={value}
             autoFocus
             maxLength={120}

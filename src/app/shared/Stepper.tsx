@@ -1,3 +1,4 @@
+import { Input } from '../../kit/ui/input.tsx'
 import { useState } from 'react'
 import { Icon } from '../../kit/icons.tsx'
 import { Button } from '../../kit/ui/button.tsx'
@@ -45,7 +46,7 @@ export function Stepper({ value, min, max, labelledBy, onChange }: Props) {
         <Icon name="fewer" />
       </Button>
       {typeable ? (
-        <input
+        <Input
           type="text"
           inputMode="numeric"
           className="stepper-value stepper-field"

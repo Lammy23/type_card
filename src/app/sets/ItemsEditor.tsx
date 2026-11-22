@@ -1,3 +1,5 @@
+import { NativeSelect } from '../../kit/ui/native-select.tsx'
+import { Input } from '../../kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { freshId, joinAnswers, judge, openSet, splitAnswers, withList, type SetSource } from '../../core/sets/set-edit.ts'
 import { MODEL_VIEWS, type Deck, type FieldKind } from '../../core/sets/types.ts'
@@ -156,7 +158,7 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
   }
 
   const input = (value: string, onChange: (value: string) => void, label: string, placeholder = '') => (
-    <input type="text" value={value} readOnly={locked !== null} aria-label={label} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(event) => onChange(event.target.value)} />
+    <Input type="text" value={value} readOnly={locked !== null} aria-label={label} placeholder={placeholder} autoComplete="off" spellCheck={false} onChange={(event) => onChange(event.target.value)} />
   )
   const picture = (index: number, src: string, apply: (path: string) => void) => (
     <span className="items-picture">
@@ -185,14 +187,14 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
         patch(index, 'prompt', kept.length > 0 && next[0] ? { ...rest, views: kept } : rest)
       }
       const view = (at: number, label: string) => (
-        <select value={views[at] ?? ''} disabled={locked !== null || (at === 1 && !views[0])} aria-label={label} onChange={(event) => look(at, event.target.value)}>
+        <NativeSelect value={views[at] ?? ''} disabled={locked !== null || (at === 1 && !views[0])} aria-label={label} onChange={(event) => look(at, event.target.value)}>
           <option value="">{at === 0 ? 'view: chosen by the app' : 'in Recall: the same'}</option>
           {MODEL_VIEWS.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       )
       return (
         <span className="items-model">
