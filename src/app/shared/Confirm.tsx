@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BusyButton } from './BusyButton.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /**
  * Give the focus back once a dialog has gone: to what had it before, or,
@@ -64,9 +65,9 @@ export function Confirm({ title, children, action, busyLabel, onConfirm, onCance
         </p>
       )}
       <div className="confirm-actions">
-        <button type="button" className="btn" autoFocus onClick={onCancel}>
+        <Button  autoFocus onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
         <BusyButton
           className="btn btn-danger"
           busyLabel={busyLabel}
@@ -121,9 +122,9 @@ export function Alert({ title, children, onClose }: { title: string; children: R
       <h2 id="alert-title">{title}</h2>
       <div className="confirm-body">{children}</div>
       <div className="confirm-actions">
-        <button type="button" className="btn" autoFocus onClick={onClose}>
+        <Button  autoFocus onClick={onClose}>
           OK
-        </button>
+        </Button>
       </div>
     </dialog>
   )
@@ -235,12 +236,12 @@ export function NameDialog({
           </p>
         )}
         <div className="confirm-actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <Button  onClick={onCancel}>
             Cancel
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? busyAction : action}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>
@@ -351,12 +352,12 @@ export function MoveToGroup({
           </ul>
         )}
         <div className="confirm-actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <Button  onClick={onCancel}>
             Cancel
-          </button>
-          <button type="submit" className="btn btn-primary">
+          </Button>
+          <Button type="submit" variant="primary">
             Make folder
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

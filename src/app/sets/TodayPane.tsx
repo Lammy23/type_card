@@ -5,6 +5,7 @@ import { lessonLength, type DeckStatus } from '../../core/study/today.ts'
 import type { Deck, Stage } from '../../core/sets/types.ts'
 import { BusyButton } from '../shared/BusyButton.tsx'
 import { plural } from './format.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** Something the app has to say or offer, with what can be done about it. */
 export interface Notice {
@@ -65,9 +66,9 @@ export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notic
         {deck.name}
       </button>
       <span className="row-how">{how}</span>
-      <button type="button" className="btn btn-quiet" onClick={run}>
+      <Button variant="quiet" onClick={run}>
         {action}
-      </button>
+      </Button>
     </li>
   )
 
@@ -91,9 +92,9 @@ export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notic
           <div className="pane-actions">
             {extra}
             {total > 0 && (
-              <button type="button" className="btn btn-primary" onClick={onReview}>
+              <Button variant="primary" onClick={onReview}>
                 Review {total}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -107,7 +108,7 @@ export function TodayPane({ statuses, checking, paused, newLeft, newLimit, notic
                 <li key={notice.id} className="notice" data-problem={notice.problem || undefined} role={notice.problem ? 'alert' : undefined}>
                   <span className="notice-text">{notice.text}</span>
                   {notice.actions?.map((action, index) => (
-                    <BusyButton key={action.label} className={index === 0 ? 'btn' : 'btn btn-quiet'} busyLabel={action.busyLabel} onClick={action.run}>
+                    <BusyButton key={action.label} variant={index === 0 ? 'default' : 'quiet'} busyLabel={action.busyLabel} onClick={action.run}>
                       {action.label}
                     </BusyButton>
                   ))}

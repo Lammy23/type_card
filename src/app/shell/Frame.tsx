@@ -4,11 +4,12 @@ import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from '../shared/ContextMenu.tsx'
 import { foldedGroups, groupId, groupOf, isFolded, keepFoldedGroups, sidebarOrder, sidebarTree } from '../sets/folders.ts'
 import { firstControl } from './keys.ts'
-import { IconButton } from '../../kit/icons.tsx'
+import { Icon, IconButton } from '../../kit/icons.tsx'
 import { useSettings } from '../settings/SettingsScreen.tsx'
 import { setMuted, useMuted } from '../study/sound.ts'
 import { WindowBar, Wordmark } from './WindowBar.tsx'
 import { resetZoom } from './zoom.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** One line of the sidebar: Today, or a set. */
 export interface NavRow {
@@ -318,9 +319,9 @@ export function Frame(props: Props) {
             : undefined
         }
       >
-        <svg className="navrow-fold" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d={shut ? 'M3.5 1.5 7 5 3.5 8.5' : 'M1.5 3.5 5 7 8.5 3.5'} fill="none" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
+        <span className="navrow-fold">
+          <Icon name={shut ? 'unfold' : 'fold'} size={12} />
+        </span>
         <span className="navrow-name">{group.name}</span>
         {check > 0 ? <span className="navrow-count" data-kind="check">check</span> : due > 0 && <span className="navrow-count" data-kind="due">{due}</span>}
       </button>
@@ -331,11 +332,9 @@ export function Frame(props: Props) {
     <div className="frame" ref={frameRef} data-side={sidebarOpen ? 'open' : 'closed'} data-dragging={drag ? '' : undefined} style={sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
       <WindowBar>
         <div className="titlebar-start" data-tauri-drag-region>
-          <button type="button" className="icon-btn" aria-label={sidebarOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={sidebarOpen} title="Ctrl+B" onClick={toggleSidebar}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2.5 3.5h11v9h-11zM6.5 3.5v9" stroke="currentColor" fill="none" />
-            </svg>
-          </button>
+          <Button variant="chrome" className="icon-btn" aria-label={sidebarOpen ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={sidebarOpen} title="Ctrl+B" onClick={toggleSidebar}>
+            <Icon name="sidebar" />
+          </Button>
           <Wordmark />
         </div>
         <button type="button" className="command" onClick={onPalette}>

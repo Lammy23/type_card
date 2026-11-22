@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BusyButton } from './shared/BusyButton.tsx'
 import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
+import { Button } from '../kit/ui/button.tsx'
 
 interface Props {
   /** Why the last vault could not be opened, if that is how we got here. */
@@ -84,12 +85,12 @@ export function VaultScreen({ error, onOpen }: Props) {
                 <span className="row-how path" title={path}>
                   {path}
                 </span>
-                <button type="button" className={index === 0 ? 'btn btn-primary' : 'btn'} autoFocus={index === 0} disabled={busy} onClick={() => onOpen(path)}>
+                <Button variant={index === 0 ? 'primary' : 'default'} autoFocus={index === 0} disabled={busy} onClick={() => onOpen(path)}>
                   Open
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-quiet"
+                </Button>
+                <Button
+                 
+                  variant="quiet"
                   title="Takes it off this list. The folder is not touched."
                   onClick={() => {
                     forgetVault(path)
@@ -97,7 +98,7 @@ export function VaultScreen({ error, onOpen }: Props) {
                   }}
                 >
                   Forget
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -127,7 +128,7 @@ export function VaultScreen({ error, onOpen }: Props) {
               </BusyButton>
             </div>
           </div>
-          <BusyButton type="submit" className={known.length === 0 ? 'btn btn-primary' : 'btn'} busy={busy} busyLabel="Creating…" disabled={!parent || name.trim() === ''} onClick={() => {}}>
+          <BusyButton type="submit" variant={known.length === 0 ? 'primary' : 'default'} busy={busy} busyLabel="Creating…" disabled={!parent || name.trim() === ''} onClick={() => {}}>
             Create vault
           </BusyButton>
         </form>

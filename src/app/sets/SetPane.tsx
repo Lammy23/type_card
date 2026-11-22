@@ -19,6 +19,8 @@ import { ItemsEditor } from './ItemsEditor.tsx'
 import { PromptView } from '../study/PromptView.tsx'
 import { Stepper } from '../shared/Stepper.tsx'
 import { LESSON_SIZES, type ItemEditor } from '../study/study.ts'
+import { Tabs, TabsList, TabsTrigger } from '../../kit/ui/tabs.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** The parts of a set's pane. Check is there only while something waits to be looked over. */
 export type SetTab = 'overview' | 'mastery' | 'mixups' | 'items' | 'answers' | 'check'
@@ -236,9 +238,9 @@ export function SetPane(props: Props) {
   const next = checking ? 'check' : due > 0 ? 'review' : resume || lesson > 0 ? 'learn' : 'speedrun'
   const learnLabel = resume ? 'Resume lesson' : `Learn ${lesson} new`
   const button = (kind: string, label: string, run: () => void) => (
-    <button key={kind} type="button" className={next === kind ? 'btn btn-primary' : kind === 'pretest' || kind === 'speedrun' ? 'btn btn-quiet' : 'btn'} onClick={run}>
+    <Button key={kind} variant={next === kind ? 'primary' : kind === 'pretest' || kind === 'speedrun' ? 'quiet' : 'default'} onClick={run}>
       {label}
-    </button>
+    </Button>
   )
 
   return (
@@ -262,15 +264,17 @@ export function SetPane(props: Props) {
         </div>
       </header>
 
-      <div className="tabs" role="tablist">
-        {tabs.map((name) => (
-          <button key={name} type="button" className="tab" role="tab" aria-selected={name === shown} onClick={() => onTab(name)}>
-            {TAB_NAME[name]}
-            {name === 'mixups' && mixups.length > 0 && ` ${mixups.length}`}
-            {name === 'check' && checking && ` ${checking.waiting.size}`}
-          </button>
-        ))}
-      </div>
+      <Tabs className="tabs-root" value={shown} activationMode="manual" onValueChange={(name) => onTab(name as typeof shown)}>
+        <TabsList>
+          {tabs.map((name) => (
+            <TabsTrigger key={name} value={name}>
+              {TAB_NAME[name]}
+              {name === 'mixups' && mixups.length > 0 && ` ${mixups.length}`}
+              {name === 'check' && checking && ` ${checking.waiting.size}`}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <div className="pane-body" role="tabpanel">
         {shown === 'check' && checking ? (
@@ -361,9 +365,9 @@ export function SetPane(props: Props) {
                     </td>
                     {editor && (
                       <td>
-                        <button type="button" className="btn btn-quiet" onClick={() => setEditing(cell.item)}>
+                        <Button variant="quiet" onClick={() => setEditing(cell.item)}>
                           Edit
-                        </button>
+                        </Button>
                       </td>
                     )}
                   </tr>
@@ -478,9 +482,9 @@ export function SetPane(props: Props) {
                     New items in a lesson
                   </span>
                   {deck.lessonSize !== defaultLessonSize && (
-                    <button type="button" className="btn btn-quiet" onClick={() => onLessonSize(null)}>
+                    <Button variant="quiet" onClick={() => onLessonSize(null)}>
                       Use {defaultLessonSize}, the set's own
-                    </button>
+                    </Button>
                   )}
                   <Stepper
                     value={deck.lessonSize}
@@ -497,20 +501,20 @@ export function SetPane(props: Props) {
                   {deck.newOrder !== defaultNewOrder && <span className="row-how">the set's own is {ORDER_NAME[defaultNewOrder].toLowerCase()}</span>}
                   <div className="toggle" role="group" aria-labelledby="new-order-label">
                     {(['set', 'random'] as const).map((order) => (
-                      <button key={order} type="button" className="btn" aria-pressed={deck.newOrder === order} onClick={() => onNewOrder(order)}>
+                      <Button key={order}  aria-pressed={deck.newOrder === order} onClick={() => onNewOrder(order)}>
                         {ORDER_NAME[order]}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </li>
                 <li>
                   <span className="row-name">Progress and files</span>
-                  <button type="button" className="btn btn-quiet" disabled={!tried} onClick={() => onAsk('reset')}>
+                  <Button variant="quiet" disabled={!tried} onClick={() => onAsk('reset')}>
                     Reset progress
-                  </button>
-                  <button type="button" className="btn btn-quiet" onClick={() => onAsk('remove')}>
+                  </Button>
+                  <Button variant="quiet" onClick={() => onAsk('remove')}>
                     Delete set
-                  </button>
+                  </Button>
                 </li>
               </ul>
             </section>

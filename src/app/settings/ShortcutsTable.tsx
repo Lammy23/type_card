@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getSettings, shortcuts, updateSettings } from '../../settings.ts'
 import { chordOf, describe, problemWith, SHORTCUTS, type ShortcutId } from '../../shortcuts.ts'
 import { useSettings } from './SettingsScreen.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /**
  * Every shortcut that can be reassigned, with the key it is on now. Change
@@ -85,10 +86,10 @@ export function ShortcutsTable({ only }: { only?: readonly ShortcutId[] } = {}) 
                 </td>
                 <td>
                   <span className="shortcut-actions">
-                    <button
+                    <Button
                       id={`shortcut-${shortcut.id}`}
-                      type="button"
-                      className="btn"
+                     
+                      
                       aria-pressed={isListening}
                       onClick={() => {
                         setProblem(null)
@@ -96,11 +97,11 @@ export function ShortcutsTable({ only }: { only?: readonly ShortcutId[] } = {}) 
                       }}
                     >
                       {isListening ? 'Cancel' : 'Change'}
-                    </button>
+                    </Button>
                     {changed && (
-                      <button type="button" className="btn btn-quiet" onClick={() => reset(shortcut.id)}>
+                      <Button variant="quiet" onClick={() => reset(shortcut.id)}>
                         Reset to {describe(shortcut.fallback)}
-                      </button>
+                      </Button>
                     )}
                   </span>
                 </td>

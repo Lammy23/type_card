@@ -72,6 +72,7 @@ import type { SummaryActions } from '../study/Summary.tsx'
 import { TodayPane, type Notice } from '../sets/TodayPane.tsx'
 import { VaultScreen } from '../VaultScreen.tsx'
 import { Window } from './WindowBar.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 type Boot =
   | { status: 'loading' }
@@ -990,12 +991,12 @@ export function App() {
             summary={plural(groupDecks.length, 'set')}
             extra={
               <>
-                <button type="button" className="btn btn-quiet" disabled={filesLock !== null} title={filesLock ?? undefined} onClick={() => void shareSets(groupDecks, groupHere)}>
+                <Button variant="quiet" disabled={filesLock !== null} title={filesLock ?? undefined} onClick={() => void shareSets(groupDecks, groupHere)}>
                   Export folder
-                </button>
-                <button type="button" className="btn btn-quiet" onClick={() => setRenamingGroup(groupHere)}>
+                </Button>
+                <Button variant="quiet" onClick={() => setRenamingGroup(groupHere)}>
                   Rename
-                </button>
+                </Button>
               </>
             }
             statuses={statuses.filter((status) => groupOfSet(status.deck.id) === groupHere)}

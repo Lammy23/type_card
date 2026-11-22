@@ -4,6 +4,7 @@ import { chordOf, describe, HELP_CHORDS, QUIT_CHORD, SHORTCUTS, SIDEBAR_CHORD, t
 import { canCompact } from '../shell/compact.ts'
 import { canZoom } from '../shell/zoom.ts'
 import { useSettings } from './SettingsScreen.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** A part of the app with keys of its own. */
 type Place = 'frame' | 'set' | 'play' | 'summary' | 'edit' | 'panel'
@@ -204,9 +205,9 @@ export function KeysPanel({ onClose }: { onClose: () => void }) {
     >
       <header className="keys-head">
         <h2 id="keys-title">Keys</h2>
-        <button type="button" className="btn btn-quiet" onClick={onClose}>
+        <Button variant="quiet" onClick={onClose}>
           Esc
-        </button>
+        </Button>
       </header>
       <div className="keys-body" ref={bodyRef} tabIndex={-1}>
         {/* The columns are on a box of their own, as tall as it needs to be, so the list scrolls down and never sideways. */}

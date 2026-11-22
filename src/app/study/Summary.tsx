@@ -3,6 +3,7 @@ import type { Outcome, Rating } from '../../core/sets/types.ts'
 import { PromptView } from './PromptView.tsx'
 import { MISS_PENALTY_MS } from '../../core/study/runs.ts'
 import { formatClock, formatDue, formatDuration, formatPercent, formatSpeed, plural } from '../sets/format.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** What the summary offers next. Enter runs the primary, N the secondary. */
 export interface SummaryActions {
@@ -112,18 +113,18 @@ export function Summary({ snapshot, title, today, run, actions, onExit }: Props)
       )}
 
       <div className="summary-actions">
-        <button type="button" className="btn btn-primary" onClick={actions.primary.run}>
+        <Button variant="primary" onClick={actions.primary.run}>
           {actions.primary.label}
-        </button>
+        </Button>
         {actions.secondary && (
-          <button type="button" className="btn" onClick={actions.secondary.run}>
+          <Button  onClick={actions.secondary.run}>
             {actions.secondary.label}
-          </button>
+          </Button>
         )}
         {actions.primary.label !== 'Done' && (
-          <button type="button" className="btn btn-quiet" onClick={onExit}>
+          <Button variant="quiet" onClick={onExit}>
             Done
-          </button>
+          </Button>
         )}
       </div>
 

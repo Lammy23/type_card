@@ -199,7 +199,7 @@ export function remoteRequests(sources: readonly Source[]): Problem[] {
 export function unnamedIconButtons(components: readonly Source[]): Problem[] {
   const problems: Problem[] = []
   for (const { file, text } of components) {
-    for (const match of text.matchAll(/<button\b([^>]*)>\s*(<svg\b[\s\S]*?<\/svg>|<Icon\b[^>]*\/>)\s*<\/button>/g)) {
+    for (const match of text.matchAll(/<(?:button|Button)\b([^>]*)>\s*(<svg\b[\s\S]*?<\/svg>|<Icon\b[^>]*\/>)\s*<\/(?:button|Button)>/g)) {
       if (/\baria-label(ledby)?=/.test(match[1])) continue
       problems.push({ file, line: lineAt(text, match.index), rule: 'an icon button with no name', text: match[0].split('\n')[0] })
     }

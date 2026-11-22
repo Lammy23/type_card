@@ -91,9 +91,9 @@ describe('press and hold on step buttons', () => {
   const buttons = filesUnder(dir)
     .filter((file) => file.endsWith('.tsx'))
     .flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(/<button\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
+      [...readFileSync(file, 'utf8').matchAll(/<(?:button|Button)\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
     )
-  const steppers = buttons.filter((button) => /\bbtn-square\b/.test(button.attributes))
+  const steppers = buttons.filter((button) => /\bsize=\"square\"/.test(button.attributes))
 
   it('finds the step buttons', () => {
     expect(steppers.length).toBeGreaterThanOrEqual(2)
@@ -107,7 +107,28 @@ describe('press and hold on step buttons', () => {
 
   it('never repeats a button that does more than take a small step', () => {
     for (const button of buttons.filter((candidate) => /\bdata-repeat\b/.test(candidate.attributes))) {
-      expect(button.attributes, `only step buttons may repeat (${button.file})`).toMatch(/\bbtn-square\b/)
+      expect(button.attributes, `only step buttons may repeat (${button.file})`).toMatch(/\bsize=\"square\"/)
+    }
+  })
+})
+
+/** The Lammy 10K rules: Lucide for icons, shadcn/ui parts for controls. Nothing drawn by hand, nothing bespoke. */
+describe('components and icons', () => {
+  const scripts = filesUnder(join(dir, '..')).filter((file) => file.endsWith('.tsx'))
+  const text = (file: string) => readFileSync(file, 'utf8')
+
+  it('draws no icon by hand', () => {
+    for (const file of scripts) expect(text(file), `${file} draws an svg by hand`).not.toMatch(/<svg\b|<path\b/)
+  })
+
+  it('takes its icons from Lucide', () => {
+    expect(text(join(dir, '..', 'kit', 'icons.tsx'))).toContain("from 'lucide-react'")
+  })
+
+  it('has no styled button or switch written from scratch', () => {
+    for (const file of scripts.filter((candidate) => !candidate.includes(join('kit', 'ui')))) {
+      expect(text(file), `${file} has a bare button styled as .btn`).not.toMatch(/<button\b[^>]*\bclassName=("[^"]*|\{[^}]*)\bbtn\b/s)
+      expect(text(file), `${file} has a hand-made switch`).not.toMatch(/role="switch"|role="tablist"/)
     }
   })
 })

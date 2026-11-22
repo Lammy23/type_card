@@ -3,6 +3,7 @@ import { kindOf, type AlternativeKind } from '../../core/answers/alternatives.ts
 import type { Deck, Item } from '../../core/sets/types.ts'
 import { PromptView } from './PromptView.tsx'
 import { allAnswers } from './study.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 interface Props {
   deck: Deck
@@ -74,22 +75,22 @@ export function AnswersView({ deck, turnedOff, onChange }: Props) {
                 </p>
               </div>
               <div className="answer-kind-actions">
-                <button
-                  type="button"
-                  className="btn"
+                <Button
+                 
+                  
                   disabled={on === all.length}
                   onClick={() => set(all.map(({ row, other }) => ({ itemId: row.item.id, answer: other.answer, on: true })))}
                 >
                   Accept all
-                </button>
-                <button
-                  type="button"
-                  className="btn"
+                </Button>
+                <Button
+                 
+                  
                   disabled={on === 0}
                   onClick={() => set(all.map(({ row, other }) => ({ itemId: row.item.id, answer: other.answer, on: false })))}
                 >
                   Accept none
-                </button>
+                </Button>
               </div>
             </div>
           ))}

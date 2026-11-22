@@ -1,6 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useState, type ReactNode } from 'react'
 import { isDesktop } from '../../vault/index.ts'
+import { Icon } from '../../kit/icons.tsx'
 import { isMac } from './desktop.ts'
 
 /** The app's name, in the brand's display face. */
@@ -73,23 +74,13 @@ function WindowButtons() {
   return (
     <div className="window-buttons">
       <button type="button" tabIndex={-1} aria-label="Minimise" onClick={() => void window.minimize()}>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M0 5h10" stroke="currentColor" fill="none" />
-        </svg>
+        <Icon name="minimise" size={12} />
       </button>
       <button type="button" tabIndex={-1} aria-label={maximized ? 'Restore' : 'Maximise'} onClick={() => void window.toggleMaximize()}>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          {maximized ? (
-            <path d="M2.5 2.5v-2h7v7h-2M.5 2.5h7v7h-7z" stroke="currentColor" fill="none" />
-          ) : (
-            <path d="M.5.5h9v9h-9z" stroke="currentColor" fill="none" />
-          )}
-        </svg>
+        <Icon name={maximized ? 'restore' : 'maximise'} size={12} />
       </button>
       <button type="button" tabIndex={-1} className="window-close" aria-label="Close" onClick={() => void window.close()}>
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-          <path d="M0 0l10 10M10 0L0 10" stroke="currentColor" fill="none" />
-        </svg>
+        <Icon name="close" size={12} />
       </button>
     </div>
   )

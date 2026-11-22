@@ -4,6 +4,8 @@ import { canEditPrompt, draftOf, editFrom, withEdit, type ItemEdit, type ItemFie
 import type { Deck, Item } from '../../core/sets/types.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { PromptView } from '../study/PromptView.tsx'
+import { Switch } from '../../kit/ui/switch.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 interface Props {
   deck: Deck
@@ -103,9 +105,9 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
   return (
     <main className="screen edit" data-arrow-nav>
       <header className="play-head">
-        <button type="button" className="btn" onClick={leave}>
+        <Button  onClick={leave}>
           Back
-        </button>
+        </Button>
         <h1 className="play-title">{deck.name} · Edit question</h1>
       </header>
 
@@ -163,31 +165,26 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
                   onChange={(event) => update(row.id, { text: event.target.value })}
                 />
                 <span className="edit-kind">{kind === 'short' ? 'short form' : kind === 'other' ? 'other name' : ''}</span>
-                <button
-                  type="button"
-                  className="switch"
-                  role="switch"
-                  aria-checked={row.on}
+                <Switch
+                  checked={row.on}
+                  labels={['Off', 'Accepted']}
                   aria-label={`Accept ${row.text || 'this answer'}`}
-                  onClick={() => update(row.id, { on: !row.on })}
-                >
-                  <span className="switch-knob" />
-                  <span className="switch-label">{row.on ? 'Accepted' : 'Off'}</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-quiet"
+                  onCheckedChange={(on) => update(row.id, { on })}
+                />
+                <Button
+                 
+                  variant="quiet"
                   aria-label={`Remove ${row.text || 'this answer'}`}
                   onClick={() => setRows((all) => all.filter((other) => other.id !== row.id))}
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             )
           })}
-          <button
-            type="button"
-            className="btn"
+          <Button
+           
+            
             onClick={() => {
               const id = nextRow++
               setRows((all) => [...all, { id, text: '', on: true }])
@@ -195,7 +192,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
             }}
           >
             Add an answer
-          </button>
+          </Button>
         </fieldset>
 
         <label className="field">
@@ -211,16 +208,16 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
         </label>
 
         <div className="edit-actions">
-          <button type="submit" className="btn btn-primary">
+          <Button type="submit" variant="primary">
             Save
-          </button>
-          <button type="button" className="btn" onClick={leave}>
+          </Button>
+          <Button  onClick={leave}>
             Cancel
-          </button>
+          </Button>
           {edit && (
-            <button
-              type="button"
-              className="btn btn-quiet"
+            <Button
+             
+              variant="quiet"
               title="Take away every change made here, and use the question as the set's files have it"
               onClick={() => {
                 onSave({}, turnedOff.filter((answer) => original.answers.includes(answer)))
@@ -228,7 +225,7 @@ export function EditScreen({ deck, item, original, edit, turnedOff, onSave, onCl
               }}
             >
               Use the set's version
-            </button>
+            </Button>
           )}
         </div>
         <p className="note">

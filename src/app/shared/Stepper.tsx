@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Icon } from '../../kit/icons.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /**
  * A range with more values than this has a field to type the number into, as
@@ -39,9 +41,9 @@ export function Stepper({ value, min, max, labelledBy, onChange }: Props) {
 
   return (
     <div className="stepper" role="group" aria-labelledby={labelledBy}>
-      <button type="button" className="btn btn-square" data-repeat aria-label="Fewer" disabled={value <= min} onClick={() => step(-1)}>
-        −
-      </button>
+      <Button size="square" data-repeat aria-label="Fewer" disabled={value <= min} onClick={() => step(-1)}>
+        <Icon name="fewer" />
+      </Button>
       {typeable ? (
         <input
           type="text"
@@ -73,9 +75,9 @@ export function Stepper({ value, min, max, labelledBy, onChange }: Props) {
           {value}
         </output>
       )}
-      <button type="button" className="btn btn-square" data-repeat aria-label="More" disabled={value >= max} onClick={() => step(1)}>
-        +
-      </button>
+      <Button size="square" data-repeat aria-label="More" disabled={value >= max} onClick={() => step(1)}>
+        <Icon name="more" />
+      </Button>
     </div>
   )
 }

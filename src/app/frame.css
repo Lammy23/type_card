@@ -268,6 +268,7 @@ tbody th {
 
 /* A folder: a mark that says whether it is open, then its name. Its sets are set in under it. */
 .navrow-fold {
+  display: inline-flex;
   flex: none;
   margin-right: calc(var(--s1) * -1);
   color: var(--ink-soft);
@@ -1821,4 +1822,9 @@ button.row-name:hover {
   .playbar-title {
     display: none;
   }
+}
+
+/* The Radix tabs root is a wrapper only: its list sits in the pane's layout as before. */
+.tabs-root {
+  display: contents;
 }

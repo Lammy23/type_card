@@ -16,6 +16,8 @@ import { canZoom } from '../shell/zoom.ts'
 import { play } from '../study/sound.ts'
 import { isDesktop } from '../../vault/index.ts'
 import { bundledNode } from '../../vault/tauri.ts'
+import { Switch as UiSwitch } from '../../kit/ui/switch.tsx'
+import { Button } from '../../kit/ui/button.tsx'
 
 /** The settings, kept up to date wherever they are shown. */
 export function useSettings(): Settings {
@@ -189,9 +191,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               </div>
               <div className="setting-control setting-row">
                 {settings.newPerDay !== NEW_PER_DAY && (
-                  <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ newPerDay: NEW_PER_DAY })}>
+                  <Button variant="quiet" onClick={() => updateSettings({ newPerDay: NEW_PER_DAY })}>
                     Use {NEW_PER_DAY}
-                  </button>
+                  </Button>
                 )}
                 <Stepper
                   value={settings.newPerDay}
@@ -328,13 +330,13 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               </div>
               <div className="setting-control theme-pick" role="group" aria-labelledby="setting-theme-label">
                 {THEMES.map((theme) => (
-                  <button key={theme.id} type="button" className="btn" aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
+                  <Button key={theme.id}  aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
                     {/* The theme as itself, whatever theme is on now. */}
                     <span className="theme-swatch" aria-hidden="true" style={{ background: theme.colors.ground, color: theme.colors['accent-ink'], borderColor: theme.colors['rule-strong'] }}>
                       10K
                     </span>
                     {theme.name}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -353,14 +355,14 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               </div>
               <div className="setting-control theme-pick" role="group" aria-labelledby="setting-fonts-label">
                 {FONT_THEMES.map((fonts) => (
-                  <button key={fonts.id} type="button" className="btn" aria-pressed={settings.fonts === fonts.id} onClick={() => updateSettings({ fonts: fonts.id })}>
+                  <Button key={fonts.id}  aria-pressed={settings.fonts === fonts.id} onClick={() => updateSettings({ fonts: fonts.id })}>
                     {/* The pair as itself: a capital in the face for names, a small letter in the face for text. */}
                     <span className="font-sample" aria-hidden="true">
                       <span style={{ fontFamily: fonts.display, fontWeight: fonts.weight }}>A</span>
                       <span style={{ fontFamily: fonts.body }}>a</span>
                     </span>
                     {fonts.name}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -379,9 +381,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               </div>
               <div className="setting-control setting-row accent-pick">
                 {settings.accent && (
-                  <button type="button" className="btn btn-quiet" onClick={() => updateSettings({ accent: null })}>
+                  <Button variant="quiet" onClick={() => updateSettings({ accent: null })}>
                     Use the theme's
-                  </button>
+                  </Button>
                 )}
                 <input
                   id="setting-accent"
@@ -422,9 +424,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 <p>{about}</p>
               </div>
               <div className="setting-control">
-                <button type="button" className="btn" disabled={isBrandLook(settings)} onClick={resetLook}>
+                <Button  disabled={isBrandLook(settings)} onClick={resetLook}>
                   Reset to brand
-                </button>
+                </Button>
               </div>
             </div>
           ),
@@ -465,7 +467,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                       {agentKit.state === 'present' ? (
                         <span className="note">In this vault</span>
                       ) : (
-                        <BusyButton className="btn" busyLabel="Adding…" onClick={agentKit.onAdd}>
+                        <BusyButton busyLabel="Adding…" onClick={agentKit.onAdd}>
                           Add to this vault
                         </BusyButton>
                       )}
@@ -497,15 +499,15 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                     <p>LM Studio, Claude Desktop and the like start this vault's server from these lines, in their MCP settings. {node ? 'It runs on the Node that comes with Type Card, so nothing else has to be installed.' : 'It needs Node.'}</p>
                   </div>
                   <div className="setting-control">
-                    <button
-                      type="button"
-                      className="btn"
+                    <Button
+                     
+                      
                       onClick={() => {
                         void navigator.clipboard.writeText(mcp).then(() => setCopied(true))
                       }}
                     >
                       {copied ? 'Copied' : 'Copy'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 <pre className="setting-code">{mcp}</pre>
@@ -724,9 +726,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         <header className="settings-head">
           <h2 id="settings-title">{section.title}</h2>
           {/* For the mouse. The keyboard has the key it names, so the arrows pass it by. */}
-          <button type="button" className="btn btn-quiet" tabIndex={-1} onClick={onExit}>
+          <Button variant="quiet" tabIndex={-1} onClick={onExit}>
             Esc
-          </button>
+          </Button>
         </header>
         {showing
           ? draw(showing, showing.entries)
@@ -764,10 +766,7 @@ function Switch({ id, label, about, on, disabled = false, onChange }: SwitchProp
         <p>{about}</p>
       </div>
       <div className="setting-control">
-        <button id={id} type="button" className="switch" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}>
-          <span className="switch-knob" />
-          <span className="switch-label">{on ? 'On' : 'Off'}</span>
-        </button>
+        <UiSwitch id={id} checked={on} disabled={disabled} onCheckedChange={onChange} />
       </div>
     </div>
   )

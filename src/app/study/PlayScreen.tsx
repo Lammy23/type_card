@@ -19,6 +19,7 @@ import { EditScreen } from '../sets/EditScreen.tsx'
 import { Keyboard } from '../settings/Keyboard.tsx'
 import { nextKey } from '../settings/keyboard-layout.ts'
 import type { ItemEditor } from './study.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 interface Props {
   plan: SessionPlan
@@ -300,14 +301,14 @@ export function PlayScreen(props: Props) {
     <div className="window">
       {/* One thin bar, which is the window's own: the way out, what is being played, how far along it is, and how it is going. */}
       <WindowBar className="playbar">
-        <button type="button" className="btn btn-quiet" tabIndex={-1} onClick={onExit}>
+        <Button variant="quiet" tabIndex={-1} onClick={onExit}>
           Esc
-        </button>
+        </Button>
         {/* Escape keeps a lesson to resume. This drops it, so the next one starts afresh. */}
         {onQuit && snapshot.status === 'playing' && (
-          <button type="button" className="btn btn-quiet" tabIndex={-1} title={`Leave and drop this lesson (${QUIT_CHORD})`} onClick={onQuit}>
+          <Button variant="quiet" tabIndex={-1} title={`Leave and drop this lesson (${QUIT_CHORD})`} onClick={onQuit}>
             Quit
-          </button>
+          </Button>
         )}
         <h1 className="playbar-title">{heading}</h1>
         <ol className="rounds" aria-label="Progress">

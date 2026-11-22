@@ -3,6 +3,7 @@ import { freshId, joinAnswers, judge, openSet, splitAnswers, withList, type SetS
 import { MODEL_VIEWS, type Deck, type FieldKind } from '../../core/sets/types.ts'
 import { IconButton } from '../../kit/icons.tsx'
 import { plural } from './format.ts'
+import { Button } from '../../kit/ui/button.tsx'
 
 type Json = Record<string, unknown>
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -162,9 +163,9 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
       {urlOf.has(src) && <img className="items-thumb" src={urlOf.get(src)} alt="" />}
       <span className={src ? 'items-path' : 'items-path note'}>{src || 'no picture'}</span>
       {!locked && onPickPicture && (
-        <button type="button" className="btn btn-quiet" onClick={() => void pick(index, apply)}>
+        <Button variant="quiet" onClick={() => void pick(index, apply)}>
           {src ? 'Change' : 'Choose'}
-        </button>
+        </Button>
       )}
     </span>
   )
@@ -237,9 +238,9 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
                   : ` · saved in ${set.listIn}`}
         </p>
         {!locked && (
-          <button type="button" className="btn" onClick={add}>
+          <Button  onClick={add}>
             Add {fields ? 'a record' : 'an item'}
-          </button>
+          </Button>
         )}
       </div>
       {locked && <p className="note">{locked}</p>}
@@ -317,9 +318,9 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
                       <IconButton icon="moveDown" label="Move down" className="btn btn-quiet btn-icon" disabled={index === rows.length - 1} onClick={() => move(index, 1)} />
                       {/* Removing takes two presses, the second on a button that says what it does. */}
                       {confirming === key ? (
-                        <button
-                          type="button"
-                          className="btn btn-danger"
+                        <Button
+                         
+                          variant="danger"
                           onBlur={() => setConfirming(null)}
                           onClick={() => {
                             setRows((all) => all.filter((row) => row.key !== key))
@@ -327,7 +328,7 @@ export function ItemsEditor({ deck, source, locked, onSave, onPickPicture }: Pro
                           }}
                         >
                           Remove
-                        </button>
+                        </Button>
                       ) : (
                         <IconButton icon="delete" label={`Remove ${text(entry.id)}`} className="btn btn-quiet btn-icon" onClick={() => setConfirming(key)} />
                       )}
