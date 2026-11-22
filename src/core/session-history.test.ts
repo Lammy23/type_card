@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { lessonSegments } from './queue.ts'
-import { Session } from './session.ts'
-import { answer, deck, freshProgress, item, morningClock, playing, seededRng, typeText } from './testing.ts'
+import { lessonSegments } from './study/queue.ts'
+import { Session } from './study/session.ts'
+import { answer, deck, freshProgress, item, morningClock, playing, seededRng, typeText } from './study/testing.ts'
 
 const names = ['Mali', 'Chad', 'Peru', 'Fiji']
 const flags = deck(names.map((name) => item(name.toLowerCase(), name)))

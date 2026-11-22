@@ -1,4 +1,4 @@
-import { hashText } from '../core/hash.ts'
+import { hashText } from '../core/study/hash.ts'
 
 /**
  * The agent kit: the files that let an agent opened in a vault folder know

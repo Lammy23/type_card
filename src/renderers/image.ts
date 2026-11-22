@@ -1,4 +1,4 @@
-import type { Item } from '../core/types.ts'
+import type { Item } from '../core/sets/types.ts'
 import type { PromptRenderer } from './types.ts'
 
 /**

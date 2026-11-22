@@ -15,10 +15,11 @@ const EXEMPT: Record<string, string> = {
 }
 
 const dir = join(import.meta.dirname, '.')
-const screens = readdirSync(dir)
+const filesUnder = (path: string): string[] => readdirSync(path, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? filesUnder(join(path, entry.name)) : [join(path, entry.name)])
+const screens = filesUnder(dir)
   .filter((file) => file.endsWith('.tsx'))
   .flatMap((file) => {
-    const source = readFileSync(join(dir, file), 'utf8')
+    const source = readFileSync(file, 'utf8')
     return [...source.matchAll(/<main\s+className="screen ([\w-]+)"([^>]*)>/g)].map((match) => ({
       file,
       name: match[1],
@@ -52,7 +53,7 @@ describe('keyboard navigation on every screen', () => {
  */
 describe('keyboard navigation in the settings panel', () => {
   it('can be walked with J and K', () => {
-    expect(readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
+    expect(readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
   })
 })
 
@@ -63,7 +64,7 @@ describe('keyboard navigation in the settings panel', () => {
  * would be in the panel and missing from the search.
  */
 describe('search in the settings panel', () => {
-  const source = readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')
+  const source = readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')
 
   it('has a search, reached with Ctrl+F', () => {
     expect(source).toMatch(/<search className="settings-search">/)
@@ -77,7 +78,7 @@ describe('search in the settings panel', () => {
 
   it('draws switches and sliders only through the helpers', () => {
     expect([...source.matchAll(/<Switch\b/g)]).toHaveLength(1)
-    expect([...source.matchAll(/type="range"/g)]).toHaveLength(1)
+    expect([...source.matchAll(/<Slider\b/g)]).toHaveLength(1)
   })
 })
 
@@ -87,12 +88,12 @@ describe('search in the settings panel', () => {
  * starts, opens, deletes or switches something must not.
  */
 describe('press and hold on step buttons', () => {
-  const buttons = readdirSync(dir)
+  const buttons = filesUnder(dir)
     .filter((file) => file.endsWith('.tsx'))
     .flatMap((file) =>
-      [...readFileSync(join(dir, file), 'utf8').matchAll(/<button\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
+      [...readFileSync(file, 'utf8').matchAll(/<(?:button|Button)\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
     )
-  const steppers = buttons.filter((button) => /\bbtn-square\b/.test(button.attributes))
+  const steppers = buttons.filter((button) => /\bsize=\"square\"/.test(button.attributes))
 
   it('finds the step buttons', () => {
     expect(steppers.length).toBeGreaterThanOrEqual(2)
@@ -106,7 +107,28 @@ describe('press and hold on step buttons', () => {
 
   it('never repeats a button that does more than take a small step', () => {
     for (const button of buttons.filter((candidate) => /\bdata-repeat\b/.test(candidate.attributes))) {
-      expect(button.attributes, `only step buttons may repeat (${button.file})`).toMatch(/\bbtn-square\b/)
+      expect(button.attributes, `only step buttons may repeat (${button.file})`).toMatch(/\bsize=\"square\"/)
+    }
+  })
+})
+
+/** The Lammy 10K rules: Lucide for icons, shadcn/ui parts for controls. Nothing drawn by hand, nothing bespoke. */
+describe('components and icons', () => {
+  const scripts = filesUnder(join(dir, '..')).filter((file) => file.endsWith('.tsx'))
+  const text = (file: string) => readFileSync(file, 'utf8')
+
+  it('draws no icon by hand', () => {
+    for (const file of scripts) expect(text(file), `${file} draws an svg by hand`).not.toMatch(/<svg\b|<path\b/)
+  })
+
+  it('takes its icons from Lucide', () => {
+    expect(text(join(dir, '..', 'kit', 'icons.tsx'))).toContain("from 'lucide-react'")
+  })
+
+  it('has no styled button or switch written from scratch', () => {
+    for (const file of scripts.filter((candidate) => !candidate.includes(join('kit', 'ui')))) {
+      expect(text(file), `${file} has a bare button styled as .btn`).not.toMatch(/<button\b[^>]*\bclassName=("[^"]*|\{[^}]*)\bbtn\b/s)
+      expect(text(file), `${file} has a hand-made switch`).not.toMatch(/role="switch"|role="tablist"/)
     }
   })
 })

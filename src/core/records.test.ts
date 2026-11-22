@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { contentFindings } from './check.ts'
-import { parseDeck } from './deck.ts'
-import { Matcher } from './matcher.ts'
-import { Memory } from './memory.ts'
-import { RECORD_GAP, spreadRecords, type Card } from './queue.ts'
-import { createScheduler } from './scheduler.ts'
-import { lessonLength, lessonPlan, lessonPool, statusOf } from './today.ts'
-import type { Deck } from './types.ts'
+import { contentFindings } from './sets/check.ts'
+import { parseDeck } from './sets/deck.ts'
+import { Matcher } from './answers/matcher.ts'
+import { Memory } from './study/memory.ts'
+import { RECORD_GAP, spreadRecords, type Card } from './study/queue.ts'
+import { createScheduler } from './study/scheduler.ts'
+import { lessonLength, lessonPlan, lessonPool, statusOf } from './study/today.ts'
+import type { Deck } from './sets/types.ts'
 
 /**
  * A set of records: facts written once, and the kinds of card made from

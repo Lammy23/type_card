@@ -1,4 +1,4 @@
-import type { Attempt } from '../core/types.ts'
+import type { Attempt } from '../core/sets/types.ts'
 import type { DeckOptions, Store } from './store.ts'
 
 /** Somewhere to keep one string, such as a localStorage key. */

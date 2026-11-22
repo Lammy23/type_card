@@ -1,4 +1,4 @@
-import type { PromptType } from '../core/types.ts'
+import type { PromptType } from '../core/sets/types.ts'
 import { imageRenderer } from './image.ts'
 import { latexRenderer } from './latex.ts'
 import { model3dRenderer } from './model3d.ts'

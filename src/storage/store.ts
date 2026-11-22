@@ -1,6 +1,6 @@
-import type { ItemEdit } from '../core/edit.ts'
-import type { Approved } from '../core/review.ts'
-import type { Attempt, NewOrder } from '../core/types.ts'
+import type { ItemEdit } from '../core/sets/edit.ts'
+import type { Approved } from '../core/study/review.ts'
+import type { Attempt, NewOrder } from '../core/sets/types.ts'
 
 /** Choices made for one set, kept in the vault beside its progress. Absent means the set's own default. */
 export interface DeckOptions {

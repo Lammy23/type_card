@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import type { SetFiles } from '../src/core/check.ts'
+import type { SetFiles } from '../src/core/sets/check.ts'
 
 /**
  * A set's folder on disk. A file is only found under the exact name it has,

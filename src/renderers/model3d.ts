@@ -1,4 +1,4 @@
-import type { Deck, Item } from '../core/types.ts'
+import type { Deck, Item } from '../core/sets/types.ts'
 import type { Stage3D } from './model3d-stage.ts'
 import { swaySeconds } from '../settings.ts'
 import type { PromptRenderer, RenderSlot } from './types.ts'

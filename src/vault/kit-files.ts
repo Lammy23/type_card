@@ -1,6 +1,6 @@
 import cli from 'virtual:typecard-cli'
-import { deckSchema, itemsSchema } from '../core/format.ts'
-import { formatReference } from '../core/reference.ts'
+import { deckSchema, itemsSchema } from '../core/format/format.ts'
+import { formatReference } from '../core/format/reference.ts'
 import { exampleFiles } from './examples.ts'
 
 /** Everything under the repository's kit/ folder, as text. */
