@@ -1115,8 +1115,8 @@ kbd {
   letter-spacing: 0.02em;
   min-height: 1.25em;
   max-width: 100%;
-  white-space: pre;
-  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .answer .typed {
@@ -2071,4 +2071,33 @@ td[data-tone='again'] {
 .check-table tr[data-waiting] th {
   box-shadow: inset 3px 0 0 var(--accent-ink);
   padding-left: 12px;
+}
+
+/* Expand a missed picture while its answer is corrected. */
+.carousel[data-expanded] {
+  --image-w: min(86vw, 600px);
+  --image-h: min(55vh, 400px);
+  --model-w: min(86vw, 600px);
+  --model-h: min(55vh, 400px);
+}
+
+.correction-picture {
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  vertical-align: middle;
+}
+
+.correction-picture[data-expanded] .prompt-image {
+  height: auto;
+  width: min(70vw, 360px);
+  max-height: 35vh;
+  object-fit: contain;
+}
+
+.correction-picture[data-expanded] .prompt-model {
+  width: min(70vw, 360px);
+  height: min(35vh, 260px);
 }

@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { withSvgSize } from '../src/core/svg.ts'
+import { withSvgSize } from '../src/core/sets/svg.ts'
 import { mediaNames, readNotes, readZip, unzstd } from './anki.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -141,7 +141,7 @@ const items = notes.map(([front, back]) => {
   // "Norway / Bouvet Island / Svalbard and Jan Mayen": one flag, several places.
   const [name, ...sharedWith] = back.split(' / ').map((part) => part.trim())
   // St for Saint, & for and and a leading The left out are not written here:
-  // the app's short-spelling rules (src/core/spelling.ts) apply them to every set.
+  // the app's short-spelling rules (src/core/answers/spelling.ts) apply them to every set.
   const answers = unique([name, ...(ALIASES[code] ?? []), ...sharedWith])
 
   const item = { id: code, answers, prompt: { type: 'image', src: `img/${file}` } }

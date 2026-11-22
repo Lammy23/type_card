@@ -1,5 +1,5 @@
-import type { Card } from '../core/queue.ts'
-import type { Deck, Stage } from '../core/types.ts'
+import type { Card } from '../core/study/queue.ts'
+import type { Deck, Stage } from '../core/sets/types.ts'
 
 /**
  * Where a prompt is being drawn. The three carousel positions come from the

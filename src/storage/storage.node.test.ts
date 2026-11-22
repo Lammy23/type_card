@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Attempt } from '../core/types.ts'
+import type { Attempt } from '../core/sets/types.ts'
 import { MemoryStore, type TextSlot } from './memory.ts'
 import { SqliteStore, type SqlDriver } from './sqlite.ts'
 

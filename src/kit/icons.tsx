@@ -1,4 +1,4 @@
-// From the Lammy 10K kit, ui/icons.tsx. Change it there and run npm run kit, never here.
+// This program's own icon set, originally from the Lammy 10K kit's ui/icons.tsx. One icon means one thing everywhere: a check is Done, a flag is Give up, a pencil is Edit, a bin is Delete.
 import './icons.css'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 

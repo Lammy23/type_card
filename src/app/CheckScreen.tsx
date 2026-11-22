@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { contentFindings } from '../core/check.ts'
-import type { ItemFields } from '../core/edit.ts'
-import type { Checking, Waiting } from '../core/review.ts'
-import type { CardType, Deck, FieldValue, Item, SetRecord } from '../core/types.ts'
-import { plural } from './format.ts'
-import { PromptView } from './PromptView.tsx'
+import { contentFindings } from '../core/sets/check.ts'
+import type { ItemFields } from '../core/sets/edit.ts'
+import type { Checking, Waiting } from '../core/study/review.ts'
+import type { CardType, Deck, FieldValue, Item, SetRecord } from '../core/sets/types.ts'
+import { plural } from './sets/format.ts'
+import { PromptView } from './study/PromptView.tsx'
 
 interface Props {
   deck: Deck

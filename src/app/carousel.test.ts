@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { SlotCard } from '../core/session.ts'
-import { deck } from '../core/testing.ts'
-import type { Item, Prompt } from '../core/types.ts'
+import type { SlotCard } from '../core/study/session.ts'
+import { deck } from '../core/study/testing.ts'
+import type { Item, Prompt } from '../core/sets/types.ts'
 import { getSettings, MODEL_SIZES, TEXT_SIZES, textScale, updateSettings } from '../settings.ts'
 import { problemWith, resolveShortcuts } from '../shortcuts.ts'
-import { centreOf, sharedScale, sizeKindOf, twinsOf } from './slides.ts'
+import { centreOf, sharedScale, sizeKindOf, twinsOf } from './study/slides.ts'
 
 const image: Prompt = { type: 'image', src: 'img/td.svg' }
 const words: Prompt = { type: 'text', src: 'W' }

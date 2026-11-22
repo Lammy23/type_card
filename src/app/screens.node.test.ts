@@ -15,10 +15,11 @@ const EXEMPT: Record<string, string> = {
 }
 
 const dir = join(import.meta.dirname, '.')
-const screens = readdirSync(dir)
+const filesUnder = (path: string): string[] => readdirSync(path, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? filesUnder(join(path, entry.name)) : [join(path, entry.name)])
+const screens = filesUnder(dir)
   .filter((file) => file.endsWith('.tsx'))
   .flatMap((file) => {
-    const source = readFileSync(join(dir, file), 'utf8')
+    const source = readFileSync(file, 'utf8')
     return [...source.matchAll(/<main\s+className="screen ([\w-]+)"([^>]*)>/g)].map((match) => ({
       file,
       name: match[1],
@@ -52,7 +53,7 @@ describe('keyboard navigation on every screen', () => {
  */
 describe('keyboard navigation in the settings panel', () => {
   it('can be walked with J and K', () => {
-    expect(readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
+    expect(readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
   })
 })
 
@@ -63,7 +64,7 @@ describe('keyboard navigation in the settings panel', () => {
  * would be in the panel and missing from the search.
  */
 describe('search in the settings panel', () => {
-  const source = readFileSync(join(dir, 'SettingsScreen.tsx'), 'utf8')
+  const source = readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')
 
   it('has a search, reached with Ctrl+F', () => {
     expect(source).toMatch(/<search className="settings-search">/)
@@ -87,10 +88,10 @@ describe('search in the settings panel', () => {
  * starts, opens, deletes or switches something must not.
  */
 describe('press and hold on step buttons', () => {
-  const buttons = readdirSync(dir)
+  const buttons = filesUnder(dir)
     .filter((file) => file.endsWith('.tsx'))
     .flatMap((file) =>
-      [...readFileSync(join(dir, file), 'utf8').matchAll(/<button\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
+      [...readFileSync(file, 'utf8').matchAll(/<button\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
     )
   const steppers = buttons.filter((button) => /\bbtn-square\b/.test(button.attributes))
 

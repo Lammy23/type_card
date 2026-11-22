@@ -80,7 +80,7 @@ async function build(name, work) {
     clue,
     explain,
   }))
-  // A set may say how near the view comes to a small part. See `closest` in src/core/types.ts.
+  // A set may say how near the view comes to a small part. See `closest` in src/core/sets/types.ts.
   const deck = { ...set.deck, scene: set.closest ? { src: 'scene.glb', closest: set.closest } : 'scene.glb', source: SOURCE }
 
   rmSync(out, { recursive: true, force: true })

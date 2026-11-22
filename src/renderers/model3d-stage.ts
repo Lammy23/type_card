@@ -18,7 +18,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import type { ModelView } from '../core/types.ts'
+import type { ModelView } from '../core/sets/types.ts'
 
 /**
  * The three.js half of the 3D renderer. It is loaded only when a set with a

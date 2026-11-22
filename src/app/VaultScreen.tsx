@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BusyButton } from './BusyButton.tsx'
+import { BusyButton } from './shared/BusyButton.tsx'
 import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
 
@@ -113,7 +113,7 @@ export function VaultScreen({ error, onOpen }: Props) {
           }}
         >
           <h2>Create a vault</h2>
-          <p className="note">A new folder with the example sets in it: flags of the world, times tables and element symbols.</p>
+          <p className="note">A new empty folder. You can add the starter example sets once it opens.</p>
           <label className="field">
             <span>Name</span>
             <input name="vault-name" autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} spellCheck={false} autoFocus={known.length === 0} />

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { deck, item } from '../core/testing.ts'
-import type { Attempt, Deck } from '../core/types.ts'
+import { deck, item } from '../core/study/testing.ts'
+import type { Attempt, Deck } from '../core/sets/types.ts'
 import { MemoryStore } from '../storage/memory.ts'
 import type { Vault } from '../vault/index.ts'
-import { approveDeck, changeOptions, checkingFor, openStudy } from './study.ts'
+import { approveDeck, changeOptions, checkingFor, openStudy } from './study/study.ts'
 
 /** A vault of these sets, kept in memory. `trusted` names the ones that are the app's own examples. */
 function vaultOf(decks: Deck[], store = new MemoryStore(), trusted: string[] = [], examples: string[] = trusted): Vault {
