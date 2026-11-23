@@ -230,6 +230,7 @@ export function Frame(props: Props) {
       if (moved.pointerId !== pointer) return
       width = clampWidth(sidebarWidth + moved.clientX - from)
       frame.style.gridTemplateColumns = columns(width)
+      frame.style.setProperty('--side-w', `${width}px`)
     }
     const end = (ended: PointerEvent) => {
       if (ended.pointerId !== pointer) return

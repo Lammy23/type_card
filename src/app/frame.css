@@ -192,8 +192,8 @@ tbody th {
   }
 
   /* Dragging the edge follows the pointer, with no easing behind it. */
-  .frame[data-dragging]:not([data-narrow]),
-  .frame[data-dragging]:not([data-narrow]) .side {
+  .frame[data-resizing]:not([data-narrow]),
+  .frame[data-resizing]:not([data-narrow]) .side {
     transition: none;
   }
 }
