@@ -598,11 +598,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
 
   // Walking the sections with the keyboard keeps the focus on the one that is open.
   useEffect(() => {
-    const current = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!current) return
-    // Focus moves only if it was in the sections already; the open one is brought into view either way, when they are a strip.
-    if (navRef.current?.contains(document.activeElement)) current.focus({ preventScroll: true })
-    current.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (navRef.current?.contains(document.activeElement)) navRef.current.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
   }, [section.id])
 
   return (
@@ -723,7 +719,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
         <header className="settings-head">
           <h2 id="settings-title">{section.title}</h2>
           {/* For the mouse. The keyboard has the key it names, so the arrows pass it by. */}
-          <Button variant="quiet" tabIndex={-1} aria-label="Close settings" onClick={onExit}>
+          <Button variant="quiet" tabIndex={-1} onClick={onExit}>
             Esc
           </Button>
         </header>

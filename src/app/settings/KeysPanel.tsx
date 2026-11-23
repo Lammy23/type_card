@@ -189,7 +189,7 @@ export function KeysPanel({ onClose }: { onClose: () => void }) {
         </Button>
       </header>
       <div className="keys-body" ref={bodyRef} tabIndex={-1}>
-        {/* The columns (one or two, by the room there is) are on a box of their own, as tall as it needs to be, so the list scrolls down and never sideways. */}
+        {/* The columns are on a box of their own, as tall as it needs to be, so the list scrolls down and never sideways. */}
         <div className="keys-columns">
           {sections.map((section) => (
             <section key={section.title} className="keys-group">

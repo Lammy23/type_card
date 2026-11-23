@@ -52,7 +52,7 @@ export function ShortcutsTable({ only }: { only?: readonly ShortcutId[] } = {}) 
   }
 
   return (
-    <div className="shortcuts-wrap">
+    <div className="scroll">
       <table className="shortcuts">
         <thead>
           <tr>
@@ -80,8 +80,8 @@ export function ShortcutsTable({ only }: { only?: readonly ShortcutId[] } = {}) 
                     </span>
                   )}
                 </th>
-                <td className="shortcut-where" data-label="Where">{shortcut.where}</td>
-                <td data-label="Key">
+                <td className="shortcut-where">{shortcut.where}</td>
+                <td>
                   <kbd className="shortcut-key">{isListening ? 'Press a key…' : describe(chord)}</kbd>
                 </td>
                 <td>

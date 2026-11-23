@@ -1152,7 +1152,6 @@ button.row-name:hover {
   align-content: start;
   padding: var(--s3) var(--s5) var(--s5);
   overflow: auto;
-  container: settings-body / inline-size;
 }
 
 /* Scrolling to the end of a panel does not carry on into what is behind it. */
@@ -1175,16 +1174,11 @@ button.row-name:hover {
 }
 
 .setting {
-  flex-wrap: wrap;
   gap: var(--s2) var(--s5);
   min-height: 44px;
   padding: var(--s2) 0;
   border-top: 1px solid var(--rule);
   border-bottom: 0;
-}
-
-.setting-text {
-  flex: 1 1 15rem;
 }
 
 .setting-text label,
@@ -1294,12 +1288,10 @@ button.row-name:hover {
   padding: var(--s4) var(--s5) 0;
   overflow: auto;
   outline: none;
-  container: keys-body / inline-size;
 }
 
 .keys-columns {
-  /* One column or two, by the room there is: a column is never narrower than 18rem. */
-  columns: 2 18rem;
+  columns: 2;
   column-gap: var(--s6);
 }
 
@@ -1347,13 +1339,6 @@ button.row-name:hover {
 /* A key the person can move to another. */
 .keys kbd[data-own] {
   border-style: dashed;
-}
-
-@container keys-body (max-width: 20rem) {
-  .keys-group dl > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s1);
-  }
 }
 
 .keys-foot {
@@ -1870,44 +1855,12 @@ button.row-name:hover {
     gap: var(--s1);
   }
 
-  /* Stacked: the search, then the sections as one strip, then the content. */
-  .settings {
-    width: calc(100vw - 2 * var(--s2));
-    height: calc(100dvh - 2 * var(--s2));
-  }
-
   .settings[data-state="open"] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: 120px minmax(0, 1fr);
   }
 
-  .settings-side {
-    grid-template-rows: auto auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .settings-nav {
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
-    grid-template-columns: none;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding-bottom: var(--s1);
-  }
-
-  .settings-body {
-    padding: var(--s3) var(--s3) var(--s4);
-  }
-
-  .keys {
-    width: calc(100vw - 2 * var(--s2));
-  }
-
-  .keys-head,
-  .keys-body,
-  .keys-foot {
-    padding-inline: var(--s3);
+  .keys-columns {
+    columns: 1;
   }
 
   .playbar-title {
