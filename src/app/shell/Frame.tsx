@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from '../shared/ContextMenu.tsx'
@@ -427,7 +427,7 @@ export function Frame(props: Props) {
 
   return (
     <div className="frame" ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
-       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={narrow ? undefined : { '--side-w': `${sidebarWidth}px`, gridTemplateColumns: columns(sidebarOpen ? sidebarWidth : 0) } as CSSProperties}>
       <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
       <WindowBar>
         <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>

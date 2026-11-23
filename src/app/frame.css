@@ -162,13 +162,40 @@ tbody th {
   grid-column: 1 / -1;
 }
 
-/* Put away with Ctrl+B: the pane has the whole width. */
-.frame[data-side='closed'] {
-  grid-template-columns: minmax(0, 1fr);
+/* Put away with Ctrl+B: the pane has the whole width. The sidebar stays in
+   place and slides out with the same motion as the drawer in a narrow window
+   (see --side-dur and --ease-out), while the column gives its width to the pane. */
+.frame {
+  --side-dur: 200ms;
 }
 
-.frame[data-side='closed'] .side {
-  display: none;
+.frame[data-side='closed']:not([data-narrow]) .side {
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+
+.frame:not([data-narrow]) .side {
+  width: var(--side-w, 228px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .frame:not([data-narrow]) {
+    transition: grid-template-columns var(--side-dur) var(--ease-out);
+  }
+
+  .frame:not([data-narrow]) .side {
+    transition: transform var(--side-dur) var(--ease-out), visibility 0s;
+  }
+
+  .frame[data-side='closed']:not([data-narrow]) .side {
+    transition: transform var(--side-dur) var(--ease-out), visibility 0s var(--side-dur);
+  }
+
+  /* Dragging the edge follows the pointer, with no easing behind it. */
+  .frame[data-dragging]:not([data-narrow]),
+  .frame[data-dragging]:not([data-narrow]) .side {
+    transition: none;
+  }
 }
 
 /* One column, never wider than the sidebar. Left to size itself, it grew to fit
@@ -1847,8 +1874,8 @@ button.row-name:hover {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .drawer[data-state='open'] { animation: drawer-in 180ms ease-out; }
-    .drawer[data-state='closed'] { animation: drawer-out 180ms ease-in; }
+    .drawer[data-state='open'] { animation: drawer-in var(--side-dur, 200ms) var(--ease-out); }
+    .drawer[data-state='closed'] { animation: drawer-out var(--side-dur, 200ms) var(--ease-out); }
   }
 
   .titlebar .wordmark {
