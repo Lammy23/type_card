@@ -13,6 +13,12 @@ const requestedPort = Number(process.env.TAURI_DEV_PORT)
 const pinnedPort = Number.isInteger(requestedPort) && requestedPort > 0
 const devPort = pinnedPort ? requestedPort : DEFAULT_DEV_PORT
 
+// Tauri sets TAURI_ENV_* for `beforeDevCommand`. Reaching here without the
+// launcher's port (`npx tauri dev`, `cargo tauri dev`) means the window will
+// load 1420 whatever Vite does, so moving to another port would show whatever
+// else owns 1420. Stop with Vite's own "port in use" error instead.
+const underTauri = process.env.TAURI_ENV_PLATFORM !== undefined
+
 export default defineConfig({
   // The version in package.json, for the About panel.
   define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '') },
@@ -25,7 +31,7 @@ export default defineConfig({
     // The desktop window loads this port. The launcher pins it; a plain
     // `npm run dev` moves on when something else already has it.
     port: devPort,
-    strictPort: pinnedPort,
+    strictPort: pinnedPort || underTauri,
     host: host || false,
     hmr: host ? { protocol: 'ws', host, port: devPort + 1 } : undefined,
     watch: { ignored: ['**/src-tauri/**'] },

@@ -7,15 +7,30 @@ import { createServer } from 'node:net'
  */
 export const DEFAULT_DEV_PORT = 1420
 
-/** Whether nothing on this computer is listening on `port`. */
-export function portIsFree(port: number): Promise<boolean> {
+/** Whether `host` has nothing listening on `port`. A host this computer cannot bind counts as free. */
+function hostIsFree(port: number, host?: string): Promise<boolean> {
   return new Promise((resolve) => {
     const server = createServer()
     // A probe is not a listener: it never accepts a connection.
     server.unref()
-    server.once('error', () => resolve(false))
-    server.listen(port, () => server.close(() => resolve(true)))
+    server.once('error', (error: NodeJS.ErrnoException) => {
+      resolve(error.code === 'EADDRNOTAVAIL' || error.code === 'EAFNOSUPPORT')
+    })
+    server.listen(port, host, () => server.close(() => resolve(true)))
   })
+}
+
+/**
+ * Whether nothing on this computer is listening on `port`. Probing only the
+ * wildcard address is not enough: on macOS and Windows another program bound
+ * to just 127.0.0.1 or ::1 does not stop it, yet it is the address `localhost`
+ * (and so the window) reaches. So every address the window may use is probed.
+ */
+export async function portIsFree(port: number): Promise<boolean> {
+  for (const host of [undefined, '127.0.0.1', '::1']) {
+    if (!(await hostIsFree(port, host))) return false
+  }
+  return true
 }
 
 /**

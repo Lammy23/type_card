@@ -49,6 +49,19 @@ describe('the desktop port', () => {
     for (let port = taken + 1; port < found; port += 1) expect(await portIsFree(port)).toBe(false)
   })
 
+  it('sees a program that only listens on the loopback address', async () => {
+    const taken = await new Promise<number>((resolve, reject) => {
+      const server = createServer()
+      server.once('error', reject)
+      server.listen(0, '127.0.0.1', () => {
+        open.push(server)
+        resolve((server.address() as { port: number }).port)
+      })
+    })
+    expect(await portIsFree(taken)).toBe(false)
+    expect(await findFreePort(taken)).toBeGreaterThan(taken)
+  })
+
   it('says so when every port in the range is taken', async () => {
     const taken = await occupy()
     await expect(findFreePort(taken, taken)).rejects.toThrow(`No free port from ${taken} to ${taken}.`)
