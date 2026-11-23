@@ -14,6 +14,8 @@ npm install
 npm run tauri dev
 ```
 
+The window loads the app on port 1420, or on the next free port when another program already has 1420.
+
 ## How studying works
 
 There are four ways to study a set. All of them are typing.

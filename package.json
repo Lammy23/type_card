@@ -17,7 +17,7 @@
     "typecard": "node cli/typecard.ts",
     "format-docs": "node tools/write-format.ts",
     "bundle-node": "node tools/bundle-node.ts",
-    "tauri": "tauri",
+    "tauri": "node tools/tauri.ts",
     "kit": "node ../lammy_10k/sync.mjs ."
   },
   "dependencies": {

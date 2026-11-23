@@ -1,9 +1,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { cliBundle } from './tools/bundle-cli.ts'
+import { DEFAULT_DEV_PORT } from './tools/dev-port.ts'
 
 // Tauri sets this when the dev server has to be reachable from another device.
 const host = process.env.TAURI_DEV_HOST
+
+// `npm run tauri dev` picks a free port, starting at 1420, and tells Vite and
+// Tauri the same number. A plain `npm run dev` leaves it unset and may take
+// the next free port by itself.
+const requestedPort = Number(process.env.TAURI_DEV_PORT)
+const pinnedPort = Number.isInteger(requestedPort) && requestedPort > 0
+const devPort = pinnedPort ? requestedPort : DEFAULT_DEV_PORT
 
 export default defineConfig({
   // The version in package.json, for the About panel.
@@ -14,11 +22,12 @@ export default defineConfig({
   // Keep Rust compiler output visible when Vite starts under `tauri dev`.
   clearScreen: false,
   server: {
-    // Tauri's devUrl points at this port, so fail instead of picking another one.
-    port: 1420,
-    strictPort: true,
+    // The desktop window loads this port. The launcher pins it; a plain
+    // `npm run dev` moves on when something else already has it.
+    port: devPort,
+    strictPort: pinnedPort,
     host: host || false,
-    hmr: host ? { protocol: 'ws', host, port: 1421 } : undefined,
+    hmr: host ? { protocol: 'ws', host, port: devPort + 1 } : undefined,
     watch: { ignored: ['**/src-tauri/**'] },
   },
 
@@ -28,8 +37,9 @@ export default defineConfig({
   },
 
   test: {
-    // The core has no DOM, so its tests run in plain Node.
+    // The core has no DOM, so its tests run in plain Node. The launcher's
+    // tests need only sockets, which Node has.
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
   },
 })
