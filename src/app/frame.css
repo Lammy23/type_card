@@ -1855,13 +1855,18 @@ button.row-name:hover {
   }
 
   .drawer[data-modal-content] {
-    inset: 0 auto 0 0;
+    inset: var(--titlebar) auto 0 0;
     margin: 0;
     width: min(280px, 85vw);
-    height: 100dvh;
+    height: calc(100dvh - var(--titlebar));
     max-height: none;
     outline: none;
   }
+
+  /* The drawer and its scrim start under the titlebar, so the toggle stays where it is and stays clickable
+     (Radix makes the page outside a modal inert, so the bar opts back in). */
+  .drawer-overlay { top: var(--titlebar); }
+  .frame[data-narrow] > .titlebar { pointer-events: auto; position: relative; z-index: 101; }
 
   .drawer .side { height: 100%; }
   .drawer .side-edge { display: none; }

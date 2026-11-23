@@ -449,6 +449,8 @@ export function Frame(props: Props) {
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay className="dialog-overlay drawer-overlay" />
             <DialogPrimitive.Content className="drawer" data-modal-content="" aria-modal="true" aria-describedby={undefined}
+              onPointerDownOutside={(event) => { if (toggleRef.current?.contains(event.target as Node)) event.preventDefault() }}
+              onFocusOutside={(event) => { if (toggleRef.current?.contains(event.target as Node)) event.preventDefault() }}
               onCloseAutoFocus={(event) => { event.preventDefault(); toggleRef.current?.querySelector<HTMLButtonElement>('button')?.focus() }}>
               <DialogPrimitive.Title className="drawer-title">Sets</DialogPrimitive.Title>
               {sidebar}
