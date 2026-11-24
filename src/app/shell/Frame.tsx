@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
 import { menuPoint, type MenuPoint } from '../shared/ContextMenu.tsx'
@@ -230,6 +230,7 @@ export function Frame(props: Props) {
       if (moved.pointerId !== pointer) return
       width = clampWidth(sidebarWidth + moved.clientX - from)
       frame.style.gridTemplateColumns = columns(width)
+      frame.style.setProperty('--side-w', `${width}px`)
     }
     const end = (ended: PointerEvent) => {
       if (ended.pointerId !== pointer) return
@@ -427,7 +428,7 @@ export function Frame(props: Props) {
 
   return (
     <div className="frame" ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
-       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={!narrow && sidebarOpen ? { gridTemplateColumns: columns(sidebarWidth) } : undefined}>
+       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={narrow ? undefined : { '--side-w': `${sidebarWidth}px`, gridTemplateColumns: columns(sidebarOpen ? sidebarWidth : 0) } as CSSProperties}>
       <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
       <WindowBar>
         <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
@@ -448,6 +449,8 @@ export function Frame(props: Props) {
           <DialogPrimitive.Portal>
             <DialogPrimitive.Overlay className="dialog-overlay drawer-overlay" />
             <DialogPrimitive.Content className="drawer" data-modal-content="" aria-modal="true" aria-describedby={undefined}
+              onPointerDownOutside={(event) => { if (toggleRef.current?.contains(event.target as Node)) event.preventDefault() }}
+              onFocusOutside={(event) => { if (toggleRef.current?.contains(event.target as Node)) event.preventDefault() }}
               onCloseAutoFocus={(event) => { event.preventDefault(); toggleRef.current?.querySelector<HTMLButtonElement>('button')?.focus() }}>
               <DialogPrimitive.Title className="drawer-title">Sets</DialogPrimitive.Title>
               {sidebar}
