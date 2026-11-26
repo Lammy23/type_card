@@ -13,10 +13,15 @@ export function carryDialogFocus(target: Element | null) {
 
 /**
  * Where the focus goes when a dialog or a menu closes: back to where it was.
- * If that is gone and nothing else modal is open, it goes to the element the
- * program marks with `data-focus-home`, if it marks one.
+ * If what was done on the way out has already put it somewhere else, such as a
+ * command from Find that goes to a field, it stays there. If where it was is
+ * gone and nothing else modal is open, it goes to the element the program marks
+ * with `data-focus-home`, if it marks one.
  */
 export function restoreFocus(before: Element | null, closing: EventTarget | null) {
+  const now = document.activeElement
+  // This runs after the dialog has gone, so the focus may have been placed on purpose since.
+  if (now && now !== document.body && !(closing instanceof Node && closing.contains(now))) return
   const other = [...document.querySelectorAll<HTMLElement>('[data-modal-content]')].findLast((node) => node !== closing)
   if (before instanceof HTMLElement && before !== document.body && before.isConnected && (!other || other.contains(before))) before.focus()
   else if (!other) document.querySelector<HTMLElement>('[data-focus-home]')?.focus()
@@ -35,7 +40,8 @@ export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEsc
   return (
     <DialogPrimitive.Root open>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="dialog-overlay" />
+        {/* A press on the dimmed window leaves the focus in the dialog, so its keys go on working. */}
+        <DialogPrimitive.Overlay className="dialog-overlay" onMouseDown={(event) => event.preventDefault()} />
         <DialogPrimitive.Content
           {...props}
           ref={ref}
