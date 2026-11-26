@@ -3,9 +3,9 @@ import { savedProgress, type SavedSession } from '../../core/study/session.ts'
 import type { Checking } from '../../core/study/review.ts'
 import { lessonLength, type DeckStatus } from '../../core/study/today.ts'
 import type { Deck, Stage } from '../../core/sets/types.ts'
-import { BusyButton } from '../shared/BusyButton.tsx'
+import { BusyButton } from '../../lammy-kit/BusyButton.tsx'
 import { plural } from './format.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 /** Something the app has to say or offer, with what can be done about it. */
 export interface Notice {

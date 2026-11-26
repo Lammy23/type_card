@@ -5,7 +5,7 @@ import type { Checking, Waiting } from '../core/study/review.ts'
 import type { CardType, Deck, FieldValue, Item, SetRecord } from '../core/sets/types.ts'
 import { plural } from './sets/format.ts'
 import { PromptView } from './study/PromptView.tsx'
-import { Button } from '../kit/ui/button.tsx'
+import { Button } from '../lammy-kit/ui/button.tsx'
 
 interface Props {
   deck: Deck

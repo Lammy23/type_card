@@ -1,11 +1,10 @@
-import { Dialog } from '../../kit/ui/dialog.tsx'
+import { KeysPanel as KitKeysPanel, type KeySection } from '../../lammy-kit/KeysPanel.tsx'
 import { useRef } from 'react'
 import { shortcuts } from '../../settings.ts'
 import { chordOf, describe, HELP_CHORDS, QUIT_CHORD, SHORTCUTS, SIDEBAR_CHORD, type ShortcutId } from '../../shortcuts.ts'
 import { canCompact } from '../shell/compact.ts'
 import { canZoom } from '../shell/zoom.ts'
 import { useSettings } from './SettingsScreen.tsx'
-import { Button } from '../../kit/ui/button.tsx'
 
 /** A part of the app with keys of its own. */
 type Place = 'frame' | 'set' | 'play' | 'summary' | 'edit' | 'panel'
@@ -154,7 +153,6 @@ function placeNow(): Place | null {
  */
 export function KeysPanel({ onClose }: { onClose: () => void }) {
   useSettings()
-  const bodyRef = useRef<HTMLDivElement>(null)
   // Read once, before this panel is itself the thing on screen.
   const here = useRef<Place | null | undefined>(undefined)
   if (here.current === undefined) here.current = placeNow()
@@ -163,66 +161,26 @@ export function KeysPanel({ onClose }: { onClose: () => void }) {
   // This place's keys, then the ones that work everywhere, then the rest.
   // A set is in the frame, so the frame's keys come straight after its own.
   const rank = (section: Section) => (section.place === null ? 2 : section.place === place ? 0 : place === 'set' && section.place === 'frame' ? 1 : 3)
-  const sections = keySections(shortcuts()).sort((a, b) => rank(a) - rank(b))
+  const ordered = keySections(shortcuts()).sort((a, b) => rank(a) - rank(b))
+  const sections: KeySection[] = ordered.map((section) => ({
+    title: section.title,
+    here: section.place !== null && section.place === place,
+    rows: section.rows,
+  }))
 
   return (
-    <Dialog
-      initialFocus='.keys-body' onDismiss={onClose}
-      className="keys"
-      aria-labelledby="keys-title"
-      onKeyDown={(event) => {
+    <KitKeysPanel
+      sections={sections}
+      onClose={onClose}
+      footer={
+        <>
+          <kbd data-own>Key</kbd> can be moved to another key in Settings, under Shortcuts
+        </>
+      }
+      closesOn={(event) => {
         const chord = chordOf(event.nativeEvent)
-        if (event.key === 'Escape' || event.key === '?' || (chord && HELP_CHORDS.includes(chord))) {
-          event.preventDefault()
-          onClose()
-        } else if (!event.ctrlKey && !event.altKey && !event.metaKey && (event.key === 'j' || event.key === 'k')) {
-          bodyRef.current?.scrollBy({ top: event.key === 'j' ? 80 : -80 })
-        }
-        // What is behind has its own keys. None of them should reach it while this is open.
-        event.stopPropagation()
+        return event.key === 'Escape' || event.key === '?' || (chord !== null && HELP_CHORDS.includes(chord))
       }}
-    >
-      <header className="keys-head">
-        <h2 id="keys-title">Keys</h2>
-        <Button variant="quiet" onClick={onClose}>
-          Esc
-        </Button>
-      </header>
-      <div className="keys-body" ref={bodyRef} tabIndex={-1}>
-        {/* The columns (one or two, by the room there is) are on a box of their own, as tall as it needs to be, so the list scrolls down and never sideways. */}
-        <div className="keys-columns">
-          {sections.map((section) => (
-            <section key={section.title} className="keys-group">
-              <h3 className="eyebrow">
-                {section.title}
-                {section.place !== null && section.place === place && <span className="keys-here">where you are</span>}
-              </h3>
-              <dl>
-                {section.rows.map((row) => (
-                  <div key={`${row.keys.flat().join(' ')} ${row.does}`}>
-                    <dt>
-                      {row.keys.map((way, index) => (
-                        <span key={way.join(' ')} className="keys-way">
-                          {index > 0 && <span className="keys-or">or</span>}
-                          {way.map((cap) => (
-                            <kbd key={cap} data-own={row.own || undefined}>
-                              {cap}
-                            </kbd>
-                          ))}
-                        </span>
-                      ))}
-                    </dt>
-                    <dd>{row.does}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
-      </div>
-      <footer className="keys-foot">
-        <kbd data-own>Key</kbd> can be moved to another key in Settings, under Shortcuts
-      </footer>
-    </Dialog>
+    />
   )
 }

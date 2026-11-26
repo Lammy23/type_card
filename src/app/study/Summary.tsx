@@ -3,7 +3,7 @@ import type { Outcome, Rating } from '../../core/sets/types.ts'
 import { PromptView } from './PromptView.tsx'
 import { MISS_PENALTY_MS } from '../../core/study/runs.ts'
 import { formatClock, formatDue, formatDuration, formatPercent, formatSpeed, plural } from '../sets/format.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 /** What the summary offers next. Enter runs the primary, N the secondary. */
 export interface SummaryActions {

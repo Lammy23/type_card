@@ -1,11 +1,11 @@
-import { NativeSelect } from '../../kit/ui/native-select.tsx'
-import { Input } from '../../kit/ui/input.tsx'
+import { NativeSelect } from '../../lammy-kit/ui/native-select.tsx'
+import { Input } from '../../lammy-kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { freshId, joinAnswers, judge, openSet, splitAnswers, withList, type SetSource } from '../../core/sets/set-edit.ts'
 import { MODEL_VIEWS, type Deck, type FieldKind } from '../../core/sets/types.ts'
-import { IconButton } from '../../kit/icons.tsx'
+import { IconButton } from '../../lammy-kit/icons.tsx'
 import { plural } from './format.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 type Json = Record<string, unknown>
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)

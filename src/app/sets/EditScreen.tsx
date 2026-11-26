@@ -1,12 +1,12 @@
-import { Input } from '../../kit/ui/input.tsx'
+import { Input } from '../../lammy-kit/ui/input.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { kindOf } from '../../core/answers/alternatives.ts'
 import { canEditPrompt, draftOf, editFrom, withEdit, type ItemEdit, type ItemFields } from '../../core/sets/edit.ts'
 import type { Deck, Item } from '../../core/sets/types.ts'
-import { Confirm } from '../shared/Confirm.tsx'
+import { Confirm } from '../../lammy-kit/Confirm.tsx'
 import { PromptView } from '../study/PromptView.tsx'
-import { Switch } from '../../kit/ui/switch.tsx'
-import { Button } from '../../kit/ui/button.tsx'
+import { Switch } from '../../lammy-kit/ui/switch.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 interface Props {
   deck: Deck

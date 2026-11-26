@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { componentColours, fontFamilies, listProblems, literalColours, pointerCursor, remoteRequests, type Source, transitionAll, unnamedIconButtons, windowPermissions, windowScroll } from '../../kit/checks.ts'
+import { componentColours, fontFamilies, listProblems, literalColours, pointerCursor, remoteRequests, type Source, transitionAll, unnamedIconButtons, windowPermissions, windowScroll } from '../../checks.ts'
 
 /**
  * The rules that make the app a desktop program and not a page, and the ones
  * that keep its colours and fonts in the theme. They are written down in the
  * lammy-10k skill, and most are checked by this program's own checks
- * (src/kit/checks.ts, originally from the old kit). The few below them are
+ * (src/checks.ts, originally from the old kit). The few below them are
  * this program's own.
  */
 const root = join(import.meta.dirname, '../../..')
@@ -29,14 +29,14 @@ const none = (problems: ReturnType<typeof literalColours>) => expect(listProblem
 
 describe('the house rules the kit checks', () => {
   it('finds the stylesheets and the scripts', () => {
-    expect(sheets.map(({ file }) => file)).toEqual(expect.arrayContaining(['src/app/styles.css', 'src/app/frame.css', 'src/kit/icons.css']))
+    expect(sheets.map(({ file }) => file)).toEqual(expect.arrayContaining(['src/app/styles.css', 'src/app/frame.css', 'src/lammy-kit/icons.css']))
     expect(scripts.length).toBeGreaterThan(40)
   })
 
   // The themes are data: theme.ts is where their colours and faces are written.
   // A mask is black where the picture shows, which is not a colour of the app's.
-  it('names colour only in the theme tokens', () => none([...literalColours(sheets, [/transparent, #000/]), ...componentColours(scripts.filter(({ file }) => file !== 'src/theme.ts'))]))
-  it('names fonts only in the font tokens', () => none(fontFamilies(sheets, scripts.filter(({ file }) => file !== 'src/theme.ts'))))
+  it('names colour only in the theme tokens', () => none([...literalColours(sheets, [/transparent, #000/]), ...componentColours(scripts.filter(({ file }) => file !== 'src/theme.ts' && file !== 'src/lammy-kit/theme.ts'))]))
+  it('names fonts only in the font tokens', () => none(fontFamilies(sheets, scripts.filter(({ file }) => file !== 'src/theme.ts' && file !== 'src/lammy-kit/theme.ts'))))
   // The app has no links to the web drawn as links, so the pointing hand is nowhere.
   it('never shows the pointing hand', () => none(pointerCursor(sheets)))
   it('names what a transition changes', () => none(transitionAll(sheets)))
@@ -48,18 +48,18 @@ describe('the house rules the kit checks', () => {
 
 describe('the window', () => {
   it('is dragged by its bar', () => {
-    expect(read('shell/WindowBar.tsx')).toMatch(/<header className=.*titlebar.* data-tauri-drag-region>/)
+    expect(read('../lammy-kit/WindowBar.tsx')).toMatch(/<header className=.*titlebar.* data-tauri-drag-region>/)
   })
 
   it('has a bar on every screen that takes the whole of it', () => {
     // The frame and a session draw their own. Everything else is wrapped in a Window.
-    expect(read('shell/Frame.tsx')).toContain('<WindowBar>')
-    expect(read('study/PlayScreen.tsx')).toContain('<WindowBar className="playbar">')
+    expect(read('shell/Frame.tsx')).toContain('<KitFrame')
+    expect(read('study/PlayScreen.tsx')).toContain('<WindowBar')
     const app = read('shell/App.tsx')
     for (const screen of ['<VaultScreen', '<main className="screen splash">']) {
       const at = app.indexOf(screen)
       expect(at, `${screen} is in App.tsx`).toBeGreaterThan(-1)
-      expect(app.slice(Math.max(0, at - 40), at), `${screen} is inside a Window`).toContain('<Window>')
+      expect(app.slice(Math.max(0, at - 120), at), `${screen} is inside a Window`).toContain('<Window')
     }
   })
 

@@ -24,7 +24,7 @@
     },
     {
       "path": "lammy-10k/SKILL.md",
-      "sha": "b5bb627ab12c40e90d638fba1b9bcd9e9c71cfef6ebad0f32b325531f56df66b"
+      "sha": "a2efd285153f72a3555d3d75bc7d7e781db07a31ae86ddf25a8be397c6cd7457"
     },
     {
       "path": "web-design-guidelines/SKILL.md",
@@ -33,6 +33,96 @@
     {
       "path": "web-design-guidelines/guidelines-snapshot.md",
       "sha": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234"
+    }
+  ],
+  "components": [
+    {
+      "path": "src/lammy-kit/BusyButton.tsx",
+      "sha": "a818b14aa9758bb16569e8e01f02afc5e5a32b628f2d5019d7ff6bbcd28e0d3f"
+    },
+    {
+      "path": "src/lammy-kit/Confirm.tsx",
+      "sha": "cae919cc0eaaf1fd9480dd1f6ad741b009660cc557db6ba65598a46dcb83661a"
+    },
+    {
+      "path": "src/lammy-kit/ContextMenu.tsx",
+      "sha": "d44352e9bbf1eecdb8d2c6ecf8f72ccbb6a079e8c46402d9575b7cab43ffcd52"
+    },
+    {
+      "path": "src/lammy-kit/Frame.tsx",
+      "sha": "48b9104a07617b31cc6a7b85d3026d3a02d213a419ac5c29c7efa1fb9313608a"
+    },
+    {
+      "path": "src/lammy-kit/KeysPanel.tsx",
+      "sha": "09fcb027a2639456396b4abd6b4f1c7e9420ae096203e702a55a5752563e9aaf"
+    },
+    {
+      "path": "src/lammy-kit/Palette.tsx",
+      "sha": "7e9716df0f6012988f8b4bf82ac72eb51280c316faf9859d0b734d281e765ec5"
+    },
+    {
+      "path": "src/lammy-kit/Stepper.tsx",
+      "sha": "65357fda5acd13050b5603eadad50bd2fb9b7f9261af3b47eee228b215277fe6"
+    },
+    {
+      "path": "src/lammy-kit/WindowBar.tsx",
+      "sha": "63894aa667741d5a8d7f44530254e3b85e0fb6349fc8ce3ea2f0fc9c853e12b2"
+    },
+    {
+      "path": "src/lammy-kit/hold.ts",
+      "sha": "498189c6edcaf1e9dd9c47e32a58cfe738bbe5a246fc0aca966ecdf36bb7229d"
+    },
+    {
+      "path": "src/lammy-kit/icons.css",
+      "sha": "72f491b5f63440819aeb69634e67db39f62b92ffddbc6ae9d0c791473c44be7e"
+    },
+    {
+      "path": "src/lammy-kit/icons.tsx",
+      "sha": "1bd9df3899e90a71afaea89470309a766014304f0abb807ba5685c871b564fa3"
+    },
+    {
+      "path": "src/lammy-kit/platform.ts",
+      "sha": "5e0f32c83f82636178bcce938f653d4283c13174e1b7ea560ec61298ad3dc1dd"
+    },
+    {
+      "path": "src/lammy-kit/theme.css",
+      "sha": "7b16ba8bd7340c74e9488c7d6d77e1fa12a3ee6b06d844391c2e6b98b9b2c873"
+    },
+    {
+      "path": "src/lammy-kit/theme.ts",
+      "sha": "b8a1856bb71cce7470e5163701792407653638d3be4cd6bf83ce43b1652b14eb"
+    },
+    {
+      "path": "src/lammy-kit/ui/button.tsx",
+      "sha": "e0a6394ebd6c877e21defc411ea58e93b49bfa812116397d91b59a6610a57984"
+    },
+    {
+      "path": "src/lammy-kit/ui/dialog.tsx",
+      "sha": "e91b8187d2cc5615a29afe23bfc95e7935fd5ed4c78e0b245d5761f60dbec889"
+    },
+    {
+      "path": "src/lammy-kit/ui/dropdown-menu.tsx",
+      "sha": "eee60c9b2d62b1f7e2802207ea4eb052039dfa35e7a17402e98689aade23dfe2"
+    },
+    {
+      "path": "src/lammy-kit/ui/input.tsx",
+      "sha": "3a0ab7913694c7a4069e50c06c55bf80b0747bcedf2a4518372ce27fc67b7149"
+    },
+    {
+      "path": "src/lammy-kit/ui/native-select.tsx",
+      "sha": "c734af3b2b9353ad7321a0c9fc37705e16e937f8b3827f01bd091986a4ce074d"
+    },
+    {
+      "path": "src/lammy-kit/ui/slider.tsx",
+      "sha": "b4c3778e57edff61ea13f4ec6e872e434538834752906ed8fa118207da07795c"
+    },
+    {
+      "path": "src/lammy-kit/ui/switch.tsx",
+      "sha": "7839186fa8cd732363c79f48ca861cbd0d2f945871704cc67a86f4b59a6f7f89"
+    },
+    {
+      "path": "src/lammy-kit/ui/tabs.tsx",
+      "sha": "0728aaeb0c9c29778809a5831607827e6cecba213fc1cb7af19d2c74c1c6b396"
     }
   ]
 }

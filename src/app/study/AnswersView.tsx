@@ -3,7 +3,7 @@ import { kindOf, type AlternativeKind } from '../../core/answers/alternatives.ts
 import type { Deck, Item } from '../../core/sets/types.ts'
 import { PromptView } from './PromptView.tsx'
 import { allAnswers } from './study.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 interface Props {
   deck: Deck

@@ -1,15 +1,17 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { getSettings, SIDEBAR_WIDTH, updateSettings } from '../../settings.ts'
 import { canCompact, setCompact, useCompact } from './compact.ts'
-import { menuPoint, type MenuPoint } from '../shared/ContextMenu.tsx'
+import { menuPoint, type MenuPoint } from '../../lammy-kit/ContextMenu.tsx'
 import { foldedGroups, groupId, groupOf, isFolded, keepFoldedGroups, sidebarOrder, sidebarTree } from '../sets/folders.ts'
 import { firstControl, isEditing, markResting } from './keys.ts'
-import { Icon, IconButton } from '../../kit/icons.tsx'
+import { Icon, IconButton } from '../../lammy-kit/icons.tsx'
 import { useSettings } from '../settings/SettingsScreen.tsx'
 import { setMuted, useMuted } from '../study/sound.ts'
-import { WindowBar, Wordmark } from './WindowBar.tsx'
+import { Frame as KitFrame } from '../../lammy-kit/Frame.tsx'
+import { Wordmark } from '../../lammy-kit/WindowBar.tsx'
+import { isDesktop } from '../../vault/index.ts'
 import { resetZoom } from './zoom.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 
 /** One line of the sidebar: Today, or a set. */
@@ -301,6 +303,7 @@ export function Frame(props: Props) {
       type="button"
       className="navrow"
       aria-current={open === id ? 'page' : undefined}
+      data-focus-home={open === id ? '' : undefined}
       onPointerDown={id === TODAY ? undefined : (event) => startDrag(event, id, name)}
       onClick={() => {
         if (!dragged.current) { onOpen(id); if (narrow) setDrawerOpen(false) }
@@ -330,6 +333,7 @@ export function Frame(props: Props) {
         type="button"
         className="navrow navrow-group"
         aria-current={open === id ? 'page' : undefined}
+        data-focus-home={open === id ? '' : undefined}
         aria-expanded={!shut}
         data-drop={group.name}
         data-over={drag?.over === group.name || undefined}
@@ -427,23 +431,55 @@ export function Frame(props: Props) {
   )
 
   return (
-    <div className="frame" ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
-       data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={narrow ? undefined : { '--side-w': `${sidebarWidth}px`, gridTemplateColumns: columns(sidebarOpen ? sidebarWidth : 0) } as CSSProperties}>
-      <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
-      <WindowBar>
-        <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
-          <Button variant="chrome" className="icon-btn" aria-label={shown ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={shown} title="Ctrl+B" onClick={toggle}>
-            <Icon name="sidebar" />
+    <KitFrame
+      ref={frameRef} tabIndex={-1} role="region" aria-label="Sets"
+      data-side={shown ? 'open' : 'closed'} data-narrow={narrow || undefined} data-dragging={drag ? '' : undefined} style={narrow ? undefined : { '--side-w': `${sidebarWidth}px`, gridTemplateColumns: columns(sidebarOpen ? sidebarWidth : 0) } as CSSProperties}
+      desktop={isDesktop}
+      bar={
+        <>
+          <div ref={toggleRef} className="titlebar-start" data-tauri-drag-region>
+            <Button variant="chrome" className="icon-btn" aria-label={shown ? 'Hide the sidebar' : 'Show the sidebar'} aria-pressed={shown} title="Ctrl+B" onClick={toggle}>
+              <Icon name="sidebar" />
+            </Button>
+            <Wordmark name="Type Card" />
+          </div>
+          <Button variant="chrome" type="button" className="command" onClick={onPalette}>
+            <span>Go to or run</span>
+            <span className="keyhint">Ctrl+P</span>
           </Button>
-          <Wordmark />
-        </div>
-        <Button variant="chrome" type="button" className="command" onClick={onPalette}>
-          <span>Go to or run</span>
-          <span className="keyhint">Ctrl+P</span>
-        </Button>
-        <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" onClick={onSettings} />
-      </WindowBar>
-
+          <IconButton icon="settings" label="Settings" keys="Ctrl+," className="icon-btn titlebar-settings" onClick={onSettings} />
+        </>
+      }
+      status={
+        <>
+          <span title={vaultPath ?? undefined}>{vaultName}</span>
+          <span>{dueTotal} due</span>
+          <span>
+            {newDone} of {newLimit} new today
+          </span>
+          {saveError && (
+            <span className="status-problem" role="alert">
+              Progress could not be saved: {saveError}
+            </span>
+          )}
+          {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}
+          {zoom !== 100 && (
+            <Button variant="chrome" type="button" title="Back to 100% (Ctrl+0)" onClick={resetZoom}>
+              Zoom {zoom}%
+            </Button>
+          )}
+          <Button variant="chrome" type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
+            Sound {muted ? 'off' : 'on'}
+          </Button>
+          {canCompact && (
+            <Button variant="chrome" type="button" aria-pressed={compact} onClick={() => void setCompact(!compact)}>
+              Compact
+            </Button>
+          )}
+        </>
+      }
+    >
+      <span className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
       {narrow ? (
         <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
           <DialogPrimitive.Portal>
@@ -462,38 +498,6 @@ export function Frame(props: Props) {
       <div className="pane" ref={paneRef}>
         {children}
       </div>
-
-      <footer className="status">
-        <span title={vaultPath ?? undefined}>{vaultName}</span>
-        <span>{dueTotal} due</span>
-        <span>
-          {newDone} of {newLimit} new today
-        </span>
-        {saveError && (
-          <span className="status-problem" role="alert">
-            Progress could not be saved: {saveError}
-          </span>
-        )}
-        <span className="status-gap" />
-        {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}
-        {zoom !== 100 && (
-          <Button variant="chrome" type="button" title="Back to 100% (Ctrl+0)" onClick={resetZoom}>
-            Zoom {zoom}%
-          </Button>
-        )}
-        <Button variant="chrome" type="button" aria-pressed={!muted} onClick={() => setMuted(!muted)}>
-          Sound {muted ? 'off' : 'on'}
-        </Button>
-        {canCompact && (
-          <Button variant="chrome" type="button" aria-pressed={compact} onClick={() => void setCompact(!compact)}>
-            Compact
-          </Button>
-        )}
-        {/* The maker's mark, small and in a corner, as on everything else of theirs. */}
-        <span className="mark" translate="no" title="Made by Lammy 10K">
-          10K
-        </span>
-      </footer>
-    </div>
+    </KitFrame>
   )
 }

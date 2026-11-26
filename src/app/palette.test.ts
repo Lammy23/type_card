@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matching, type Command } from './shared/Palette.tsx'
+import { matching, type Command } from '../lammy-kit/Palette.tsx'
 
 const command = (label: string): Command => ({ label, run: () => {} })
 const COMMANDS = ['Open: Today', 'Learn: Flags of the world', 'Speedrun: Flags of the world', 'Speedrun: Solid shapes', 'Settings'].map(command)

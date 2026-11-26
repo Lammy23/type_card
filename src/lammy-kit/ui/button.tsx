@@ -1,5 +1,6 @@
-// The shadcn/ui Button, this program's own copy. It carries the house look through the
-// program's tokens in styles.css (.btn and its variants) in place of Tailwind classes.
+// From the Lammy 10K kit. Change it there, not here.
+// The shadcn/ui Button, the kit's copy. It carries the house look through the
+// program's tokens in its stylesheet (.btn and its variants) in place of Tailwind classes.
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ButtonHTMLAttributes } from 'react'

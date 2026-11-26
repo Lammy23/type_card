@@ -24,11 +24,36 @@ Where they disagree, this skill wins. The cases that come up:
 
 ## The kit
 
-These rules and the other three skills live in one place: the Lammy 10K kit, `.\lammy_10k`. A program has copies of them in `.skills/`, made by `npm run kit`, and never changes them.
+These rules, the other three skills and the shared components live in one place: the Lammy 10K kit, `../lammy_10k`, all lowercase. A program has copies of the skills in `.skills/` and of the components it lists in `src/lammy-kit/`, made by `npm run kit`. In a git worktree `../lammy_10k` is not there: run `node /share/Projects/lammy_10k/sync.mjs .` instead. The `kit` script it writes stays `node ../lammy_10k/sync.mjs .`.
 
-The kit holds rules, not code. Programs share no files: each builds its own parts from the same components (see Components), to the same rules, and that is what makes them alike.
+**Never edit a kit copy inside a program.** Every copied component starts with `// From the Lammy 10K kit. Change it there, not here.`, and `npm run kit` refuses to write over a copy that was changed.
 
-A rule changes only with the developer's yes. When one seems wrong, or a case comes up that none covers, stop and say so, with the change you would make. Do not work around it in the program. Once the developer agrees, the change is made in the kit, and `npm run kit` takes it into each program.
+**Read both rules before touching a component.**
+
+### Rule 1: when a component moves into the kit
+
+- **When a second program needs it, not before.** Build a new component inside the program. Move it to the kit the first time another program wants it.
+- **It must not know which program it is in.** The test: could bet_box use this without knowing what a deck is? If it imports the program's store, types, routes or wording, first split it into a general part that takes everything through props, which goes to the kit, and a wrapper that stays in the program.
+- **Exceptions:** the base pieces (the shadcn/ui wrappers, the icons and the theme) are in the kit from the start. The developer can also mark a component "kit-bound" from the start.
+
+### Rule 2: changing a component that is in the kit
+
+Ask: is this change right for every program?
+
+| The change | Where it goes |
+| --- | --- |
+| A bug fix, an accessibility fix or a house-rule fix | The kit. If it is wrong in one program, it is wrong in all of them. |
+| Something only this program needs | Leave the kit copy alone. Wrap it in the program's code, such as a `StudyConfirm` around the kit's `Confirm`. |
+| A new option that some programs want | The kit, as an optional prop whose default keeps today's behaviour. |
+| A renamed prop, a different default or a different look | The kit, and every program is updated in the same piece of work. |
+
+### Who may change it, and what follows
+
+1. **Approval.** Agents may fix bugs in the kit on their own. A new component or a breaking change needs the developer's yes, asked for in a ticket labelled `kit`.
+2. **Updating the programs.** Whoever changes the kit also runs `npm run kit` in every program and checks that each one still builds. In Multica, a kit change that touches the programs is a parent ticket in lammy_10k with one sub-ticket for each program's project.
+3. **Rule of two.** It is strict, except for what the developer marks "kit-bound" up front.
+
+A change to a skill needs the developer's yes. When a rule seems wrong, or a case comes up that none covers, stop and say so, with the change you would make. Do not work around it in the program.
 
 ## The brand
 
@@ -92,7 +117,7 @@ In practice: the program makes no request to any address that is not the machine
 
 ## Components
 
-Every program builds its interface from shadcn/ui. A control it needs (a button, a field, a menu, a dialog, tabs, a switch) starts as the shadcn/ui component, added with `npx shadcn@latest add`, never written from scratch or taken from another library. The copy it adds is the program's own code, and is changed to follow the rules here: the house tokens, desktop sizes, the arrow cursor and the house motion.
+Every program builds its interface from shadcn/ui. A control it needs (a button, a field, a menu, a dialog, tabs, a switch) comes from the kit if the kit has it. If not, it starts as the shadcn/ui component, added with `npx shadcn@latest add`, never written from scratch or taken from another library. That copy is the program's own code until Rule 1 moves it to the kit, and is changed to follow the rules here: the house tokens, desktop sizes, the arrow cursor and the house motion.
 
 Icons come from Lucide (`lucide-react`), the set shadcn/ui uses. No other icon set, and no icon drawn by hand.
 
@@ -226,6 +251,7 @@ A program should feel alive. When something changes state, it moves to the new s
 - [ ] The program quits from Close window in the taskbar and from Quit in the tray, with something running.
 - [ ] Every control is a shadcn/ui component, changed to follow these rules.
 - [ ] `npm test` passes, and `npm run kit` finds nothing new in the kit.
+- [ ] No kit copy was edited here, and nothing the kit already has was built again.
 - [ ] Every state change moves or fades to its new state: hover, press, switches, the chosen tab, panels the mouse opens. Nothing a key press shows waits for an animation. Nothing moves with reduced motion on.
 - [ ] No request leaves the machine.
 - [ ] `web-design-guidelines` has been run over the files that changed.

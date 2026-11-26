@@ -1,4 +1,5 @@
-// The shadcn/ui Tabs (Radix), this program's own copy, drawn with .tabs and .tab in frame.css.
+// From the Lammy 10K kit. Change it there, not here.
+// The shadcn/ui Tabs (Radix), the kit's copy, drawn with the program's .tabs and .tab rules.
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import type { ComponentProps } from 'react'
 

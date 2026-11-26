@@ -1,4 +1,5 @@
-// The shadcn/ui Switch (Radix), this program's own copy, drawn with the .switch tokens in styles.css.
+// From the Lammy 10K kit. Change it there, not here.
+// The shadcn/ui Switch (Radix), the kit's copy, drawn with the program's .switch rules.
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import type { ComponentProps } from 'react'
 

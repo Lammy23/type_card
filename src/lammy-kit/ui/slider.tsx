@@ -1,3 +1,4 @@
+// From the Lammy 10K kit. Change it there, not here.
 // Adapted from shadcn/ui Slider to the desktop theme tokens.
 import * as SliderPrimitive from '@radix-ui/react-slider'
 import type { ComponentProps } from 'react'

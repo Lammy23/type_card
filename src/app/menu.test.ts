@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLine } from './shared/ContextMenu.tsx'
+import { nextLine } from '../lammy-kit/ContextMenu.tsx'
 
 const lines = [{}, { disabled: 'not here' }, {}, {}]
 

@@ -1,4 +1,4 @@
-import { Input } from '../../kit/ui/input.tsx'
+import { Input } from '../../lammy-kit/ui/input.tsx'
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import type { Recorder } from '../../core/study/progress.ts'
 import { runTime } from '../../core/study/runs.ts'
@@ -10,7 +10,8 @@ import { isPicture, sharedScale, twinsOf } from './slides.ts'
 import { PromptView } from './PromptView.tsx'
 import { canCompact, setCompact, useCompact } from '../shell/compact.ts'
 import { play, setMuted, useMuted } from './sound.ts'
-import { Window, WindowBar } from '../shell/WindowBar.tsx'
+import { Window, WindowBar, Wordmark } from '../../lammy-kit/WindowBar.tsx'
+import { isDesktop } from '../../vault/index.ts'
 import { Summary, type SummaryActions } from './Summary.tsx'
 import { rendererFor } from '../../renderers/index.ts'
 import { formatClock, formatPercent, formatSpeed } from '../sets/format.ts'
@@ -20,7 +21,7 @@ import { EditScreen } from '../sets/EditScreen.tsx'
 import { Keyboard } from '../settings/Keyboard.tsx'
 import { nextKey } from '../settings/keyboard-layout.ts'
 import type { ItemEditor } from './study.ts'
-import { Button } from '../../kit/ui/button.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 interface Props {
   plan: SessionPlan
@@ -276,7 +277,7 @@ export function PlayScreen(props: Props) {
   if (editing && editor) {
     const state = editor.state(editing.deck, editing.item)
     return (
-      <Window>
+      <Window desktop={isDesktop} bar={<Wordmark name="Type Card" />}>
         <EditScreen
           deck={editing.deck}
           item={editing.item}
@@ -301,7 +302,7 @@ export function PlayScreen(props: Props) {
   return (
     <div className="window">
       {/* One thin bar, which is the window's own: the way out, what is being played, how far along it is, and how it is going. */}
-      <WindowBar className="playbar">
+      <WindowBar desktop={isDesktop} className="playbar">
         <Button variant="quiet" tabIndex={-1} onClick={onExit}>
           Esc
         </Button>

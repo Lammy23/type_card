@@ -1,9 +1,9 @@
-import { Input } from '../kit/ui/input.tsx'
+import { Input } from '../lammy-kit/ui/input.tsx'
 import { useEffect, useState } from 'react'
-import { BusyButton } from './shared/BusyButton.tsx'
+import { BusyButton } from '../lammy-kit/BusyButton.tsx'
 import { forgetVault, knownVaults, vaultName } from '../vault/index.ts'
 import { createVault, defaultVaultParent, pickFolder } from '../vault/tauri.ts'
-import { Button } from '../kit/ui/button.tsx'
+import { Button } from '../lammy-kit/ui/button.tsx'
 
 interface Props {
   /** Why the last vault could not be opened, if that is how we got here. */

@@ -1,0 +1,75 @@
+/* From the Lammy 10K kit. Change it there, not here. */
+/* The house tokens. Every colour is a token, and the tokens are a theme's:
+   theme.ts has the values and puts the chosen theme on the page before
+   anything is drawn. What is written here is the brand theme, so the
+   stylesheet is right by itself too. A program's own tokens go in its own
+   stylesheet. */
+:root {
+  --ground: #0e0e10;
+  --chrome: #141416;
+  --raised: #1a1a1d;
+  --ink: #ffffff;
+  --ink-soft: #a3a3ab;
+  --rule: #25252a;
+  --rule-strong: #3a3a41;
+  /* The accent as a fill, what is written on it, and the accent as text or a thin line. */
+  --accent: #f5b800;
+  --on-accent: #0e0e10;
+  --accent-ink: #f5b800;
+
+  /* Worked out from those, so a new theme does not have to say them. */
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --selected: color-mix(in srgb, var(--ink) 11%, transparent);
+
+  /* By scheme, dark or light, not by theme. */
+  --shadow: rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.55);
+  /* The close button of the window, under the pointer. Windows' own red, and what is drawn on it. */
+  --close: #c42b1c;
+  --on-close: #ffffff;
+
+  /* One spacing scale, one radius and one height for a row or a button. Everything in the frame is built from these. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --radius: 4px;
+  --row: 28px;
+  --titlebar: 34px;
+  /* The faces. These are a font theme's, set from theme.ts as the colours
+     are; what is written here is the brand's pair. The display face is for
+     names and moments, never for anything typed or read at length, and the
+     four values after it say how it is set: sizes in the stylesheet are the
+     brand's tall, narrow capitals', and a wider face is scaled down from them.
+     The mono face is for code and typed answers. */
+  --font-display: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  --font-body: 'Montserrat Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', Consolas, monospace;
+  --display-weight: 400;
+  --display-scale: 1;
+  --display-tracking: 0.02em;
+  --display-leading: 0.95;
+  --display-nudge: 2px;
+  /* The maker's mark is always in the maker's face, whatever fonts are chosen. */
+  --font-brand: 'Bebas Neue', 'Arial Narrow', Impact, sans-serif;
+  /* Stronger than the browser's own curves. Ease-out for what enters or answers a press, ease-in-out for what moves across the screen. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  color-scheme: dark;
+}
+
+:root[data-scheme='light'] {
+  --shadow: rgba(14, 14, 16, 0.22);
+  --scrim: rgba(14, 14, 16, 0.32);
+  color-scheme: light;
+}
+
+/* A theme change lands on one frame (see showTheme). */
+:root[data-theme-changing],
+:root[data-theme-changing] *,
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *::after {
+  transition: none !important;
+}

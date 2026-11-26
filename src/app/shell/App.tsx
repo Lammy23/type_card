@@ -37,18 +37,19 @@ import {
 } from '../../vault/tauri.ts'
 import { renamedDeckJson, setNameProblem } from '../../vault/vault.ts'
 import { canCompact, restoreCompact, setCompact, useCompact } from './compact.ts'
-import { Alert, Confirm, MoveToGroup, NameDialog } from '../shared/Confirm.tsx'
+import { Alert, MoveToGroup, NameDialog } from '../shared/Confirm.tsx'
+import { Confirm } from '../../lammy-kit/Confirm.tsx'
 import { groupId, groupNamed, groupNameProblem, groupOf } from '../sets/folders.ts'
 import { plural } from '../sets/format.ts'
-import { ContextMenu, type MenuItem, type MenuPoint } from '../shared/ContextMenu.tsx'
+import { ContextMenu, type MenuItem, type MenuPoint } from '../../lammy-kit/ContextMenu.tsx'
 import { Frame, TODAY, toggleSidebar, type NavRow } from './Frame.tsx'
-import { useHoldRepeat } from './hold.ts'
+import { useHoldRepeat } from '../../lammy-kit/hold.ts'
 import { isBrandLook, resetLook, updateSettings } from '../../settings.ts'
 import { chordOf, HELP_CHORDS } from '../../shortcuts.ts'
 import { FONT_THEMES, THEMES } from '../../theme.ts'
 import { useArrowNav } from './keys.ts'
 import { KeysPanel } from '../settings/KeysPanel.tsx'
-import { Palette, type Command } from '../shared/Palette.tsx'
+import { Palette, type Command } from '../../lammy-kit/Palette.tsx'
 import { PlayScreen } from '../study/PlayScreen.tsx'
 import { SetPane, type SetTab } from '../sets/SetPane.tsx'
 import { SettingsScreen, useSettings } from '../settings/SettingsScreen.tsx'
@@ -71,8 +72,8 @@ import {
 import type { SummaryActions } from '../study/Summary.tsx'
 import { TodayPane, type Notice } from '../sets/TodayPane.tsx'
 import { VaultScreen } from '../VaultScreen.tsx'
-import { Window } from './WindowBar.tsx'
-import { Button } from '../../kit/ui/button.tsx'
+import { Window, Wordmark } from '../../lammy-kit/WindowBar.tsx'
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 type Boot =
   | { status: 'loading' }
@@ -255,7 +256,7 @@ export function App() {
 
   if (boot.status === 'loading') {
     return (
-      <Window>
+      <Window desktop={isDesktop} bar={<Wordmark name="Type Card" />}>
         <main className="screen splash">
           <p className="note">Opening…</p>
         </main>
@@ -264,7 +265,7 @@ export function App() {
   }
   if (boot.status === 'choose') {
     return (
-      <Window>
+      <Window desktop={isDesktop} bar={<Wordmark name="Type Card" />}>
         <VaultScreen error={boot.error} onOpen={openPath} />
       </Window>
     )
@@ -1027,7 +1028,7 @@ export function App() {
           />
         )}
       </Frame>
-      {overlay === 'palette' && <Palette commands={commands} onClose={() => setOverlay(null)} />}
+      {overlay === 'palette' && <Palette commands={commands} onClose={() => setOverlay(null)} label="Go to or run" fieldLabel="Set or action" placeholder="Type a set or an action…" emptyText="Nothing by that name" />}
       {overlay === 'settings' && (
         <SettingsScreen
           decks={vault.decks}

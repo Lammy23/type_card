@@ -88,7 +88,7 @@ describe('search in the settings panel', () => {
  * starts, opens, deletes or switches something must not.
  */
 describe('press and hold on step buttons', () => {
-  const buttons = filesUnder(dir)
+  const buttons = [...filesUnder(dir), ...filesUnder(join(dir, '..', 'lammy-kit'))]
     .filter((file) => file.endsWith('.tsx'))
     .flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/<(?:button|Button)\b([^>]*?)>/gs)].map((match) => ({ file, attributes: match[1] })),
@@ -122,11 +122,11 @@ describe('components and icons', () => {
   })
 
   it('takes its icons from Lucide', () => {
-    expect(text(join(dir, '..', 'kit', 'icons.tsx'))).toContain("from 'lucide-react'")
+    expect(text(join(dir, '..', 'lammy-kit', 'icons.tsx'))).toContain("from 'lucide-react'")
   })
 
   it('has no styled button or switch written from scratch', () => {
-    for (const file of scripts.filter((candidate) => !candidate.includes(join('kit', 'ui')))) {
+    for (const file of scripts.filter((candidate) => !candidate.includes(join('lammy-kit', 'ui')))) {
       expect(text(file), `${file} has a bare button styled as .btn`).not.toMatch(/<button\b[^>]*\bclassName=("[^"]*|\{[^}]*)\bbtn\b/s)
       expect(text(file), `${file} has a hand-made switch`).not.toMatch(/role="switch"|role="tablist"/)
     }

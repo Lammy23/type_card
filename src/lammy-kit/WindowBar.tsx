@@ -1,15 +1,15 @@
-import { Button } from '../../kit/ui/button.tsx'
+// From the Lammy 10K kit. Change it there, not here.
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useState, type ReactNode } from 'react'
-import { isDesktop } from '../../vault/index.ts'
-import { Icon } from '../../kit/icons.tsx'
-import { isMac } from './desktop.ts'
+import { Icon } from './icons.tsx'
+import { isMac } from './platform.ts'
+import { Button } from './ui/button.tsx'
 
-/** The app's name, in the brand's display face. */
-export function Wordmark() {
+/** The program's name, in the brand's display face. */
+export function Wordmark({ name }: { name: string }) {
   return (
     <span className="wordmark" translate="no">
-      Type Card
+      {name}
     </span>
   )
 }
@@ -21,24 +21,25 @@ export function Wordmark() {
  * `data-tauri-drag-region`; a button in it is a button.
  *
  * On Windows the three window buttons are at its right end. macOS draws its
- * own over the left end, and the stylesheet leaves room for them.
+ * own over the left end, and the stylesheet leaves room for them. `desktop`
+ * says the program is in its own window; in a browser there are no buttons.
  */
-export function WindowBar({ className, children }: { className?: string; children?: ReactNode }) {
+export function WindowBar({ desktop, className, children }: { desktop: boolean; className?: string; children?: ReactNode }) {
   return (
     <header className={className ? `titlebar ${className}` : 'titlebar'} data-tauri-drag-region>
       {children}
       <div className="titlebar-end" data-tauri-drag-region>
-        {isDesktop && !isMac && <WindowButtons />}
+        {desktop && !isMac && <WindowButtons />}
       </div>
     </header>
   )
 }
 
 /** A screen that has the whole window: its bar, and under it the one part that scrolls. */
-export function Window({ bar, children }: { bar?: ReactNode; children: ReactNode }) {
+export function Window({ desktop, bar, children }: { desktop: boolean; bar: ReactNode; children: ReactNode }) {
   return (
     <div className="window">
-      <WindowBar>{bar ?? <Wordmark />}</WindowBar>
+      <WindowBar desktop={desktop}>{bar}</WindowBar>
       {children}
     </div>
   )

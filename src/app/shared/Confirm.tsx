@@ -1,68 +1,7 @@
-import { Dialog } from '../../kit/ui/dialog.tsx'
-import { Input } from '../../kit/ui/input.tsx'
+import { Dialog } from '../../lammy-kit/ui/dialog.tsx'
+import { Input } from '../../lammy-kit/ui/input.tsx'
 import { useRef, useState, type ReactNode } from 'react'
-import { BusyButton } from './BusyButton.tsx'
-import { Button } from '../../kit/ui/button.tsx'
-
-interface Props {
-  title: string
-  children: ReactNode
-  /** The words on the button that does it, such as "Reset progress". */
-  action: string
-  busyLabel: string
-  onConfirm: () => Promise<void>
-  onCancel: () => void
-}
-
-/**
- * Asks before something that cannot be taken back. Cancel has the focus, so
- * Enter pressed out of habit does nothing harmful. Escape cancels.
- */
-export function Confirm({ title, children, action, busyLabel, onConfirm, onCancel }: Props) {
-  const [error, setError] = useState<string | null>(null)
-
-  return (
-    <Dialog
-      initialFocus="[data-initial-focus]"
-      onDismiss={onCancel}
-      className="confirm"
-      aria-labelledby="confirm-title"
-      onKeyDown={(event) => {
-        // The screen behind has its own keys. None of them should reach it while this is open.
-        if (event.key === 'Escape') onCancel()
-        event.stopPropagation()
-        if (event.key === 'Escape') event.preventDefault()
-      }}
-    >
-      <h2 id="confirm-title">{title}</h2>
-      <div className="confirm-body">{children}</div>
-      {error && (
-        <p className="problem" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="confirm-actions">
-        <Button data-initial-focus onClick={onCancel}>
-          Cancel
-        </Button>
-        <BusyButton
-          className="btn btn-danger"
-          busyLabel={busyLabel}
-          onClick={async () => {
-            setError(null)
-            try {
-              await onConfirm()
-            } catch (failure) {
-              setError(failure instanceof Error ? failure.message : String(failure))
-            }
-          }}
-        >
-          {action}
-        </BusyButton>
-      </div>
-    </Dialog>
-  )
-}
+import { Button } from '../../lammy-kit/ui/button.tsx'
 
 /** Says that something went wrong, and what. OK, Enter or Escape closes it. */
 export function Alert({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {

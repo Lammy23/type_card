@@ -1,4 +1,5 @@
-// Shadcn Dialog, adapted to the application's desktop tokens and focus rules.
+// From the Lammy 10K kit. Change it there, not here.
+// shadcn Dialog, adapted to the house desktop tokens and focus rules.
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useRef, type ComponentProps, type Ref } from 'react'
 
@@ -10,11 +11,24 @@ export function carryDialogFocus(target: Element | null) {
   setTimeout(() => { if (nextReturnFocus === target) nextReturnFocus = null }, 0)
 }
 
-export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEscape, ref, ...props }: ComponentProps<typeof DialogPrimitive.Content> & {
+/**
+ * Where the focus goes when a dialog or a menu closes: back to where it was.
+ * If that is gone and nothing else modal is open, it goes to the element the
+ * program marks with `data-focus-home`, if it marks one.
+ */
+export function restoreFocus(before: Element | null, closing: EventTarget | null) {
+  const other = [...document.querySelectorAll<HTMLElement>('[data-modal-content]')].findLast((node) => node !== closing)
+  if (before instanceof HTMLElement && before !== document.body && before.isConnected && (!other || other.contains(before))) before.focus()
+  else if (!other) document.querySelector<HTMLElement>('[data-focus-home]')?.focus()
+}
+
+export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEscape, light = true, ref, ...props }: ComponentProps<typeof DialogPrimitive.Content> & {
   initialFocus: string
   selectInitial?: boolean
   onDismiss: () => void
   onEscape?: () => void
+  /** Whether a click outside the dialog dismisses it. */
+  light?: boolean
   ref?: Ref<HTMLDivElement>
 }) {
   const before = useRef(nextReturnFocus ?? document.activeElement)
@@ -35,10 +49,7 @@ export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEsc
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            const target = before.current
-            const other = [...document.querySelectorAll<HTMLElement>('[data-modal-content]')].findLast((node) => node !== event.currentTarget)
-            if (target instanceof HTMLElement && target !== document.body && target.isConnected && (!other || other.contains(target))) target.focus()
-            else if (!other) document.querySelector<HTMLElement>('.side nav [aria-current="page"]')?.focus()
+            restoreFocus(before.current, event.currentTarget)
           }}
           onEscapeKeyDown={(event) => {
             // Radix observes Escape during document capture, before the field
@@ -49,7 +60,7 @@ export function Dialog({ children, initialFocus, selectInitial, onDismiss, onEsc
             }
             event.preventDefault(); event.stopPropagation(); (onEscape ?? onDismiss)()
           }}
-          onPointerDownOutside={(event) => { event.preventDefault(); onDismiss() }}
+          onPointerDownOutside={(event) => { event.preventDefault(); if (light) onDismiss() }}
         >
           {children}
         </DialogPrimitive.Content>

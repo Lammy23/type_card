@@ -4,6 +4,26 @@
   "license": "MIT",
   "version": "0.1.0",
   "type": "module",
+  "kitComponents": [
+    "button",
+    "dialog",
+    "dropdown-menu",
+    "input",
+    "native-select",
+    "slider",
+    "switch",
+    "tabs",
+    "icons",
+    "theme",
+    "busy-button",
+    "confirm",
+    "palette",
+    "context-menu",
+    "stepper",
+    "window-bar",
+    "frame",
+    "keys-panel"
+  ],
   "engines": {
     "node": ">=24"
   },
