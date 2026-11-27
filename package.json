@@ -22,7 +22,9 @@
     "stepper",
     "window-bar",
     "frame",
-    "keys-panel"
+    "keys-panel",
+    "arrow-nav",
+    "settings-panel"
   ],
   "engines": {
     "node": ">=24"

@@ -1,0 +1,175 @@
+/* From the Lammy 10K kit. Change it there, not here. */
+/* The keys panel's own styles, so it looks the same in every program.
+   Every colour, space and face is a theme token. Rules for the panel's own
+   classes live here, not in the program. */
+
+.keys {
+  padding: 0;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  box-shadow: none;
+  width: min(780px, calc(100vw - 2 * var(--s4)));
+  max-height: min(640px, calc(100vh - 2 * var(--s4)));
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.keys[data-state="open"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.keys[data-modal-content] {
+  height: fit-content;
+}
+
+.keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s2) var(--s3) var(--s2) var(--s5);
+  border-bottom: 1px solid var(--rule);
+}
+
+.keys-head h2 {
+  margin: 0;
+  font: 600 14px var(--font-body);
+}
+
+.keys-body {
+  padding: var(--s4) var(--s5) 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container: keys-body / inline-size;
+}
+
+/* The list takes the focus so J and K scroll it. It is a box, not a control, so it is never ringed. */
+.keys-body:focus-visible {
+  outline: none;
+}
+
+/* Every key, by where it works: two columns of short lists. */
+.keys-columns {
+  /* One column or two, by the room there is: a column is never narrower than 18rem. */
+  columns: 2 18rem;
+  column-gap: var(--s6);
+}
+
+.keys-group {
+  break-inside: avoid;
+  padding-bottom: var(--s4);
+}
+
+.keys .eyebrow {
+  margin: 0;
+  font: 600 12px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.keys-here {
+  margin-left: var(--s2);
+  color: var(--accent-ink);
+}
+
+.keys-group dl {
+  margin: var(--s1) 0 0;
+}
+
+.keys-group dl > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: baseline;
+  padding: 5px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.keys-group dt,
+.keys-way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.keys-or {
+  margin: 0 2px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.keys-group dd {
+  margin: 0;
+}
+
+.keys kbd {
+  font: 500 11px var(--font-body);
+  color: var(--ink-soft);
+  padding: 0 var(--s1);
+  background: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+}
+
+/* A key the person can move to another. */
+.keys kbd[data-own] {
+  border-style: dashed;
+}
+
+@container keys-body (max-width: 20rem) {
+  .keys-group dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+}
+
+.keys-foot {
+  padding: var(--s2) var(--s5);
+  font-size: 12px;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--rule);
+}
+
+/* What the keyboard opens is there at once: it is done a hundred times a day.
+   A panel the mouse opened may ease in, briefly, from nearly its full size. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-input='pointer'] .keys[data-state="open"] {
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    :root[data-input='pointer'] .keys[data-state="open"] {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}
+
+/* With less motion asked for, the same things fade and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-input='pointer'] .keys[data-state="open"] {
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    :root[data-input='pointer'] .keys[data-state="open"] {
+      opacity: 0;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .keys {
+    width: calc(100vw - 2 * var(--s2));
+  }
+
+  .keys-head,
+  .keys-body,
+  .keys-foot {
+    padding-inline: var(--s3);
+  }
+}

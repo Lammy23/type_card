@@ -1,0 +1,335 @@
+/* From the Lammy 10K kit. Change it there, not here. */
+/* The settings panel's own styles, so it looks the same in every program.
+   Every colour, space and face is a theme token. Rules for the panel's own
+   classes live here, not in the program; the rows a program draws inside it
+   (.setting and its parts) are styled here too, under .settings, so a
+   program's rules for those classes elsewhere are left alone. */
+
+.settings {
+  padding: 0;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  box-shadow: none;
+  width: min(720px, calc(100vw - 2 * var(--s4)));
+  height: min(480px, calc(100vh - 2 * var(--s4)));
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.settings[data-state="open"] {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+}
+
+/* The left column: the search, then the sections. Only the sections scroll. */
+.settings-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: var(--chrome);
+  border-right: 1px solid var(--rule);
+}
+
+.settings-search {
+  position: relative;
+  display: block;
+  padding: var(--s2) var(--s2) var(--s1);
+}
+
+.settings-search input {
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--s2);
+  font: inherit;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.settings-search input:hover {
+  border-color: var(--rule-strong);
+}
+
+.settings-search input::placeholder {
+  color: var(--ink-soft);
+}
+
+/* Escape empties the search, so the browser's own clear button is not needed. */
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.settings .keyhint {
+  font: 500 11px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.settings-search .keyhint {
+  position: absolute;
+  top: calc(var(--s2) + var(--row) / 2);
+  right: calc(var(--s2) + var(--s2));
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.settings-nav {
+  display: grid;
+  /* A name too long beside its count is cut short, never pushes the list wider than its column. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  padding: var(--s1) var(--s2) var(--s2);
+  overflow: auto;
+}
+
+/* The section rows. Scoped to the panel: a program's sidebar rows keep their own rules. */
+.settings-nav .navrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  height: var(--row);
+  padding: 0 var(--s2);
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.settings-nav .navrow:hover {
+  background: var(--hover);
+}
+
+/* The open line: lifted a little, with the accent down its left edge. */
+.settings-nav .navrow[aria-current='page'] {
+  background: var(--selected);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent-ink);
+}
+
+.settings-nav .navrow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-nav .navrow-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* While searching, a section with nothing found in it steps back. */
+.settings-nav .navrow[data-unmatched] {
+  color: var(--ink-soft);
+}
+
+/* What a search found, under the name of the section it is in. */
+.settings-found + .settings-found {
+  margin-top: var(--s4);
+}
+
+.settings-found-title {
+  margin: 0;
+  padding-bottom: var(--s1);
+  font: 600 12px var(--font-body);
+  color: var(--ink-soft);
+}
+
+.settings-none {
+  margin: 0;
+  padding-top: var(--s2);
+  color: var(--ink-soft);
+}
+
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Each setting as tall as it needs. A section taller than the panel scrolls; its rows are never squeezed to fit. */
+  grid-auto-rows: max-content;
+  align-content: start;
+  padding: var(--s3) var(--s5) var(--s5);
+  overflow: auto;
+  container: settings-body / inline-size;
+}
+
+/* Scrolling to the end of a panel does not carry on into what is behind it. */
+.settings-body,
+.settings-nav {
+  overscroll-behavior: contain;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--s2);
+}
+
+.settings-head h2 {
+  margin: 0;
+  font: 600 14px var(--font-body);
+}
+
+/* One setting: its name and line on the left, its control on the right. */
+.settings .setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  min-height: 44px;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.settings .setting[data-disabled] {
+  opacity: 0.5;
+}
+
+.settings .setting-text {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.settings .setting-text label,
+.settings .setting-text span {
+  font-weight: 500;
+}
+
+.settings .setting-text p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  max-width: 56ch;
+}
+
+.settings .setting-control {
+  flex: none;
+}
+
+.settings .setting-range {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.settings .setting-range input {
+  width: 120px;
+  accent-color: var(--accent);
+}
+
+.settings .setting-value {
+  min-width: 6.5em;
+  font: 12px var(--font-body);
+  color: var(--ink-soft);
+}
+
+/* A control with a way back beside it: Use 16, Use the theme's. */
+.settings .setting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+/* A setting with several things to choose between: what it is on one line, the choices on the next. */
+.settings .setting-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Lines to be copied into another program's settings. */
+.settings .setting-code {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font: 12px/1.5 var(--font-mono);
+  background: var(--chrome);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  user-select: all;
+}
+
+/* What the keyboard opens is there at once: it is done a hundred times a day.
+   A panel the mouse opened may ease in, briefly, from nearly its full size. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-input='pointer'] .settings[data-state="open"] {
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    :root[data-input='pointer'] .settings[data-state="open"] {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}
+
+/* With less motion asked for, the same things fade and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-input='pointer'] .settings[data-state="open"] {
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  @starting-style {
+    :root[data-input='pointer'] .settings[data-state="open"] {
+      opacity: 0;
+    }
+  }
+}
+
+/* A narrow window: stack the search, section buttons and content. */
+@media (max-width: 640px) {
+  .settings {
+    width: calc(100vw - 2 * var(--s2));
+    height: calc(100dvh - 2 * var(--s2));
+  }
+
+  .settings[data-state="open"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .settings-side {
+    grid-template-rows: auto auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .settings-nav {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    max-height: 30dvh;
+    padding-bottom: var(--s1);
+  }
+
+  .settings-nav .navrow {
+    min-width: 0;
+    min-height: var(--row);
+    height: auto;
+  }
+
+  .settings-nav .navrow-name,
+  .settings .setting-code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-body {
+    padding: var(--s3) var(--s3) var(--s4);
+  }
+}

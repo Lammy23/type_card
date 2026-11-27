@@ -140,7 +140,7 @@ A web page inside a native window gives itself away in small ways. Each rule her
 - A screen that takes the whole window (a session, the first-run screen) still has a titlebar to drag by.
 - Only the main content area scrolls. The window never scrolls as a whole: the titlebar, the sidebar's foot and the status bar stay where they are.
 - No rubber-band overscroll. Scrollbars are thin and take their colour from the theme.
-- The window has a minimum size at which nothing is cut off.
+- Every program works and looks clean down to 400px wide. Its minimum window width is 400px or less. At 400px nothing is cut off, nothing overlaps and nothing scrolls sideways. That covers every screen and every dialog.
 - Every window command the page calls has its permission in `src-tauri/capabilities`. A refused call fails without a word, so a missing one is a button that does nothing. Closing calls `destroy`: `core:window:allow-destroy` goes with `core:window:allow-close`.
 
 ### Closing and the tray
@@ -173,6 +173,12 @@ Tighter than a website. Measured, not guessed:
 
 No shadows on flat chrome. A hairline tells two things apart.
 
+### The status bar
+
+- Status bar items never overflow or wrap.
+- A long value, such as a model name or a path, is shortened with an ellipsis. Under the pointer it shows in full.
+- When there is no room, the least important item is hidden first.
+
 ### Buttons
 
 - A row of actions on a card, a line or a toolbar is icons, not words, so a narrow window stays calm. Each icon button has its name for a screen reader (`aria-label`) and, under the pointer, its name with its key: "Pause (Space)".
@@ -183,7 +189,10 @@ No shadows on flat chrome. A hairline tells two things apart.
 ### Keyboard
 
 - Everything can be done from the keyboard. That is one of the promises above, not a nicety.
-- `J` and `K` step down and up wherever the arrow keys do, except in a text field, where they are letters.
+- Up, Down, `J` and `K` walk a screen's controls in order. Left and Right are left to the control: they move a slider and flip a switch.
+- A text field that walking reaches is resting. It shows its value but takes no typing, and `J` and `K` step on through it. Enter starts typing in it. So do F2, a click, a paste, or any key that is not a stepping key. Tab into a field starts typing at once. A number field never takes `J` or `K`, so they always step.
+- After Tab has moved the focus out of the walked part, `J` or `K` first brings the focus back to the control that last had it there. The next press steps on as usual.
+- The focus is never lost. When the focused control disappears or is disabled, the focus moves to the control that took its place.
 - A key that types a letter is never a shortcut where something is being typed. There, shortcuts are keys that type nothing: a function key, an arrow, or a letter with Ctrl.
 - Where a window has a list on one side and what is chosen on the other (a sidebar and a pane, the sections of Settings and a section), it is walked the same way everywhere: up and down move along the list, Right or Enter steps into what is chosen, and Esc steps back out one level at a time. Esc at the outermost level closes a panel.
 - One key always leads back to a known place, for when it is no longer clear where the keyboard is (`/` goes to Today in Type Card).
@@ -245,6 +254,8 @@ A program should feel alive. When something changes state, it moves to the new s
 - [ ] No pointing hand on a button. Chrome text does not select. Content text does.
 - [ ] The window drags by the titlebar. Nothing but the content area scrolls.
 - [ ] The screen can be used from start to finish with the mouse unplugged. `J` and `K` walk it.
+- [ ] At 400px, with a 60-character model name and vault path, nothing is cut off, overlaps or scrolls sideways, on any screen or dialog.
+- [ ] The status bar never overflows or wraps at 400px with that model name and vault path. Long values end in an ellipsis and show in full under the pointer.
 - [ ] Every action has a key, and the key is in the list of keys.
 - [ ] Every setting can be found by searching Settings for a word a person would use for it.
 - [ ] Every icon button has a name, and shows it with its key under the pointer.

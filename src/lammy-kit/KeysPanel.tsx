@@ -2,6 +2,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from './ui/button.tsx'
 import { Dialog } from './ui/dialog.tsx'
+import './keys-panel.css'
 
 export interface KeyRow {
   /** The keys that do it. Each inner list is one way, shown as key caps side by side; the ways are joined by "or". */

@@ -24,7 +24,7 @@
     },
     {
       "path": "lammy-10k/SKILL.md",
-      "sha": "a2efd285153f72a3555d3d75bc7d7e781db07a31ae86ddf25a8be397c6cd7457"
+      "sha": "816c1715039e71e4b7ccfc6df81e0cd94036e1fc700f2e5bd88b4edfa7be080a"
     },
     {
       "path": "web-design-guidelines/SKILL.md",
@@ -54,11 +54,15 @@
     },
     {
       "path": "src/lammy-kit/KeysPanel.tsx",
-      "sha": "09fcb027a2639456396b4abd6b4f1c7e9420ae096203e702a55a5752563e9aaf"
+      "sha": "5efbd4eb97385e701e258e73d1bfa3813e6aecaaaad39f99bf162e3154df5039"
     },
     {
       "path": "src/lammy-kit/Palette.tsx",
       "sha": "7e9716df0f6012988f8b4bf82ac72eb51280c316faf9859d0b734d281e765ec5"
+    },
+    {
+      "path": "src/lammy-kit/SettingsPanel.tsx",
+      "sha": "cd6f45a75157d7bda23b664755d0a6c2953cb5404195f10b15da0e530d6317d0"
     },
     {
       "path": "src/lammy-kit/Stepper.tsx",
@@ -67,6 +71,10 @@
     {
       "path": "src/lammy-kit/WindowBar.tsx",
       "sha": "63894aa667741d5a8d7f44530254e3b85e0fb6349fc8ce3ea2f0fc9c853e12b2"
+    },
+    {
+      "path": "src/lammy-kit/arrow-nav.ts",
+      "sha": "9b37760e1509892d33c6c940c4af3207739fd9c7e3519b622573d72baf0b8cc5"
     },
     {
       "path": "src/lammy-kit/hold.ts",
@@ -81,8 +89,20 @@
       "sha": "1bd9df3899e90a71afaea89470309a766014304f0abb807ba5685c871b564fa3"
     },
     {
+      "path": "src/lammy-kit/keys-panel.css",
+      "sha": "a6c8942ef37e0de22d719f6ca73eef213b58c35ffcc443f4bb304e8b140acb2f"
+    },
+    {
       "path": "src/lammy-kit/platform.ts",
       "sha": "5e0f32c83f82636178bcce938f653d4283c13174e1b7ea560ec61298ad3dc1dd"
+    },
+    {
+      "path": "src/lammy-kit/settings-panel.css",
+      "sha": "1516ac02e2ad67661f3a60dc1a9bd05ff9ead530b04f02346fdb115d428b2197"
+    },
+    {
+      "path": "src/lammy-kit/settings-search.ts",
+      "sha": "55f1740d4a288bdb75bd2036f843d24019623cc84ccb5c174b76501d33760592"
     },
     {
       "path": "src/lammy-kit/theme.css",
