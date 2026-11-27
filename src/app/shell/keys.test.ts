@@ -26,7 +26,7 @@ beforeAll(() => {
 })
 
 const press = (key: string, target: unknown, mods: { ctrlKey?: boolean } = {}) => ({ key, target: target as EventTarget, ctrlKey: false, metaKey: false, altKey: false, ...mods })
-const load = () => import('./keys.ts')
+const load = () => import('../../lammy-kit/arrow-nav.ts')
 
 describe('stepping through fields', () => {
   it('steps on J and K in a number field, and never types them', async () => {

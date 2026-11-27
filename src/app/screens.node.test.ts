@@ -53,7 +53,8 @@ describe('keyboard navigation on every screen', () => {
  */
 describe('keyboard navigation in the settings panel', () => {
   it('can be walked with J and K', () => {
-    expect(readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')).toMatch(/className="settings-body" data-arrow-nav\b/)
+    expect(readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')).toMatch(/<SettingsPanel\b/)
+    expect(readFileSync(join(dir, '..', 'lammy-kit', 'SettingsPanel.tsx'), 'utf8')).toMatch(/data-arrow-nav="focus"/)
   })
 })
 
@@ -64,7 +65,8 @@ describe('keyboard navigation in the settings panel', () => {
  * would be in the panel and missing from the search.
  */
 describe('search in the settings panel', () => {
-  const source = readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')
+  const source = readFileSync(join(dir, '..', 'lammy-kit', 'SettingsPanel.tsx'), 'utf8')
+  const settings = readFileSync(join(dir, 'settings', 'SettingsScreen.tsx'), 'utf8')
 
   it('has a search, reached with Ctrl+F', () => {
     expect(source).toMatch(/<search className="settings-search">/)
@@ -72,13 +74,13 @@ describe('search in the settings panel', () => {
   })
 
   it('lists each section\'s settings as entries the search reads, not as a body of its own', () => {
-    expect(source).not.toMatch(/^\s*body:/m)
-    expect(source).toMatch(/entries: \[/)
+    expect(settings).not.toMatch(/^\s*body:/m)
+    expect(settings).toMatch(/entries: \[/)
   })
 
   it('draws switches and sliders only through the helpers', () => {
-    expect([...source.matchAll(/<Switch\b/g)]).toHaveLength(1)
-    expect([...source.matchAll(/<Slider\b/g)]).toHaveLength(1)
+    expect([...settings.matchAll(/<Switch\b/g)]).toHaveLength(1)
+    expect([...settings.matchAll(/<Slider\b/g)]).toHaveLength(1)
   })
 })
 

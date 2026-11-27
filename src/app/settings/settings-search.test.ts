@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { searchSettings, type FindableSection } from './settings-search.ts'
+import { searchSettings, type FindableSection } from '../../lammy-kit/settings-search.ts'
 
 const SECTIONS: FindableSection[] = [
   {
