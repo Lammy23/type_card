@@ -190,7 +190,7 @@ No shadows on flat chrome. A hairline tells two things apart.
 
 - Everything can be done from the keyboard. That is one of the promises above, not a nicety.
 - Up, Down, `J` and `K` walk a screen's controls in order. Left and Right are left to the control: they move a slider and flip a switch.
-- A text field that walking reaches is resting. It shows its value but takes no typing, and `J` and `K` step on through it. Enter starts typing in it. So do F2, a click, a paste, or any key that is not a stepping key. Tab into a field starts typing at once. A number field never takes `J` or `K`, so they always step.
+- A text field that walking reaches is resting. It shows its value but takes no typing, and `J` and `K` step on through it. Enter starts typing in it. Letters, deletion and paste leave a resting value alone. Clicking a field or using Tab to focus it starts editing at once. A number field never takes `J` or `K`, so they always step.
 - After Tab has moved the focus out of the walked part, `J` or `K` first brings the focus back to the control that last had it there. The next press steps on as usual.
 - The focus is never lost. When the focused control disappears or is disabled, the focus moves to the control that took its place.
 - A key that types a letter is never a shortcut where something is being typed. There, shortcuts are keys that type nothing: a function key, an arrow, or a letter with Ctrl.

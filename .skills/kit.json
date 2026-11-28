@@ -24,7 +24,7 @@
     },
     {
       "path": "lammy-10k/SKILL.md",
-      "sha": "816c1715039e71e4b7ccfc6df81e0cd94036e1fc700f2e5bd88b4edfa7be080a"
+      "sha": "205c76bd0006fe82d7bfd65c29008daf82f5eb7dde7b8062bdfd651ddc9ef68e"
     },
     {
       "path": "web-design-guidelines/SKILL.md",
@@ -74,7 +74,7 @@
     },
     {
       "path": "src/lammy-kit/arrow-nav.ts",
-      "sha": "9b37760e1509892d33c6c940c4af3207739fd9c7e3519b622573d72baf0b8cc5"
+      "sha": "aae31a67f4629d704abdeccf26b832e4eeacd81482e4b088c33a817c3ccd22ff"
     },
     {
       "path": "src/lammy-kit/hold.ts",

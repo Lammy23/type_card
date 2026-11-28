@@ -17,9 +17,8 @@ import { useEffect } from 'react'
  * next one steps on (see `useTabReturn`).
  *
  * A text field the keys walked into (J, K, the arrows, Enter into a pane) is resting: it shows its
- * value but takes no typing until the person means to type in it (Enter, F2,
- * a click, a key that is not a stepping one, a paste, a composition). Tab
- * is the ordinary way into a field, and starts editing at once. Until
+ * value but takes no typing until Enter starts editing. Clicking the field or using Tab
+ * to focus it starts editing at once. Until
  * then J and K step on through it, as Up and Down do, so a held J is never
  * typed into the first field it comes to. A number field takes no letters, so
  * J and K always step in one. Programmatic focus (a search the person asked
@@ -31,7 +30,7 @@ import { useEffect } from 'react'
  * out too: a grid can keep one cell in it and walk the rest with its own
  * arrow keys, so all its cells are one stop.
  */
-const CONTROLS = ['button:not(:disabled)', 'input:not(:disabled)', 'select:not(:disabled)', 'a[href]', '[tabindex]']
+const CONTROLS = ['button:not(:disabled)', 'input:not(:disabled)', 'textarea:not(:disabled)', 'select:not(:disabled)', 'a[href]', '[tabindex]']
   .map((selector) => `${selector}:not([tabindex="-1"])`)
   .join(', ')
 
@@ -65,22 +64,20 @@ export function isEditing(target: EventTarget | null): boolean {
   return isTextField(target) && !isResting(target)
 }
 
-/** Put a field the keys have reached to rest. Anything else is left alone. */
+// Keep native input, including paste and IME composition, from changing a resting field.
+const lockedByWalking = new WeakSet<HTMLInputElement | HTMLTextAreaElement>()
+
 export function markResting(element: Element | null): void {
-  if (element instanceof HTMLElement && isTextField(element)) element.dataset.resting = ''
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) || !isTextField(element)) return
+  element.dataset.resting = ''
+  if (!element.readOnly) {
+    element.readOnly = true
+    lockedByWalking.add(element)
+  }
 }
 
-/**
- * What to do with a key in a resting field: it stays resting (`rest`), starts
- * editing and is typed (`type`), or starts editing without being typed (`begin`).
- */
-export function restingKey(key: string, mods: { ctrl?: boolean; meta?: boolean; alt?: boolean }): 'rest' | 'type' | 'begin' {
-  if (key === 'Enter' || key === 'F2') return 'begin'
-  if (mods.ctrl || mods.meta || mods.alt) return 'rest'
-  // A paste or a select-all is the person's own act; Ctrl+V and the rest never get here as plain keys.
-  if (key.length === 1 && key.toLowerCase() !== 'j' && key.toLowerCase() !== 'k') return 'type'
-  if (key === 'Backspace' || key === 'Delete' || key === 'Process') return 'type'
-  return 'rest'
+export function restingKey(key: string, mods: { ctrl?: boolean; meta?: boolean; alt?: boolean }): 'rest' | 'begin' {
+  return key === 'Enter' && !mods.ctrl && !mods.meta && !mods.alt ? 'begin' : 'rest'
 }
 
 /** Which way a key steps: 1 for down, -1 for up, 0 if it is not a stepping key here. */
@@ -102,36 +99,25 @@ export function stepOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' 
 function useRestingFields(): void {
   useEffect(() => {
     const wake = (target: EventTarget | null) => {
-      if (target instanceof HTMLElement) delete target.dataset.resting
+      if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
+      delete target.dataset.resting
+      if (lockedByWalking.delete(target)) target.readOnly = false
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isResting(event.target) || event.isComposing) return
       const action = restingKey(event.key, { ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey })
       if (action === 'rest') return
       wake(event.target)
-      if (action === 'begin') {
-        // Enter is the way in, not a character, and not the Stepper's commit.
-        event.preventDefault()
-        event.stopPropagation()
-        if (event.target instanceof HTMLInputElement) event.target.select()
-      }
-    }
-    // Whatever gets past the keys: a paste, a composition, the menu's Paste, or a held letter that was not stepped.
-    const onBeforeInput = (event: InputEvent) => {
-      if (!isResting(event.target)) return
-      if (event.inputType === 'insertText' && /^[jk]$/i.test(event.data ?? '')) event.preventDefault()
-      else wake(event.target)
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.target instanceof HTMLInputElement) event.target.select()
     }
     const onWake = (event: Event) => wake(event.target)
     window.addEventListener('keydown', onKeyDown, true)
-    document.addEventListener('beforeinput', onBeforeInput, true)
-    document.addEventListener('compositionstart', onWake, true)
     document.addEventListener('pointerdown', onWake, true)
     document.addEventListener('focusout', onWake, true)
     return () => {
       window.removeEventListener('keydown', onKeyDown, true)
-      document.removeEventListener('beforeinput', onBeforeInput, true)
-      document.removeEventListener('compositionstart', onWake, true)
       document.removeEventListener('pointerdown', onWake, true)
       document.removeEventListener('focusout', onWake, true)
     }

@@ -66,14 +66,13 @@ describe('stepping through fields', () => {
 })
 
 describe('starting to type in a resting field', () => {
-  it('begins on Enter and F2 without typing them, and on any other character with it', async () => {
+  it('begins only on Enter; letters and F2 leave the field resting', async () => {
     const { restingKey } = await load()
     expect(restingKey('Enter', {})).toBe('begin')
-    expect(restingKey('F2', {})).toBe('begin')
-    expect(restingKey('a', {})).toBe('type')
-    expect(restingKey('5', {})).toBe('type')
-    expect(restingKey('Backspace', {})).toBe('type')
-    expect(restingKey('Process', {})).toBe('type')
+    for (const key of ['F2', 'a', '5', 'Backspace', 'Delete', 'Process']) expect(restingKey(key, {})).toBe('rest')
+    expect(restingKey('Enter', { ctrl: true })).toBe('rest')
+    expect(restingKey('Enter', { meta: true })).toBe('rest')
+    expect(restingKey('Enter', { alt: true })).toBe('rest')
   })
 
   it('rests through J and K, held or not, the arrows, Tab and chords', async () => {
