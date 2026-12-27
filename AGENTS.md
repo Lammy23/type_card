@@ -20,6 +20,10 @@ Open only `_dev_vault`, never one of Lammy's vaults.
 
 `npm.cmd run check`
 
+## Release
+
+Merging a ticket makes one: `finish-ticket` runs `npm version patch` and pushes the tag, and `.github/workflows/release.yml` builds the installer and publishes it.
+
 ## Never break
 
 - Study history: never change the `id` of a set or an item.
