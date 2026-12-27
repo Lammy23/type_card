@@ -63,7 +63,7 @@ describe('typecard mcp', () => {
     expect(sets.sets.map((set) => [set.folder, set.items, set.records])).toEqual([['canada', 78, 13], ['elements', 8, undefined]])
     const read = call('read_set', { set: 'canada' }).structuredContent as Record<string, unknown>
     expect(read['items.json']).toContain('"capital":"Toronto"')
-    expect(read.files).toContain('img/on-flag.png')
+    expect(read.files).toContain('img/on-flag.svg')
   })
 
   it('names the sets there are when asked for one that is not there', () => {

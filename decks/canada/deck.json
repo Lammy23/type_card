@@ -2,7 +2,7 @@
   "id": "canada",
   "name": "Provinces and territories of Canada",
   "description": "The 13 provinces and territories, each asked 6 ways: on the map, by capital both ways round, by flag, postal abbreviation and coat of arms.",
-  "source": "Converted from the Anki deck \"Provinces and Territories of Canada\" by tools/build-canada-deck.mjs. The pictures are that deck's.",
+  "source": "Pictures from Wikimedia Commons, public domain or CC0, except: Ontario in Canada and 12 more maps, by TUBS, from a map by Yug, CC BY-SA 2.5 (https://creativecommons.org/licenses/by-sa/2.5/); Coat of arms of Quebec, Coat of arms of Nunavut, by Sodacan, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); Arms of Nova Scotia, by Sodacan, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); Arms of New Brunswick, by Denelson83, ZooFari and Fry1989, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); Arms of Newfoundland and Labrador, by Denelson83 and D. V. Wiebe, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); Coat of arms of Northwest Territories, by Zorlot and AzaToth, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Facts from the Anki deck \"Provinces and Territories of Canada\". Built by tools/build-canada-deck.mjs.",
   "fields": {
     "name": "text",
     "capital": "text",

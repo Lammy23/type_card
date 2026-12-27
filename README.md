@@ -121,7 +121,7 @@ A new vault gets these. Sets that arrive with a later version are offered to an 
 | Solid shapes | 12 | 3D shapes, each shown on its own |
 | Times tables | 361 | LaTeX, built by a rule, 2 × 2 to 20 × 20 |
 
-The anatomy models come from Z-Anatomy (CC BY-SA 4.0), derived from BodyParts3D. The flags and the Canada pictures were converted from Anki decks, and their licences are not recorded here.
+The anatomy models come from Z-Anatomy (CC BY-SA 4.0), derived from BodyParts3D. The flags come from [Flagpedia](https://flagpedia.net/about), public domain, except two from Wikimedia Commons: Afghanistan (public domain) and Saint Barthélemy (CC BY 2.5). All the Canada pictures come from Wikimedia Commons: the maps are by TUBS (CC BY-SA 2.5), and the flags and arms are public domain or Creative Commons. [docs/picture-licences.md](docs/picture-licences.md) has the source, maker and licence of every one, and the app names the makers in Settings, under About.
 
 ### Checking and approving
 
@@ -336,12 +336,13 @@ cd src-tauri && cargo test --lib
 | `src/renderers` | How each kind of prompt is drawn, including the 3D stage |
 | `src/storage` | The attempt log, in SQLite or in memory |
 | `src/vault` | Opening a vault on the desktop or in the browser preview, and the files for agents |
+| `src/credits` | Who made the example sets' pictures, and under what licence |
 | `src/mcp` | The MCP protocol |
 | `cli` | The command-line tool and the MCP tools |
 | `src-tauri` | The desktop shell in Rust: reading and writing the vault, watching it for changes |
 | `decks` | The example sets |
 | `kit` | `AGENTS.md` and the skill, as they are written into a vault |
-| `docs`, `schema` | The format reference and JSON Schemas, both generated |
+| `docs`, `schema` | The format reference, the picture licences and JSON Schemas, all generated |
 | `tools` | Scripts that build the example sets and the generated files |
 | `tests` | Broken sets the checker has to name the fault in |
 | `design` | The mock the frame was built from |
@@ -352,7 +353,7 @@ cd src-tauri && cargo test --lib
 - **It is a desktop program.** Buttons keep the arrow cursor, the app's own words cannot be selected, the window is dragged by its bar and only the content scrolls. The rules are in the `lammy-10k` skill, and `src/app/desktop.node.test.ts` holds the code to them.
 - **Interface work follows four skills**: `lammy-10k`, `frontend-design`, `emil-design-eng` and `web-design-guidelines`. They are not in this repository. They live once, for every program, in `C:\_projects\_skills`, where `SOURCES.md` says where each came from.
 - **A new screen** goes in the pane as `<main className="screen …" data-arrow-nav="focus">`. A new action goes in the palette's list in `src/app/shell/App.tsx`. A test fails if a screen cannot be walked with `J` and `K`.
-- **The example sets are built by scripts:** `tools/build-flags-deck.mjs` and `tools/build-canada-deck.mjs` from Anki decks in `anki_decks_playground/` (not in the repository), `tools/build-anatomy-decks.mjs` from the Z-Anatomy model, and `tools/build-solids-deck.mjs`.
+- **The example sets are built by scripts:** `tools/build-flags-deck.mjs` and `tools/build-canada-deck.mjs`, with names and facts from Anki decks in `anki_decks_playground/` (not in the repository) and pictures from the sources in `src/credits/pictures.json`, `tools/build-anatomy-decks.mjs` from the Z-Anatomy model, and `tools/build-solids-deck.mjs`.
 - **The plans** are `plan.html` (the first version), `plan-next.html` (what came after, with a record of what was built and what was not) and `plan-3.html` (what comes now).
 
 ## Not built yet

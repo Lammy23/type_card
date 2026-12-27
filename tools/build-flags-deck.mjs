@@ -1,17 +1,20 @@
-// Builds decks/flags from the Anki deck "Country Flags of the World".
+// Builds decks/flags: the names from the Anki deck "Country Flags of the World",
+// and the flags from the projects that publish them.
 //
 //   node tools/build-flags-deck.mjs [path/to/deck.apkg]
 //
-// The Anki deck gives each flag as an SVG named by ISO code and a name on the
-// back. This script adds what a typed answer needs on top of that: the other
+// The Anki deck gives each flag's ISO code and the name on its back. Its
+// pictures are not used: tools/pictures.mjs gets every flag from the source
+// named in src/credits/pictures.json, where its licence is written too.
+// This script adds what a typed answer needs on top of that: the other
 // names people use, which flags are near twins, and which are shared.
 // It needs nothing beyond Node 24. The .apkg is read by tools/anki.mjs.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { withSvgSize } from '../src/core/sets/svg.ts'
-import { mediaNames, readNotes, readZip, unzstd } from './anki.mjs'
+import { readNotes, readZip, unzstd } from './anki.mjs'
+import { creditsOf, picturesOf, writeLicences } from './pictures.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = resolve(
@@ -129,7 +132,6 @@ const joinNames = (names) =>
   names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
 const zip = readZip(readFileSync(source))
-const names = mediaNames(unzstd(zip.get('media')))
 const notes = readNotes(unzstd(zip.get('collection.anki21b')))
 
 const explainByCode = Object.assign({}, ...LOOKALIKES)
@@ -172,28 +174,18 @@ const deck = {
   description: `${items.filter((item) => item.group === 1).length} countries, the best known first, then ${
     items.filter((item) => item.group === 2).length
   } territories and other flags.`,
-  source: 'Converted from the Anki deck "Country Flags of the World" by tools/build-flags-deck.mjs.',
+  source: `${creditsOf('flags')} Names from the Anki deck "Country Flags of the World". Built by tools/build-flags-deck.mjs.`,
   lookalikes: LOOKALIKES.map((group) => Object.keys(group)),
 }
 
-// Every flag leaves here with a width, height and viewBox. A few arrive with
-// only a viewBox, which has proportions and no size, and the app once drew
-// those 0 by 0. Everything is checked before the old set is removed, so an
-// SVG that cannot be sized stops the build with the set still in place.
-let bytes = 0
-const images = names.map((name, index) => {
-  if (!/^[a-z]{2}(-[a-z]{3})?\.svg$/.test(name)) throw new Error(`unexpected media file ${name}`)
-  try {
-    const svg = withSvgSize(unzstd(zip.get(String(index))).toString('utf8'))
-    bytes += Buffer.byteLength(svg)
-    return { name, svg }
-  } catch (error) {
-    throw new Error(`${name}: ${error.message}`)
-  }
-})
+// Every flag is in hand and checked before the old set is removed, so one that
+// cannot be had stops the build with the set still in place.
+const images = await picturesOf('flags')
 for (const item of items) {
-  if (!names.includes(item.prompt.src.replace(/^img\//, ''))) throw new Error(`no image file for "${item.id}"`)
+  if (!images.has(`${item.id}.svg`)) throw new Error(`no picture for "${item.id}" in pictures.json`)
 }
+if (images.size !== items.length) throw new Error(`pictures.json has ${images.size} flags and the set has ${items.length}`)
+const bytes = [...images.values()].reduce((sum, svg) => sum + Buffer.byteLength(svg), 0)
 
 rmSync(out, { recursive: true, force: true })
 mkdirSync(join(out, 'img'), { recursive: true })
@@ -202,7 +194,8 @@ writeFileSync(
   join(out, 'items.json'),
   `[\n${items.map((item) => `  ${JSON.stringify(item)}`).join(',\n')}\n]\n`,
 )
-for (const { name, svg } of images) writeFileSync(join(out, 'img', name), svg)
+for (const [name, svg] of images) writeFileSync(join(out, 'img', name), svg)
+writeLicences()
 
 console.log(
   `Wrote ${items.length} flags (${(bytes / 1e6).toFixed(1)} MB of SVG) to ${out}: ` +

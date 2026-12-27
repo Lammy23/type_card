@@ -1479,6 +1479,12 @@ button.row-name:hover {
   color: var(--ink-soft);
 }
 
+.about-credits {
+  margin: var(--s1) 0 0;
+  padding-left: var(--s3);
+  overflow-wrap: anywhere;
+}
+
 /* ---- motion --------------------------------------------------------------- */
 
 /* What the keyboard opens is there at once: it is done a hundred times a day.
