@@ -456,7 +456,7 @@ export function Frame(props: Props) {
         <>
           <span title={vaultPath ?? undefined}>{vaultName}</span>
           <span>{dueTotal} due</span>
-          <span>
+          <span className="status-daily">
             {newDone} of {newLimit} new today
           </span>
           {saveError && (
@@ -465,8 +465,9 @@ export function Frame(props: Props) {
             </span>
           )}
           {newer && (
-            <Button variant="chrome" type="button" title="Open its page in your browser" onClick={() => openReleasePage(newer)}>
-              Version {newer} is out
+            <Button variant="chrome" type="button" className="status-newer" title="Open its page in your browser" onClick={() => openReleasePage(newer)}>
+              <span className="status-newer-word">Version </span>
+              {newer} is out
             </Button>
           )}
           {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}

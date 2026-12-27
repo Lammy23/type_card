@@ -524,7 +524,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           'Check for updates',
           !isDesktop ? 'The installed app does this. A browser tab does not.' : update.checking ? 'Asking GitHub…' : (update.said ?? 'Asks GitHub for the newest version, once.'),
           (label, about) => (
-            <div className="setting">
+            <div className="setting" data-disabled={!isDesktop || undefined}>
               <div className="setting-text">
                 <span>{label}</span>
                 <p role="status">{about}</p>
@@ -537,7 +537,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
               </div>
             </div>
           ),
-          'version update release newer new github upgrade',
+          'check now version update release newer new github upgrade',
         ),
         toggle(
           'setting-check-updates',
