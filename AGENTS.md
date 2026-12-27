@@ -28,7 +28,7 @@ Merging a ticket makes one: `finish-ticket` runs `npm version patch` and pushes 
 
 - Study history: never change the `id` of a set or an item.
 - A new or changed set is not taught until the person approves it.
-- No internet connection, no data collected.
+- No data collected. The app goes online only to check for updates (`src-tauri/src/update.rs`), and only when asked. The page itself cannot reach other computers.
 
 ## Not obvious
 

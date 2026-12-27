@@ -15,6 +15,7 @@ import { Stepper } from '../../lammy-kit/Stepper.tsx'
 import { canZoom } from '../shell/zoom.ts'
 import { play } from '../study/sound.ts'
 import { isDesktop } from '../../vault/index.ts'
+import { checkForUpdate, openReleasePage, useUpdate } from '../update.ts'
 import { creditsFor } from '../../credits/credits.ts'
 import { bundledNode } from '../../vault/tauri.ts'
 import { Switch as UiSwitch } from '../../lammy-kit/ui/switch.tsx'
@@ -56,6 +57,7 @@ interface Section extends SettingSection<Entry> {}
 export function SettingsScreen({ decks, agentKit, onExit }: Props) {
   const settings = useSettings()
   const compact = useCompact()
+  const update = useUpdate()
   const [copied, setCopied] = useState(false)
   // The Node the installer carries, so the server starts on a computer without Node of its own.
   const [node, setNode] = useState<string | null>(null)
@@ -517,6 +519,34 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
       id: 'about',
       title: 'About',
       entries: [
+        custom(
+          'setting-check-now',
+          'Check for updates',
+          !isDesktop ? 'The installed app does this. A browser tab does not.' : update.checking ? 'Asking GitHub…' : (update.said ?? 'Asks GitHub for the newest version, once.'),
+          (label, about) => (
+            <div className="setting">
+              <div className="setting-text">
+                <span>{label}</span>
+                <p role="status">{about}</p>
+              </div>
+              <div className="setting-control setting-row">
+                <Button disabled={!isDesktop} onClick={() => void checkForUpdate()}>
+                  Check now
+                </Button>
+                {update.newer && <Button onClick={() => openReleasePage(update.newer!)}>Get {update.newer}</Button>}
+              </div>
+            </div>
+          ),
+          'version update release newer new github upgrade',
+        ),
+        toggle(
+          'setting-check-updates',
+          'Check by itself',
+          'At each start and once a day, with a notice in the status bar when a newer version is out.',
+          settings.checkForUpdates,
+          (checkForUpdates) => updateSettings({ checkForUpdates }),
+          { disabled: !isDesktop, words: 'version update release automatic daily github' },
+        ),
         {
           id: 'about',
           label: 'About Type Card',
@@ -537,7 +567,9 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 </div>
                 <div>
                   <dt>Collects no data</dt>
-                  <dd>Nothing you do here is measured or sent anywhere. The app makes no connection to the internet.</dd>
+                  <dd>
+                    Nothing you do here is measured or sent anywhere. The app goes online only to check for updates, and only when you ask: with Check now, or once you turn on Check by itself. GitHub then sees your network address.
+                  </dd>
                 </div>
                 <div>
                   <dt>Yours, on your computer</dt>

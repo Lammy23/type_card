@@ -20,6 +20,10 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "sql:default",
-    "sql:allow-execute"
+    "sql:allow-execute",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/Lammy23/type_card/releases/*" }]
+    }
   ]
 }

@@ -371,4 +371,4 @@ cd src-tauri && cargo test --lib
 
 Type Card is made by Lammy 10K and is open source under the MIT licence: see `LICENSE`. That covers the code. The example sets carry the licences of where they came from, as [Sets](#sets) says.
 
-It collects no data. Nothing you do in it is measured or sent anywhere, and it makes no connection to the internet. Your sets and your progress are files in your vault.
+It collects no data. Nothing you do in it is measured or sent anywhere. It goes online only to check for updates, and only when you ask: **Check now** in Settings > About, or **Check by itself** once you turn it on. GitHub then sees your network address. Your sets and your progress are files in your vault.

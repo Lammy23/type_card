@@ -1,4 +1,5 @@
 mod share;
+mod update;
 mod vault;
 mod watch;
 
@@ -111,6 +112,7 @@ fn bundled_node(app: AppHandle) -> Option<String> {
 pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_sql::Builder::default().build())
     .manage(Watching::default())
     .setup(|app| {
@@ -134,7 +136,8 @@ pub fn run() {
       vault_remove_deck,
       set_export,
       set_inspect,
-      set_import
+      set_import,
+      update::update_latest
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

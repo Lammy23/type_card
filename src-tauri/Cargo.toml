@@ -22,6 +22,10 @@ tauri-plugin-log = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-sql = { version = "2", features = ["sqlite"] }
 trash = "5"
+# Opens a release's page in the person's browser.
+tauri-plugin-opener = "2"
+# The check for a newer version, with the system's own TLS.
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
 notify = "8"
 # A set is shared as one file: a zip of its folder. Deflate only, in pure Rust.
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
