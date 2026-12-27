@@ -35,3 +35,11 @@ _dev_vault
 
 # Personal TODO file
 TODO.md
+# Passwords and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
