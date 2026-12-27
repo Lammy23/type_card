@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
+import packageJson from '../package.json' with { type: 'json' }
 import { checkVault, describeReports, tally } from '../src/core/sets/check.ts'
 import { deckSchema, itemsSchema } from '../src/core/format/format.ts'
 import { formatReference } from '../src/core/format/reference.ts'
@@ -95,7 +96,7 @@ function check(target: string, flags: ReadonlySet<string>): number {
 function mcp(target: string): number {
   const vault = resolve(target)
   if (!existsSync(vault) || !statSync(vault).isDirectory()) return fail(`${vault} is not a folder.`)
-  const server: ServerInfo = { name: 'typecard', version: '0.1.0', instructions: INSTRUCTIONS, tools: vaultTools(vault) }
+  const server: ServerInfo = { name: 'typecard', version: packageJson.version, instructions: INSTRUCTIONS, tools: vaultTools(vault) }
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })
   // Messages are answered in the order they came, one at a time.
   let last: Promise<void> = Promise.resolve()

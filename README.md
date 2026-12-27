@@ -1,5 +1,7 @@
 # Type Card
 
+**[Download the newest Windows installer](https://github.com/Lammy23/type_card/releases/latest)** (the file ending in `setup.exe`). It isn't signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+
 Spaced repetition where every answer is typed.
 
 ## Run it
@@ -364,7 +366,6 @@ cd src-tauri && cargo test --lib
 - **Switching a kind of card off** for a set of records.
 - **A walkthrough for first-time users.** The list of keys (`F1`) is the only help so far. It is planned last, in `plan-3.html`.
 - **Image occlusion, a general Anki import, audio prompts, a hint key, fitting the scheduler to your own log, backup.** These are in the plan's Later list.
-- **An installer.** `npm run tauri build` is untried.
 
 ## Licence
 
