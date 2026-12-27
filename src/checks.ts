@@ -1,4 +1,4 @@
-// This program's own copy of the house-rule checks, originally from the Lammy 10K kit's checks/checks.ts. The rules are in the lammy-10k skill (.skills/lammy-10k/SKILL.md).
+// This program's own copy of the house-rule checks, originally from the Lammy 10K kit's checks/checks.ts. The rules are in the lammy-10k skill.
 /**
  * The Lammy 10K house rules that can be read off the source, as checks a
  * program's tests run. Each one is easy to break without noticing: one
