@@ -2,7 +2,7 @@
   "id": "flags",
   "name": "Flags of the world",
   "description": "195 countries, the best known first, then 54 territories and other flags.",
-  "source": "Converted from the Anki deck \"Country Flags of the World\" by tools/build-flags-deck.mjs.",
+  "source": "Pictures from Flagpedia and Wikimedia Commons, public domain or CC0, except: Flag of Saint Barthélemy (local), by Hoshie, with arms by Manassas, CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/). Names from the Anki deck \"Country Flags of the World\". Built by tools/build-flags-deck.mjs.",
   "lookalikes": [
     [
       "td",

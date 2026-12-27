@@ -15,6 +15,7 @@ import { Stepper } from '../../lammy-kit/Stepper.tsx'
 import { canZoom } from '../shell/zoom.ts'
 import { play } from '../study/sound.ts'
 import { isDesktop } from '../../vault/index.ts'
+import { creditsFor } from '../../credits/credits.ts'
 import { bundledNode } from '../../vault/tauri.ts'
 import { Switch as UiSwitch } from '../../lammy-kit/ui/switch.tsx'
 import { Button } from '../../lammy-kit/ui/button.tsx'
@@ -520,7 +521,7 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
           id: 'about',
           label: 'About Type Card',
           about: 'Its version, that it collects no data, where your files are, and its licence.',
-          words: `version ${__APP_VERSION__} privacy data telemetry files vault open source mit licence license lammy 10k`,
+          words: `version ${__APP_VERSION__} privacy data telemetry files vault open source mit licence license credits pictures flags maps lammy 10k`,
           node: (
             <div className="about">
               <p className="about-name" translate="no">
@@ -545,6 +546,19 @@ export function SettingsScreen({ decks, agentKit, onExit }: Props) {
                 <div>
                   <dt>Open source</dt>
                   <dd>The code is under the MIT licence. The example sets carry the licences of where they came from.</dd>
+                </div>
+                <div>
+                  <dt>Pictures in the example sets</dt>
+                  <dd>
+                    From Flagpedia and Wikimedia Commons. Most are in the public domain. These are shared under a licence that asks for credit:
+                    <ul className="about-credits">
+                      {['flags', 'canada'].flatMap(creditsFor).map((credit) => (
+                        <li key={`${credit.by} ${credit.licence}`}>
+                          {credit.what}: {credit.by}, {credit.licence}, {credit.licenceUrl}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
                 </div>
               </dl>
             </div>

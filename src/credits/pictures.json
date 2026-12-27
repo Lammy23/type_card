@@ -1,0 +1,683 @@
+{
+  "licences": {
+    "Public domain": null,
+    "CC0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "CC BY 2.5": "https://creativecommons.org/licenses/by/2.5/",
+    "CC BY-SA 2.5": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "sources": [
+    {
+      "set": "flags",
+      "title": "Flagpedia",
+      "by": "Flagpedia, from Wikimedia Commons",
+      "licence": "Public domain",
+      "page": "https://flagpedia.net/about",
+      "download": "https://flagcdn.com/{name}",
+      "note": "Its page says: \"Flag images are in the public domain (exempt from copyright). They are completely free for non-commercial and even commercial use.\" Wikimedia Commons, looked up on 2026-12-27, gives the same flags as public domain or CC0 too, except Oman: it was tagged public domain there until July 2025, and Open Government Licence - Oman since.",
+      "files": {
+        "ad.svg": "e06af8b6061f22b5",
+        "ae.svg": "8db8bfc3d1a71196",
+        "ag.svg": "73f382e91c9e9ba8",
+        "ai.svg": "3a312a9fd5fdab52",
+        "al.svg": "7d6420acfd918747",
+        "am.svg": "ba2cbbe6ca30b106",
+        "ao.svg": "4a4a3df536dfc81e",
+        "aq.svg": "c985ddf5da0923e4",
+        "ar.svg": "ab0417f677d07740",
+        "as.svg": "421dc151357687c2",
+        "at.svg": "e9a6a99f16805dfa",
+        "au.svg": "b826e039804d5cf3",
+        "aw.svg": "2c9121a16748576e",
+        "ax.svg": "df64c5be1cc6592d",
+        "az.svg": "5aeb4a0e831846b0",
+        "ba.svg": "1c83a2cf7e8366af",
+        "bb.svg": "b38fe14e1e967ea6",
+        "bd.svg": "f3e33d34783c08d2",
+        "be.svg": "d0417c3e39d20375",
+        "bf.svg": "938b304daac12fbd",
+        "bg.svg": "829c1f5f6f403632",
+        "bh.svg": "4cb584ef406f6bc5",
+        "bi.svg": "00f86f0400888d0e",
+        "bj.svg": "9cb82d84b057a330",
+        "bm.svg": "ed9e356bd7f9fb70",
+        "bn.svg": "a851d2bcac590485",
+        "bo.svg": "7d724dac914eaed9",
+        "bq.svg": "c05d6c9f222b2a0a",
+        "br.svg": "e0215eff9f53b023",
+        "bs.svg": "44946f0ba5ad43ca",
+        "bt.svg": "9d95b987782cc0c2",
+        "bw.svg": "e89b9cb27040b299",
+        "by.svg": "2af1ac1ecbfda469",
+        "bz.svg": "77076a06ba246702",
+        "ca.svg": "3cd6c2b9fe12bc06",
+        "cc.svg": "aa90a1a32d390ab4",
+        "cd.svg": "53099a7ab8b4fdc7",
+        "cf.svg": "f36cc981bf26cff6",
+        "cg.svg": "6318800bfaa4e8e7",
+        "ch.svg": "a5ec3bbf0f3e686e",
+        "ci.svg": "8aaa608fc3defb90",
+        "ck.svg": "9bd6978ba96d708f",
+        "cl.svg": "666963378ffb347a",
+        "cm.svg": "e00c6cbb0cb7364b",
+        "cn.svg": "10e3972bd0237cf8",
+        "co.svg": "bdf88ce3b1fe519e",
+        "cr.svg": "986e3c83259cd5a6",
+        "cu.svg": "afba6d3e29d510e2",
+        "cv.svg": "31d2292c2a3085e6",
+        "cw.svg": "6e35d3452497a8e5",
+        "cx.svg": "137798b4594496ee",
+        "cy.svg": "3f6bed3711c2f422",
+        "cz.svg": "ad8063db503ac618",
+        "de.svg": "595d7718f6a22e5e",
+        "dj.svg": "8a5d6efbed851609",
+        "dk.svg": "f6ed0f4a4ed2d8e6",
+        "dm.svg": "b4371e4737d00b03",
+        "do.svg": "b3f25eb67155cc20",
+        "dz.svg": "cf276e78ec716965",
+        "ec.svg": "821cc64b2cf65d0c",
+        "ee.svg": "aa0c25f3ab9061db",
+        "eg.svg": "91ab56da92555282",
+        "eh.svg": "fdf7300a564d4a17",
+        "er.svg": "69f92c176c843d7c",
+        "es.svg": "c5edf5bbd98a12e2",
+        "et.svg": "a778234fa1c9efbe",
+        "fi.svg": "5d1ab833fc8f13fd",
+        "fj.svg": "f8ae2e6e08341d4b",
+        "fk.svg": "b4ace0331d04796a",
+        "fm.svg": "d88d4388bd3ecf18",
+        "fo.svg": "ca2942942e55bfbf",
+        "fr.svg": "f372f10484876e14",
+        "ga.svg": "e57a60f629da45ba",
+        "gb-eng.svg": "c25fd287b5f2d41c",
+        "gb-nir.svg": "756136bda35093f3",
+        "gb-sct.svg": "ce9e5392e96e97e9",
+        "gb-wls.svg": "1e393e39d745bb26",
+        "gb.svg": "42f04826dd7a76e4",
+        "gd.svg": "a2068c160dddaf85",
+        "ge.svg": "dfba0d29f581ff00",
+        "gf.svg": "702b7b879ed0bb3a",
+        "gg.svg": "05fb56e4a8b3b944",
+        "gh.svg": "33c26bf805dcc1c9",
+        "gi.svg": "e5f4e6d23324e3b8",
+        "gl.svg": "f32a2bfa923186eb",
+        "gm.svg": "d4418b31447cb5b7",
+        "gn.svg": "f5dc9e2be6218e26",
+        "gp.svg": "209a4c520dedebc1",
+        "gq.svg": "c9127828406765ae",
+        "gr.svg": "e8a25b9e3e3cb19c",
+        "gs.svg": "aa65ee028a6fe5f7",
+        "gt.svg": "05194939a437f627",
+        "gu.svg": "28344389327abca1",
+        "gw.svg": "00dd3c3891158fcb",
+        "gy.svg": "910830b8f1f35c77",
+        "hk.svg": "df10c9ca20877675",
+        "hn.svg": "d2dd47a43f01a52f",
+        "hr.svg": "a2337676c6d8fd20",
+        "ht.svg": "6ee1b93be646ace1",
+        "hu.svg": "da149b62f815f560",
+        "id.svg": "6498a0252b5c5d06",
+        "ie.svg": "60677f8c049598ba",
+        "il.svg": "42920cb29fd7677f",
+        "im.svg": "6f8894dfb01cc02e",
+        "in.svg": "ea9966697a16e75d",
+        "io.svg": "c4e24d9fbce6389f",
+        "iq.svg": "b0de86ef9c1cfb00",
+        "ir.svg": "699d865e967a0ede",
+        "is.svg": "b14a90783cbe55b6",
+        "it.svg": "7f818fa8e36ca606",
+        "je.svg": "1b87112c2e3f2f7f",
+        "jm.svg": "44504dda9d5bff31",
+        "jo.svg": "fb2b2896420258e3",
+        "jp.svg": "480fcd4114833c29",
+        "ke.svg": "0c65788e07b97827",
+        "kg.svg": "b6e67c6fce0ab4dc",
+        "kh.svg": "bc404271b3968f2e",
+        "ki.svg": "0cf0cf2445cbdf9b",
+        "km.svg": "21e3ee9de83bf7ac",
+        "kn.svg": "5274df62085604bf",
+        "kp.svg": "2891274f3603b50b",
+        "kr.svg": "4e0b6d5fa63e2fc1",
+        "kw.svg": "ce62298731cb48e5",
+        "ky.svg": "4dc292148e45d057",
+        "kz.svg": "7a6f4127feb18484",
+        "la.svg": "a038d518c506d392",
+        "lb.svg": "10b7cc55c89ccd71",
+        "lc.svg": "13f4f19e5d3a4a59",
+        "li.svg": "8d547845696674a7",
+        "lk.svg": "633f47423d6850b3",
+        "lr.svg": "b722560baa4a55e8",
+        "ls.svg": "66002ab481b35579",
+        "lt.svg": "167a224abff0a97b",
+        "lu.svg": "d8499ab55df720b6",
+        "lv.svg": "3bfef116b654ca28",
+        "ly.svg": "f4e0efb28b4d6874",
+        "ma.svg": "1f6f0d1bf2e6d69f",
+        "mc.svg": "c6b23781eb2dd0ab",
+        "md.svg": "7c0781f18d3689a1",
+        "me.svg": "948d4152b946622a",
+        "mg.svg": "dbb5f0593c35a644",
+        "mh.svg": "4d9431d294c64f7e",
+        "mk.svg": "72a37e581f614d79",
+        "ml.svg": "e1522d0fe4156bf7",
+        "mm.svg": "2ebf5312f5a4d896",
+        "mn.svg": "e8da9fbbcca0320f",
+        "mo.svg": "f163f905ead86c90",
+        "mp.svg": "f4d7305aa7c5f530",
+        "mq.svg": "6a296a25d1dffd76",
+        "mr.svg": "1655e7ed2d848678",
+        "ms.svg": "8f83bf444f346bb2",
+        "mt.svg": "708f8eef0bca9237",
+        "mu.svg": "e0fb33547c193fb8",
+        "mv.svg": "70debf31079d81bd",
+        "mw.svg": "81a7dc8d3f32fcdc",
+        "mx.svg": "a59d67201fa2fea2",
+        "my.svg": "1d3284c77094859f",
+        "mz.svg": "59dcb3b7e683c03c",
+        "na.svg": "ddc9fc887177f92e",
+        "nc.svg": "fa9aee1e909e7bf6",
+        "ne.svg": "19395ffd6b0e2d2a",
+        "nf.svg": "8dc84e8e00eb846f",
+        "ng.svg": "3dbebd9f8e31821d",
+        "ni.svg": "efe6f14d877e51be",
+        "nl.svg": "2f7463573cdc3a0f",
+        "no.svg": "147c5f50364c7bda",
+        "np.svg": "f4a65e693806dbb3",
+        "nr.svg": "9c9c35790a7b9fbc",
+        "nu.svg": "33af519360a2305b",
+        "nz.svg": "a981c93018664aef",
+        "om.svg": "01f884675c4ce055",
+        "pa.svg": "8e8c7cf854aa3367",
+        "pe.svg": "14aa82aa80847d46",
+        "pf.svg": "59343d31aa26d24b",
+        "pg.svg": "d98adee3bf8945b3",
+        "ph.svg": "d554297356ab66a5",
+        "pk.svg": "2011fe01e332cfc8",
+        "pl.svg": "da6d9e34f2007194",
+        "pm.svg": "2e210b75c1024a80",
+        "pn.svg": "2affa299bd92330f",
+        "pr.svg": "bc6414c9dff4d5a9",
+        "ps.svg": "6ccd9cbaff9c67f7",
+        "pt.svg": "719c5f4befb39262",
+        "pw.svg": "5c1dee43ef5f4703",
+        "py.svg": "a2b6c313b7292027",
+        "qa.svg": "5332c024cb6bac6d",
+        "re.svg": "d331ea0782d4c246",
+        "ro.svg": "20c8e69585273d35",
+        "rs.svg": "979fbd658fca1d4e",
+        "ru.svg": "eb1dbd977fdb824d",
+        "rw.svg": "21b67e23f19a1bca",
+        "sa.svg": "95f0cbcbb0629db1",
+        "sb.svg": "56e24d58d3912dcd",
+        "sc.svg": "b7a1ccdf0b210a22",
+        "sd.svg": "e845866cc913e907",
+        "se.svg": "426348d99d9cace2",
+        "sg.svg": "d8782c5cc5658700",
+        "sh.svg": "d314ae77192ce8d0",
+        "si.svg": "31b0d198128163af",
+        "sk.svg": "e684da4cc4c07969",
+        "sl.svg": "4e0163696a06cb32",
+        "sm.svg": "12aa75d7949f3b62",
+        "sn.svg": "a8869f489903c75f",
+        "so.svg": "7c04b0c2d1729e14",
+        "sr.svg": "962959e3e095b07e",
+        "ss.svg": "c44ab8ae853d25a9",
+        "st.svg": "a95075950bff5564",
+        "sv.svg": "2ee411ef11e7d404",
+        "sx.svg": "e7c5aeea3de81f42",
+        "sy.svg": "b42626405b126101",
+        "sz.svg": "bcc6734d117660d2",
+        "tc.svg": "d32ec58140866a21",
+        "td.svg": "33726871c5597d8d",
+        "tf.svg": "8bd864c047d81ba1",
+        "tg.svg": "4cbd6435ea03abe6",
+        "th.svg": "f4f1a38b07eff6bd",
+        "tj.svg": "a580c61cfb8f4481",
+        "tk.svg": "35eab5f24548e8c1",
+        "tl.svg": "1f25223cf5d05c32",
+        "tm.svg": "ccae3b7595d57053",
+        "tn.svg": "b0d8964ee6ff4030",
+        "to.svg": "aaf4a1b55742a45a",
+        "tr.svg": "f15da84b4e5b23f5",
+        "tt.svg": "89fa29d1f4a55315",
+        "tv.svg": "8596575d86d9ca07",
+        "tw.svg": "5e68330a1f2a2982",
+        "tz.svg": "0bdf0b45ec36def3",
+        "ua.svg": "3c20736ccc333970",
+        "ug.svg": "109ee8e01d0a1711",
+        "us.svg": "e1792c011daad918",
+        "uy.svg": "16eab9a3134f23d5",
+        "uz.svg": "4a8edf3c694fc62b",
+        "va.svg": "306a08e50290bc70",
+        "vc.svg": "c2a36b00c4c8c637",
+        "ve.svg": "756f64b7ab11de19",
+        "vg.svg": "097c266b3c2810bb",
+        "vi.svg": "f38cfcf80eb16ae3",
+        "vn.svg": "bd236e52dc564431",
+        "vu.svg": "18232f22b21730b4",
+        "wf.svg": "ac87487bf4186f4e",
+        "ws.svg": "acedd8fb18df15e9",
+        "xk.svg": "4dabcaadaa5a84c2",
+        "ye.svg": "c0426d2bc97c21ea",
+        "yt.svg": "7d465539461df83f",
+        "za.svg": "6fbf0b68db7024ac",
+        "zm.svg": "b64a4ec961272003",
+        "zw.svg": "f0b79e8841f06a4a"
+      }
+    },
+    {
+      "set": "flags",
+      "title": "Flag of the Taliban.svg",
+      "by": "Lexicon",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Taliban.svg",
+      "files": {
+        "af.svg": "b18812241cf6ffe5"
+      }
+    },
+    {
+      "set": "flags",
+      "title": "Flag of Saint Barthélemy (local).svg",
+      "by": "Hoshie, with arms by Manassas",
+      "licence": "CC BY 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Saint_Barth%C3%A9lemy_(local).svg",
+      "files": {
+        "bl.svg": "570d93f1702db26d"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Ontario in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Ontario_in_Canada.svg",
+      "files": {
+        "on-map.svg": "a8e7301cfb41d19c"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Quebec in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Quebec_in_Canada.svg",
+      "files": {
+        "qc-map.svg": "dcf447dea98227c9"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Nova Scotia in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Nova_Scotia_in_Canada.svg",
+      "files": {
+        "ns-map.svg": "5fe2a7ae5692e487"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "New Brunswick in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:New_Brunswick_in_Canada.svg",
+      "files": {
+        "nb-map.svg": "ade6c68ca708b76c"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Manitoba in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Manitoba_in_Canada.svg",
+      "files": {
+        "mb-map.svg": "016f4de7660bbdd3"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "British Columbia in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:British_Columbia_in_Canada.svg",
+      "files": {
+        "bc-map.svg": "9cea1141da569f30"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Prince Edward Island in Canada (special marker).svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Prince_Edward_Island_in_Canada_(special_marker).svg",
+      "files": {
+        "pe-map.svg": "e1135c828d3b934b"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Saskatchewan in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Saskatchewan_in_Canada.svg",
+      "files": {
+        "sk-map.svg": "c456cfd95753971a"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Alberta in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Alberta_in_Canada.svg",
+      "files": {
+        "ab-map.svg": "5f65478a8deb2266"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Newfoundland and Labrador in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Newfoundland_and_Labrador_in_Canada.svg",
+      "files": {
+        "nl-map.svg": "b804a7ddfd6b2f14"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Northwest Territories in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Northwest_Territories_in_Canada.svg",
+      "files": {
+        "nt-map.svg": "602bea072783605d"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Yukon in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Yukon_in_Canada.svg",
+      "files": {
+        "yt-map.svg": "45e6cad60b830c3e"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Nunavut in Canada.svg",
+      "by": "TUBS, from a map by Yug",
+      "licence": "CC BY-SA 2.5",
+      "page": "https://commons.wikimedia.org/wiki/File:Nunavut_in_Canada.svg",
+      "files": {
+        "nu-map.svg": "7d796c9e02aeec37"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Ontario.svg",
+      "by": "Kooma",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Ontario.svg",
+      "files": {
+        "on-flag.svg": "f41674be822b2649"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Quebec.svg",
+      "by": "Krun",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Quebec.svg",
+      "files": {
+        "qc-flag.svg": "6dd2993ebbb677f7"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Nova Scotia.svg",
+      "by": "Kooma, FJDEACKB, Zscout370 and Denelson83",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Nova_Scotia.svg",
+      "files": {
+        "ns-flag.svg": "e7b63d7f5ff7e68f"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of New Brunswick.svg",
+      "by": "Dbenbenn and E Pluribus Anthony",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_New_Brunswick.svg",
+      "files": {
+        "nb-flag.svg": "851d2551ad7a75fc"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Manitoba.svg",
+      "by": "Kooma and Echando una mano",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Manitoba.svg",
+      "files": {
+        "mb-flag.svg": "e26238b67eb965e4"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of British Columbia.svg",
+      "by": "Kooma and Sshu94",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_British_Columbia.svg",
+      "files": {
+        "bc-flag.svg": "ae1a4bd122dbc258"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Prince Edward Island.svg",
+      "by": "E Pluribus Anthony",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Prince_Edward_Island.svg",
+      "files": {
+        "pe-flag.svg": "42b7f8739b41ee91"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Saskatchewan.svg",
+      "by": "Kooma",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Saskatchewan.svg",
+      "files": {
+        "sk-flag.svg": "9183eee2583296a7"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Alberta.svg",
+      "by": "Kooma",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Alberta.svg",
+      "files": {
+        "ab-flag.svg": "b3c7a36903516b9e"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Newfoundland and Labrador.svg",
+      "by": "Robert Crosbie, Kooma, MapGrid and Great Brightstar",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Newfoundland_and_Labrador.svg",
+      "files": {
+        "nl-flag.svg": "2af794fa1e6cd7ba"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of the Northwest Territories.svg",
+      "by": "Kooma and MapGrid",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Northwest_Territories.svg",
+      "files": {
+        "nt-flag.svg": "d24cc992a06950fa"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Yukon.svg",
+      "by": "Kooma",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Yukon.svg",
+      "files": {
+        "yt-flag.svg": "f7c6774dc3d26de1"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Flag of Nunavut.svg",
+      "by": "Andrew Qappik and Kooma",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Flag_of_Nunavut.svg",
+      "files": {
+        "nu-flag.svg": "801ba5d3ae52b8e7"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Ontario.svg",
+      "by": "The page does not say",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Ontario.svg",
+      "files": {
+        "on-arms.svg": "721ce8e2ecb224e3"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Coat of arms of Quebec.svg",
+      "by": "Sodacan",
+      "licence": "CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Quebec.svg",
+      "files": {
+        "qc-arms.svg": "73c02b8c5e7e22c2"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Nova Scotia.svg",
+      "by": "Sodacan",
+      "licence": "CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Nova_Scotia.svg",
+      "note": "The page calls it public domain, but it was cut from a drawing Sodacan shared under CC BY-SA 3.0, so that licence is followed here.",
+      "files": {
+        "ns-arms.svg": "14dd2b146c60bf39"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of New Brunswick.svg",
+      "by": "Denelson83, ZooFari and Fry1989",
+      "licence": "CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_New_Brunswick.svg",
+      "note": "The page calls it public domain, but it was cut from a drawing its makers shared under CC BY-SA 3.0, so that licence is followed here.",
+      "files": {
+        "nb-arms.svg": "d3c39f4ac0277d42"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Manitoba.svg",
+      "by": "The page does not say",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Manitoba.svg",
+      "files": {
+        "mb-arms.svg": "4d30144de91d1943"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of British Columbia.svg",
+      "by": "Denelson83 and Fry1989",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_British_Columbia.svg",
+      "files": {
+        "bc-arms.svg": "8b0048ec7d01f581"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Prince Edward Island.svg",
+      "by": "Zorlot",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Prince_Edward_Island.svg",
+      "files": {
+        "pe-arms.svg": "e3eb0e36e9250990"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Saskatchewan.svg",
+      "by": "The page does not say",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Saskatchewan.svg",
+      "files": {
+        "sk-arms.svg": "46d90ac96e664905"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Shield of Alberta.svg",
+      "by": "Province of Alberta",
+      "licence": "Public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Shield_of_Alberta.svg",
+      "files": {
+        "ab-arms.svg": "5ecbf93e0aa65f3a"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Arms of Newfoundland and Labrador.svg",
+      "by": "Denelson83 and D. V. Wiebe",
+      "licence": "CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Arms_of_Newfoundland_and_Labrador.svg",
+      "files": {
+        "nl-arms.svg": "5c312f1bc1063d28"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Coat of arms of Northwest Territories.svg",
+      "by": "Zorlot and AzaToth",
+      "licence": "CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Northwest_Territories.svg",
+      "note": "The page calls it public domain, but it was cut from a drawing Zorlot shared under CC BY-SA 3.0, so that licence is followed here.",
+      "files": {
+        "nt-arms.svg": "f14957fe73dc259d"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Coat of arms of Yukon.svg",
+      "by": "Zscout370",
+      "licence": "CC0",
+      "page": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Yukon.svg",
+      "files": {
+        "yt-arms.svg": "74e3b073c8aebbd1"
+      }
+    },
+    {
+      "set": "canada",
+      "title": "Coat of arms of Nunavut.svg",
+      "by": "Sodacan",
+      "licence": "CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Coat_of_arms_of_Nunavut.svg",
+      "files": {
+        "nu-arms.svg": "8f3634c83e8c9834"
+      }
+    }
+  ]
+}
