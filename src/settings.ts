@@ -44,6 +44,8 @@ export interface Settings {
   sidebarOpen: boolean
   /** How large the whole app is drawn, in percent: one of `ZOOM_LEVELS`. */
   zoom: number
+  /** Ask GitHub for a newer version at each start and once a day. Off until the person turns it on. */
+  checkForUpdates: boolean
 }
 
 /** The fewest and the most new items a day can be set to take. */
@@ -105,7 +107,7 @@ export const TEXT_SIZES = MODEL_SIZES
 export const STREAK_CLIMB = [0, 2, 4, 7, 9, 12, 14] as const
 
 const KEY = 'typecard.settings'
-const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, textSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true, zoom: 100 }
+const DEFAULTS: Settings = { sound: true, streakSound: true, streakTop: 3, sway: 2, modelSize: 1, imageSize: 1, textSize: 1, keyboard: false, autoCheck: true, spelling: { saint: true, mount: true, and: true, the: true }, shortcuts: {}, theme: DEFAULT_THEME, accent: null, fonts: DEFAULT_FONTS, newPerDay: NEW_PER_DAY, sidebarWidth: SIDEBAR_WIDTH.usual, sidebarOpen: true, zoom: 100, checkForUpdates: false }
 
 const listeners = new Set<() => void>()
 let current = load()
@@ -157,6 +159,7 @@ function load(): Settings {
       settings.sidebarWidth = Math.round(saved.sidebarWidth)
     }
     if (typeof saved.sidebarOpen === 'boolean') settings.sidebarOpen = saved.sidebarOpen
+    if (typeof saved.checkForUpdates === 'boolean') settings.checkForUpdates = saved.checkForUpdates
     if (ZOOM_LEVELS.some((level) => level === saved.zoom)) settings.zoom = saved.zoom as number
     if (typeof saved.sway === 'number' && Number.isInteger(saved.sway) && saved.sway >= 0 && saved.sway < SWAY_SPEEDS.length) {
       settings.sway = saved.sway

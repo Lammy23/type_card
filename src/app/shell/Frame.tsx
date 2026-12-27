@@ -11,6 +11,7 @@ import { Frame as KitFrame } from '../../lammy-kit/Frame.tsx'
 import { Wordmark } from '../../lammy-kit/WindowBar.tsx'
 import { isDesktop } from '../../vault/index.ts'
 import { resetZoom } from './zoom.ts'
+import { openReleasePage, useUpdate } from '../update.ts'
 import { Button } from '../../lammy-kit/ui/button.tsx'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 
@@ -94,6 +95,7 @@ export function Frame(props: Props) {
   const { vaultName, vaultPath, rows, open, onOpen, dueTotal, newDone, newLimit, saveError } = props
   const { onPalette, onSettings, onKeys, onSwitchVault, onKey, onMenu, onMoveToGroup, children } = props
   const muted = useMuted()
+  const { newer } = useUpdate()
   const compact = useCompact()
   const { sidebarOpen, sidebarWidth, zoom } = useSettings()
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 640px)').matches)
@@ -454,13 +456,19 @@ export function Frame(props: Props) {
         <>
           <span title={vaultPath ?? undefined}>{vaultName}</span>
           <span>{dueTotal} due</span>
-          <span>
+          <span className="status-daily">
             {newDone} of {newLimit} new today
           </span>
           {saveError && (
             <span className="status-problem" role="alert">
               Progress could not be saved: {saveError}
             </span>
+          )}
+          {newer && (
+            <Button variant="chrome" type="button" className="status-newer" title="Open its page in your browser" onClick={() => openReleasePage(newer)}>
+              <span className="status-newer-word">Version </span>
+              {newer} is out
+            </Button>
           )}
           {/* Shown only while the app is zoomed, as a reminder of why it looks larger, and the way back. */}
           {zoom !== 100 && (

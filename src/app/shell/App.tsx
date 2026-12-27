@@ -53,6 +53,7 @@ import { Palette, type Command } from '../../lammy-kit/Palette.tsx'
 import { PlayScreen } from '../study/PlayScreen.tsx'
 import { SetPane, type SetTab } from '../sets/SetPane.tsx'
 import { SettingsScreen, useSettings } from '../settings/SettingsScreen.tsx'
+import { openReleasePage, useDailyUpdateCheck, useUpdate } from '../update.ts'
 import { setMuted, useMuted } from '../study/sound.ts'
 import { canZoom, resetZoom, zoomBy, zoomKey } from './zoom.ts'
 import {
@@ -127,6 +128,8 @@ export function App() {
   const muted = useMuted()
   const compact = useCompact()
   const settings = useSettings()
+  useDailyUpdateCheck(settings.checkForUpdates)
+  const { newer } = useUpdate()
   const { sidebarOpen, theme: themeId, fonts: fontsId, newPerDay } = settings
   const [saveError, setSaveError] = useState<string | null>(null)
   const [offerClosed, setOfferClosed] = useState(false)
@@ -827,6 +830,8 @@ export function App() {
       { label: `Remove folder: ${group}`, run: () => ungroup(group) },
     ]),
     { label: 'Settings', keys: 'Ctrl+,', run: () => setOverlay('settings') },
+    // The status bar's notice, for the keyboard.
+    ...(newer ? [{ label: `Get version ${newer}`, run: () => openReleasePage(newer) }] : []),
     { label: 'Keys and shortcuts', keys: 'F1', run: () => setKeysOpen(true) },
     { label: sidebarOpen ? 'Sidebar: hide' : 'Sidebar: show', keys: 'Ctrl+B', run: toggleSidebar },
     ...(canZoom

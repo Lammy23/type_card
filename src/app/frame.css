@@ -465,6 +465,9 @@ input[data-resting] {
   .status { gap: var(--s2); }
   .status > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .status-gap { display: none; }
+  /* A newer version's notice drops a word and takes the room of the day's count, or the bar runs off the window. */
+  .status:has(.status-newer) .status-daily,
+  .status-newer-word { display: none; }
 }
 
 .status-problem {
